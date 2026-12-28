@@ -6,8 +6,8 @@ import numpy as np
 from scipy import ndimage
 from modelo import J, CAVEIRA, OLHO, VELA, CHAMA_LANTERNA, PA, ESCUDO
 from geometria import TAM
+from pintura_base import HEX, Ruido, mistura, rasterizar, risco
 
-HEX = lambda h: np.array([int(h[i:i + 2], 16) for i in (0, 2, 4)], float) / 255
 PALETA = {
     "placa": ("1e2e50", "0c1124", "43608f"), "caixao": ("1a2849", "0b1024", "395381"), "escuro": ("181b2c", "0b0c1a", "343b56"), "ferro": ("232432", "10111c", "4a4c62"),
     "prata": ("6c6e7c", "322e3c", "b8bac4"), "aco": ("8a8f9e", "3e3c4e", "dcdfe8"), "osso": ("cdb58c", "7c5a42", "f2e2bc"), "barba": ("807e8c", "444056", "bcb9c4"),
@@ -18,57 +18,6 @@ PALETA = {
 MATS = list(PALETA)
 # (centro, alcance em metros, força): banho de luz pintado em volta de cada fogo
 LUZES = [(VELA + (0, .06, 0), .44, .95), (CHAMA_LANTERNA + (0, 0, .02), .46, .85), (J["pa"] + (0, -PA["centro"], .05), .16, .35)]
-
-
-def rasterizar(G):
-    uv = G["uvpx"]
-    mi = np.array([MATS.index(m) for m in G["mat"]])
-    A = np.concatenate([G["pos"], G["nor"], G["ao"][:, None], G["borda"][:, None], G["uv"][:, :2]], 1).astype(np.float32)
-    B = np.zeros((TAM, TAM, A.shape[1]), np.float32)
-    ID, PC = -np.ones((TAM, TAM), np.int16), -np.ones((TAM, TAM), np.int16)
-    for t in G["idx"]:
-        if G["copia"][G["peca"][t[0]]]:
-            continue            # espelhadas e flores repetidas usam a mesma ilha: só a peça original pinta
-        p = uv[t]
-        x0, y0 = np.maximum(0, np.floor(p.min(0) - 1).astype(int))
-        x1, y1 = np.minimum(TAM - 1, np.ceil(p.max(0) + 1).astype(int))
-        d = (p[1, 0] - p[0, 0]) * (p[2, 1] - p[0, 1]) - (p[2, 0] - p[0, 0]) * (p[1, 1] - p[0, 1])
-        if abs(d) < 1e-6:
-            continue
-        xs, ys = np.meshgrid(np.arange(x0, x1 + 1), np.arange(y0, y1 + 1))
-        px, py = xs + .5, ys + .5
-        l1 = ((px - p[0, 0]) * (p[2, 1] - p[0, 1]) - (p[2, 0] - p[0, 0]) * (py - p[0, 1])) / d
-        l2 = ((p[1, 0] - p[0, 0]) * (py - p[0, 1]) - (px - p[0, 0]) * (p[1, 1] - p[0, 1])) / d
-        m = (l1 + l2 < 1.02) & (l1 > -.02) & (l2 > -.02)
-        L = np.stack([1 - l1[m] - l2[m], l1[m], l2[m]], 1).astype(np.float32)
-        B[ys[m], xs[m]] = L @ A[t]
-        ID[ys[m], xs[m]], PC[ys[m], xs[m]] = mi[t[0]], G["peca"][t[0]]
-    return B, ID, PC
-
-
-class Ruido:
-    def __init__(self, seed):
-        self.g = np.random.default_rng(seed).random((32, 32, 32)).astype(np.float32)
-
-    def __call__(self, P, freq):
-        return ndimage.map_coordinates(self.g, np.asarray(P * freq + 100.0, np.float32).T, order=1, mode="grid-wrap")
-
-
-def mistura(a, b, t):
-    return a + (b - a) * np.clip(t, 0, 1)[:, None]
-
-
-def risco(x, y, pts):
-    """distância de cada ponto (x, y) até a linha quebrada pts, e quanto da linha já passou (0 a 1)."""
-    P = np.array(pts, float)
-    m, onde = np.full(len(x), 9.0), np.zeros(len(x))
-    for i in range(len(P) - 1):
-        d = P[i + 1] - P[i]
-        k = np.clip(((x - P[i, 0]) * d[0] + (y - P[i, 1]) * d[1]) / (d @ d), 0, 1)
-        r = np.hypot(x - P[i, 0] - d[0] * k, y - P[i, 1] - d[1] * k)
-        onde = np.where(r < m, (i + k) / (len(P) - 1), onde)
-        m = np.minimum(m, r)
-    return m, onde
 
 
 # rachaduras em brasa da lâmina: x e y em metros a partir do meio da lâmina
@@ -99,7 +48,7 @@ def _cortes(cor, p, n, quantos=150):
 
 
 def pintar(G):
-    B, ID, PC = rasterizar(G)
+    B, ID, PC = rasterizar(G, MATS)
     m = ID >= 0
     P, N = B[m][:, :3].astype(float), B[m][:, 3:6].astype(float)
     N = N / np.maximum(1e-6, np.linalg.norm(N, axis=1))[:, None]

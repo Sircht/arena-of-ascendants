@@ -433,8 +433,8 @@ static func escolher_coroa(g) -> void:
 static func bonus_de_round(g, m) -> void:
 	m.voltas = 0
 	m.chg_t.erase("mchama_ate")   # Mori: a Chama Teimosa volta acesa em todo round
-	if m.cls == "voraz":
-		g.SK["voraz"].zerar(m)
+	if m.cls == "aurelia":
+		g.SK["aurelia"].zerar(m)
 	m.burn_t = 0.0
 	m.burn_dps = 0.0
 	var esc: float = g.modv(m, "escudo_por_round")
@@ -469,8 +469,7 @@ static func travar_skills(g, m) -> void:
 			m.aim = ""
 	if g.modv(m, "trava_e") > 0.0:
 		m.pe = false
-		if m.cls != "voraz":   # nele a tecla segurada é a do Q
-			m.eh = false
+		m.eh = false
 		if m.aim == "e":
 			m.aim = ""
 

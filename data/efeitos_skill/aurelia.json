@@ -1,0 +1,434 @@
+{
+ "_leia": "AURELIA (em teste): ouro da aurora e luz branca. Guia: docs/EFEITOS_SKILL.md. Círculo e fios da ult: arena3d/aurelia_ult_3d.gd. Asas e auréola: no próprio modelo.",
+ "paleta": {
+  "principal": "ffc93c",
+  "nucleo": "fff6d8",
+  "sombra": "8a5a1e",
+  "poeira": "d8c49a",
+  "cura": "b9ffb0",
+  "brasa": "ffd86b"
+ },
+ "modelos": {
+  "arco_maca": {
+   "tipo": "rastro",
+   "ancora": "osso",
+   "osso": "maca",
+   "base": [
+    0,
+    -0.35,
+    0
+   ],
+   "ponta": [
+    0,
+    -1.0,
+    0
+   ],
+   "cauda_s": 0.14,
+   "vida": 0.32,
+   "cor": "@principal:0.7",
+   "nucleo": "@nucleo"
+  },
+  "anel_luz": {
+   "tipo": "anel",
+   "tamanho_m": 2.2,
+   "escala": [
+    0.5,
+    1.1
+   ],
+   "vida": 0.45,
+   "espessura": 0.1,
+   "segue": true,
+   "entra": 0.05,
+   "sai": 0.6,
+   "cor": "@principal:0.9",
+   "nucleo": "@nucleo"
+  }
+ },
+ "skills": {
+  "maca1": {
+   "nome": "Maça: primeiro golpe",
+   "preparo": [
+    {
+     "usa": "arco_maca"
+    },
+    {
+     "tipo": "som",
+     "som": "mori_pa_1",
+     "vol_db": -4,
+     "tom": 1.15,
+     "tom_varia": 0.05
+    }
+   ],
+   "impacto": [
+    {
+     "usa": "corte_2d"
+    }
+   ],
+   "acerto": [
+    {
+     "usa": "estouro_2d",
+     "tamanho_m": 1.7
+    },
+    {
+     "usa": "faiscas",
+     "quantidade": 6
+    },
+    {
+     "tipo": "som",
+     "som": "atlas_acerto_1",
+     "vol_db": -5,
+     "tom": 1.2,
+     "tom_varia": 0.05,
+     "cansa": true
+    },
+    {
+     "tipo": "tremor",
+     "forca": 1.6,
+     "pausa_s": 0.02
+    }
+   ]
+  },
+  "maca2": {
+   "nome": "Maça: volta",
+   "preparo": [
+    {
+     "usa": "arco_maca"
+    },
+    {
+     "tipo": "som",
+     "som": "mori_pa_1",
+     "vol_db": -4,
+     "tom": 1.05,
+     "tom_varia": 0.05
+    }
+   ],
+   "impacto": [
+    {
+     "usa": "corte_2d",
+     "inverte": true
+    }
+   ],
+   "acerto": [
+    {
+     "usa": "estouro_2d",
+     "tamanho_m": 1.7
+    },
+    {
+     "usa": "faiscas",
+     "quantidade": 6
+    },
+    {
+     "tipo": "som",
+     "som": "atlas_acerto_2",
+     "vol_db": -5,
+     "tom": 1.2,
+     "tom_varia": 0.05,
+     "cansa": true
+    },
+    {
+     "tipo": "tremor",
+     "forca": 1.6,
+     "pausa_s": 0.02
+    }
+   ]
+  },
+  "maca3": {
+   "nome": "Maça: o golpe que cura",
+   "preparo": [
+    {
+     "usa": "arco_maca",
+     "vida": 0.42,
+     "cor": "@principal:0.95"
+    },
+    {
+     "tipo": "som",
+     "som": "mori_pa_2",
+     "vol_db": -2,
+     "tom": 1.1,
+     "tom_varia": 0.04
+    }
+   ],
+   "impacto": [
+    {
+     "usa": "corte_2d"
+    },
+    {
+     "usa": "luz_golpe"
+    },
+    {
+     "tipo": "tremor",
+     "forca": 1.5
+    }
+   ],
+   "acerto": [
+    {
+     "usa": "estouro_2d",
+     "tamanho_m": 2.5
+    },
+    {
+     "usa": "riscos_2d",
+     "tamanho_m": 2.6
+    },
+    {
+     "usa": "faiscas",
+     "quantidade": 10
+    },
+    {
+     "tipo": "som",
+     "som": "atlas_acerto_3",
+     "vol_db": -2,
+     "tom": 1.1,
+     "tom_varia": 0.04
+    },
+    {
+     "tipo": "tremor",
+     "forca": 3.0,
+     "pausa_s": 0.035
+    }
+   ]
+  },
+  "cura": {
+   "nome": "Luz que cura",
+   "preparo": [
+    {
+     "usa": "anel_luz",
+     "cor": "@cura:0.9"
+    },
+    {
+     "usa": "brasas",
+     "segue": true,
+     "cor": "@cura"
+    },
+    {
+     "tipo": "som",
+     "som": "cura_1",
+     "vol_db": -9,
+     "cansa": true
+    }
+   ]
+  },
+  "q": {
+   "nome": "Golpe Solar",
+   "preparo": [
+    {
+     "usa": "aviso_chao"
+    },
+    {
+     "usa": "brasas",
+     "segue": true
+    },
+    {
+     "tipo": "som",
+     "som": "daiken_aura_carga",
+     "vol_db": -6
+    }
+   ],
+   "impacto": [
+    {
+     "usa": "onda_chao",
+     "ancora": "ponto"
+    },
+    {
+     "usa": "estouro_2d",
+     "ancora": "ponto",
+     "tamanho_m": 4.2
+    },
+    {"tipo": "cena", "cena": "res://assets/aurelia/efeitos/golpe_solar.tscn", "ancora": "ponto", "vida": 0.65, "tamanho_raios": 0.5, "importancia": "essencial"},
+    {
+     "usa": "luz_golpe",
+     "ancora": "ponto",
+     "energia": 2.6
+    },
+    {
+     "usa": "faiscas",
+     "ancora": "ponto",
+     "quantidade": 14
+    },
+    {
+     "tipo": "som",
+     "som": "ves_explosao",
+     "vol_db": -4,
+     "ancora": "ponto",
+     "tom": 1.25
+    },
+    {
+     "tipo": "tremor",
+     "forca": 3
+    }
+   ],
+   "acerto": [
+    {
+     "usa": "impacto_leve"
+    }
+   ]
+  },
+  "e": {
+   "nome": "Égide da Aurora",
+   "preparo": [
+    {
+     "usa": "anel_luz",
+     "tamanho_m": 2.8
+    },
+    {
+     "usa": "brasas",
+     "quantidade": 10,
+     "segue": true
+    },
+    {
+     "usa": "luz_golpe",
+     "energia": 1.6
+    },
+    {
+     "tipo": "som",
+     "som": "pocao_escudo",
+     "vol_db": -4
+    }
+   ]
+  },
+  "shift": {
+   "nome": "Queda do Julgamento: salto",
+   "preparo": [
+    {
+     "usa": "poeira_2d",
+     "tamanho_m": 2.4
+    },
+    {
+     "usa": "arco_maca",
+     "vida": 0.5
+    },
+    {
+     "usa": "brasas",
+     "segue": true
+    },
+    {
+     "tipo": "som",
+     "som": "war_quebra_salto",
+     "vol_db": -5,
+     "tom": 1.15
+    }
+   ]
+  },
+  "crava": {
+   "nome": "Queda do Julgamento: onda",
+   "impacto": [
+    {
+     "usa": "onda_chao",
+     "ancora": "ponto",
+     "importancia": "essencial"
+    },
+    {
+     "usa": "estouro_2d",
+     "ancora": "ponto",
+     "tamanho_m": 3.6
+    },
+    {
+     "usa": "lascas_pedra",
+     "ancora": "ponto",
+     "quantidade": 10
+    },
+    {
+     "usa": "poeira_2d",
+     "ancora": "ponto",
+     "tamanho_m": 3.6
+    },
+    {
+     "usa": "luz_golpe",
+     "ancora": "ponto"
+    },
+    {
+     "tipo": "som",
+     "som": "war_quebra_impacto",
+     "vol_db": -3,
+     "ancora": "ponto",
+     "tom": 1.12
+    },
+    {
+     "tipo": "tremor",
+     "forca": 5
+    }
+   ],
+   "acerto": [
+    {
+     "usa": "impacto_leve"
+    }
+   ]
+  },
+  "r": {
+   "nome": "Ascensão Seráfica: abre as asas",
+   "preparo": [
+    {
+     "usa": "onda_chao",
+     "vida": 0.6
+    },
+    {
+     "usa": "anel_luz",
+     "tamanho_m": 4.0,
+     "vida": 0.6
+    },
+    {
+     "usa": "brasas",
+     "quantidade": 20,
+     "segue": true
+    },
+    {
+     "usa": "luz_golpe",
+     "vida": 0.6,
+     "energia": 2.6
+    },
+    {
+     "tipo": "som",
+     "som": "ves_explosao",
+     "vol_db": -5,
+     "tom": 1.15
+    },
+    {
+     "tipo": "tremor",
+     "forca": 4
+    }
+   ],
+   "acerto": [
+    {
+     "usa": "faiscas",
+     "quantidade": 3,
+     "tamanhos_m": [
+      0.12,
+      0.26
+     ],
+     "importancia": "enfeite"
+    }
+   ]
+  },
+  "r_fim": {
+   "nome": "Solta a luz acumulada",
+   "preparo": [
+    {
+     "usa": "onda_chao",
+     "vida": 0.45,
+     "importancia": "essencial"
+    },
+    {
+     "usa": "estouro_2d",
+     "tamanho_m": 4.8
+    },
+    {
+     "usa": "faiscas",
+     "quantidade": 18
+    },
+    {
+     "usa": "luz_golpe",
+     "energia": 3.0
+    },
+    {
+     "tipo": "som",
+     "som": "ves_explosao",
+     "vol_db": -1,
+     "tom": 1.2
+    },
+    {
+     "tipo": "tremor",
+     "forca": 5
+    }
+   ]
+  }
+ }
+}

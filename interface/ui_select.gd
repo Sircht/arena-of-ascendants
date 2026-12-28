@@ -768,6 +768,8 @@ static func draw_band(g, cls: String, col: Color, mp: Vector2) -> void:
 		var arte: Texture2D = g.ui_tex("res://assets/ui/skills/%s_%s.png" % [cls, SK_KEYS[i]])
 		if arte == null and SK_ICONES.has(cls):
 			arte = CARTAS.arte_carta(str(SK_ICONES[cls][i]))
+		if arte == null:
+			arte = UI.arte_skill(g, cls, i)   # ícone pintado, o mesmo da barra de skills
 		if arte != null:
 			g.draw_texture_rect(arte, r.grow(-3.0), false, Color.WHITE if on else Color(0.82, 0.82, 0.86))
 		else:

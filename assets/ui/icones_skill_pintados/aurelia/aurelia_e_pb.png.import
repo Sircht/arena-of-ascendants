@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://b8c7toq8pt1b1"
-path="res://.godot/imported/selecao.png-d3eae13fc286e581db0ac26f7d2b27f1.ctex"
+uid="uid://cwf52mbomndr3"
+path="res://.godot/imported/aurelia_e_pb.png-1608a03749ee2dc90118c15c673d0fd7.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/voraz/selecao.png"
-dest_files=["res://.godot/imported/selecao.png-d3eae13fc286e581db0ac26f7d2b27f1.ctex"]
+source_file="res://assets/ui/icones_skill_pintados/aurelia/aurelia_e_pb.png"
+dest_files=["res://.godot/imported/aurelia_e_pb.png-1608a03749ee2dc90118c15c673d0fd7.ctex"]
 
 [params]
 
