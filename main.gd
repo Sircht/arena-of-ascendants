@@ -52,6 +52,7 @@ const IMPACTO := preload("res://combate/impacto.gd")   # efeitos de cura/golpe (
 const FEEDBACK := preload("res://combate/feedback.gd")
 const CONTAS := preload("res://nucleo/contas.gd")   # contas em C++, quando a biblioteca abre
 const BARRA_VIDA := preload("res://interface/barra_vida.gd")   # barra fina + faixa da passiva, data/nome_jogador.json
+const BARRA_QUEBRAVEL := preload("res://interface/barra_quebravel.gd")   # mini barra do que dá para quebrar, data/quebraveis.json
 const STATUS := preload("res://interface/status_personagem.gd")
 const CORES := preload("res://interface/cores_leitura.gd")   # nome branco, relacao so barra, anel e seta   # status no personagem, data/status_personagem.json   # mira, marca, tracer, ult legivel, data/feedback_combate.json
 const BOARD := preload("res://interface/ui_board.gd")
@@ -8638,6 +8639,8 @@ func _desenhar_luta() -> void:
 			draw_mark(mk)
 		draw_aion_marcador(mk)
 	fx.draw_under(self)
+	if state == "play":
+		BARRA_QUEBRAVEL.desenhar(self)   # antes dos heróis: a barra deles fica por cima
 	var order: Array = P.filter(func(o): return body_visible(o) and not (adm_fantasma and o == P[0]) and (P.is_empty() or seen_by(visao_time(), o)))
 	order.sort_custom(func(a, b): return a.y < b.y)
 	# personagens e obstáculos desenhados de trás para frente (quem está mais abaixo na tela fica na frente)
