@@ -1,3 +1,8 @@
+## Próxima versão: Duelo Real sem efeitos de fora
+- Quem está dentro do Duelo Real do Anthares não vê nem ouve mais as skills de quem ficou de fora: tiros, áreas, paredes, obeliscos, lâminas, lanterna, luz no chão, números e tremor. O que ainda estava no ar quando o duelo começa também some.
+- Para quem está de fora nada muda. Nenhum número de luta mudou.
+- `main.gd` `fora_da_tela` decide o que é de fora; quem desenha tiro, área ou parede lê de `na_tela` e `paredes_na_tela`. Na sala online cada efeito diz de quem é durante o duelo. Teste com os 16 heróis em `teste_anthares.gd`.
+
 ## Próxima versão: o que dá para quebrar mostra a vida
 - Obelisco do Tekton, lanterna do Mori no chão, muralha do Boreas e pilar do Atlas ganharam uma mini barra de vida em cima, que só aparece depois que alguém bate. Inteiro, não mostra nada.
 - No obelisco cada casa é um golpe de básico que falta: 5, ou 8 nos cantos da pirâmide.

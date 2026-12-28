@@ -104,7 +104,7 @@ func _passo_arena(sim, cam: Camera3D, mundo: Callable, dt: float) -> void:
 func _passo_ondas(sim, mundo: Callable) -> void:
 	var n := 0
 	var meu: int = sim.visao_time()
-	for p in sim.proj:
+	for p in sim.na_tela(sim.proj):
 		if not p is Dictionary or p.get("o") == null or p["o"].cls != "anthares" or str(p["src"]) != "q":
 			continue
 		if p["o"].team != meu and not sim.ponto_visto_por(meu, p["x"], p["y"]):

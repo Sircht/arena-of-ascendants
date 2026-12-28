@@ -388,6 +388,13 @@ func explosao(pos: Vector3, cor: Color, raio_m: float) -> void:
 	_particulas(pos + Vector3(0, 0.7, 0), cor.lightened(0.25), 36, 6.0, 0.65, 1.35)
 
 
+## Duelo Real: os golpes que estavam no ar ficaram no outro plano.
+func trocar_plano() -> void:
+	for e in _efeitos:
+		e["no"].queue_free()
+	_efeitos.clear()
+
+
 func _process(dt: float) -> void:
 	for e in _efeitos:
 		e["t"] += dt
