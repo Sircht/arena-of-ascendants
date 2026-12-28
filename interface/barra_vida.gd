@@ -17,13 +17,15 @@ static func _cor(c: Dictionary, chave: String, reserva: String) -> Color:
 	return Color.html(str(c.get(chave, reserva)))
 
 
-## Passiva que enche deste herói: {atual, maximo, cor}. Vazio se ele não tem.
+## Passiva que enche ou munição deste herói: {atual, maximo, cor}. Vazio se ele não tem.
+## fonte "chg_t" lê o contador de estado sincronizado, como os canos da Solenne.
 static func passiva(g, m, c: Dictionary) -> Dictionary:
 	var p: Dictionary = c.get("passivas", {}).get(m.cls, {})
 	if p.is_empty():
 		return {}
 	var maximo := maxi(1, int(g.sk(m, "b").get(str(p["maximo"]), 5.0)))
-	return {"atual": clampi(int(m.get(str(p["campo"]))), 0, maximo), "maximo": maximo,
+	var atual := float(m.chg_t.get(str(p["campo"]), maximo)) if str(p.get("fonte", "")) == "chg_t" else float(m.get(str(p["campo"])))
+	return {"atual": clampi(int(atual), 0, maximo), "maximo": maximo,
 		"cor": Color.html(str(p.get("cor", "ffffff")))}
 
 
