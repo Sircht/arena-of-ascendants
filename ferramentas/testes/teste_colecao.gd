@@ -8,6 +8,7 @@ extends RefCounted
 # Devolve a lista de problemas.
 
 const COL := preload("res://nucleo/colecao.gd")
+const HEROIS := preload("res://herois/herois.gd")
 const PRG := preload("res://nucleo/progress.gd")
 const ACC := preload("res://nucleo/accounts.gd")
 const ARQ := "user://teste_colecao_contas.cfg"
@@ -351,7 +352,7 @@ static func _avatares(falha: Callable) -> void:
 	# todo herói tem avatar pintado, grátis, com arte quadrada; os que ainda não têm ficam na lista
 	# herois_sem_avatar (data/colecao.json) e continuam com o retrato antigo, também grátis
 	var sem: Array = COL.cfg()["avatares"].get("herois_sem_avatar", [])
-	for h in COL.HEROIS:
+	for h in HEROIS.LISTA:
 		var id: String = "ico_heroi_" + h
 		var arte := COL.arte_icone(id)
 		if h in sem:
