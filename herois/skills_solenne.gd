@@ -1,7 +1,7 @@
 extends RefCounted
 # SOLENNE, a Guardiã do Sol Nascente. Suporte de espingarda: o mesmo tiro fere o inimigo e cura o aliado no caminho.
 # Os números vêm de data/balance.json -> "solenne". Toda cura é fração da vida MÁXIMA de quem recebe,
-# com piso fixo por cartucho no básico (cura_minima), para nenhum tiro curar menos que isso.
+# com piso fixo por cartucho no básico (cura_minima no primeiro aliado; cura_minima_outros no segundo e nela).
 #
 # Passiva, Luz Atravessada: fragmento ou raio que passa por um aliado ou pela luz do frasco causa mais dano e, ao
 #    acertar um inimigo, cura ela. Uma cura por tiro.
@@ -173,8 +173,9 @@ static func no_voo(g, p: Dictionary, ox: float, oy: float) -> void:
 		if curados.has(o) or curados.size() >= int(S.get("aliados_max", 2.0)):
 			continue
 		var cura := float(S.get("cura", 0.015) if curados.is_empty() else S.get("cura_outros", S.get("cura", 0.015)))
+		var piso := float(S.get("cura_minima" if curados.is_empty() else "cura_minima_outros", 0.0))
 		curados[o] = true
-		_curar(g, m, o, maxf(o.maxhp * cura, float(S.get("cura_minima", 0.0))))
+		_curar(g, m, o, maxf(o.maxhp * cura, piso))
 		g.fx.skill("solenne/cura", o)
 	if tempo(m, "sl_luz") > 0.0 and g.distancia_segmento(tempo(m, "sl_x"), tempo(m, "sl_y"), ox, oy, p["x"], p["y"]) <= float(g.sk(m, "e").get("raio", 84.0)):
 		_atravessou(g, p)
@@ -194,7 +195,7 @@ static func acertou(g, m, alvo, p: Dictionary, golpe: Dictionary) -> void:
 		return
 	m.set_meta("sl_curou", int(p["sl_id"]))
 	var B: Dictionary = g.BAL["solenne"]
-	_curar(g, m, m, maxf(m.maxhp * float(B.get("passiva_cura_sozinha", 0.025) if sozinha(g, m) else B.get("passiva_cura", 0.015)), float(g.sk(m, "b").get("cura_minima", 0.0))))
+	_curar(g, m, m, maxf(m.maxhp * float(B.get("passiva_cura_sozinha", 0.025) if sozinha(g, m) else B.get("passiva_cura", 0.015)), float(g.sk(m, "b").get("cura_minima_outros", 0.0))))
 	g.fx.skill("solenne/cura", m)
 
 

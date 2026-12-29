@@ -82,7 +82,7 @@ static func rodar(sim) -> Array:
 	a.fire = false
 	_andar(sim, 0.4)
 	ok.call(absf(g[1].hp - 5000.0 - maxf(10000.0 * float(S["b"]["cura"]), float(S["b"]["cura_minima"]))) < 1.0, "o aliado não curou uma vez só: %.0f" % (g[1].hp - 5000.0))
-	ok.call(absf(a.hp - 5000.0 - maxf(10000.0 * float(B["passiva_cura"]), float(S["b"]["cura_minima"]))) < 1.0, "a passiva não curou ela uma vez: %.0f" % (a.hp - 5000.0))
+	ok.call(absf(a.hp - 5000.0 - maxf(10000.0 * float(B["passiva_cura"]), float(S["b"]["cura_minima_outros"]))) < 1.0, "a passiva não curou ela uma vez: %.0f" % (a.hp - 5000.0))
 	var com: float = 5000.0 - g[2].hp
 	g = _grupo(sim, [Vector2.ZERO, Vector2(0, 300), Vector2(120, 0)], ["solenne", "war", "brom"], [0, 0, 1])
 	g[0].fire = true
@@ -92,6 +92,22 @@ static func rodar(sim) -> Array:
 	var sem: float = 5000.0 - g[2].hp
 	ok.call(sem > 0.0 and com > sem * 1.15, "o aliado no caminho não fortaleceu o tiro: %.0f contra %.0f" % [com, sem])
 	ok.call(g[0].hp == 5000.0, "tiro comum curou ela")
+
+	# básico: o primeiro aliado cura mais que o segundo, o terceiro não cura, e o mínimo vale para quem tem pouca vida
+	g = _grupo(sim, [Vector2.ZERO, Vector2(50, 0), Vector2(90, 0), Vector2(130, 0)], ["solenne", "war", "arc", "mag"], [0, 0, 0, 0])
+	for vida in [10000.0, 1000.0]:
+		for o in g:
+			o.maxhp = vida
+			o.hp = vida * 0.5
+		g[0].cd["b"] = 0.0
+		g[0].fire = true
+		_andar(sim, 0.02)
+		g[0].fire = false
+		_andar(sim, 0.4)
+		var b: Dictionary = S["b"]
+		ok.call(absf(g[1].hp - vida * 0.5 - maxf(vida * float(b["cura"]), float(b["cura_minima"]))) < 1.0
+			and absf(g[2].hp - vida * 0.5 - maxf(vida * float(b["cura_outros"]), float(b["cura_minima_outros"]))) < 1.0
+			and g[3].hp == vida * 0.5, "básico com dois aliados curou errado: %.0f, %.0f e %.0f" % [g[1].hp - vida * 0.5, g[2].hp - vida * 0.5, g[3].hp - vida * 0.5])
 
 	# Q: o primeiro aliado cura mais que os outros, e atravessa inimigos
 	g = _grupo(sim, [Vector2.ZERO, Vector2(60, 0), Vector2(120, 0), Vector2(180, 0), Vector2(260, 0)], ["solenne", "war", "brom", "arc", "mag"], [0, 0, 1, 0, 1])
