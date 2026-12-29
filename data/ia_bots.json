@@ -119,6 +119,7 @@
     "gravion": {"troca": 3, "alcance": 6, "mobilidade": 10, "burst": 9, "controle": 4},
     "anthares": {"troca": 9, "alcance": 3, "mobilidade": 4, "burst": 6, "controle": 5},
     "solenne": {"troca": 5, "alcance": 7, "mobilidade": 6, "burst": 5, "controle": 3},
+    "sirius": {"troca": 4, "alcance": 10, "mobilidade": 6, "burst": 7, "controle": 5},
     "tekton": {"troca": 4, "alcance": 7, "mobilidade": 6, "burst": 5, "controle": 10}
   },
   "_confrontos": "Vantagem do herói da linha contra o da coluna, de -1 a 1. MEDIDA com bots difíceis (ferramentas/medir_confrontos.gd), não é opinião. Refazer quando o balance.json mudar bastante.",

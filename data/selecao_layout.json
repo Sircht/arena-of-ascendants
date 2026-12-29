@@ -48,6 +48,7 @@
       "mori",
       "dk",
       "solenne",
+      "sirius",
       "tekton",
       "war",
       "ves"
@@ -117,6 +118,11 @@
       505,
       180,
       270
+    ],
+    "sirius": [
+      300,
+      532,
+      250
     ],
     "tekton": [
       300,

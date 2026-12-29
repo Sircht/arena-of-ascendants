@@ -122,6 +122,28 @@
     "p": "res://assets/ui/icones_skill_pintados/aurelia/aurelia_passiva.png"
    }
   },
+  "sirius": {
+   "nome": "Sirius",
+   "_nota": "raijin = os mesmos botões na forma de lobo. c = tecla C em cada forma.",
+   "icones": {
+    "b": "res://assets/ui/icones_skill_pintados/sirius/sirius_basico.png",
+    "q": "res://assets/ui/icones_skill_pintados/sirius/sirius_q.png",
+    "e": "res://assets/ui/icones_skill_pintados/sirius/sirius_e.png",
+    "s": "res://assets/ui/icones_skill_pintados/sirius/sirius_shift.png",
+    "r": "res://assets/ui/icones_skill_pintados/sirius/sirius_r.png",
+    "p": "res://assets/ui/icones_skill_pintados/sirius/sirius_passiva.png",
+    "c": "res://assets/ui/icones_skill_pintados/sirius/sirius_forma.png"
+   },
+   "raijin": {
+    "b": "res://assets/ui/icones_skill_pintados/sirius/raijin_basico.png",
+    "q": "res://assets/ui/icones_skill_pintados/sirius/raijin_q.png",
+    "e": "res://assets/ui/icones_skill_pintados/sirius/raijin_e.png",
+    "s": "res://assets/ui/icones_skill_pintados/sirius/raijin_shift.png",
+    "r": "res://assets/ui/icones_skill_pintados/sirius/sirius_r.png",
+    "p": "res://assets/ui/icones_skill_pintados/sirius/sirius_passiva.png",
+    "c": "res://assets/ui/icones_skill_pintados/sirius/raijin_forma.png"
+   }
+  },
   "tekton": {
     "nome": "Tekton",
     "icones": {

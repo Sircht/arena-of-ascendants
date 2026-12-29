@@ -39,6 +39,8 @@ static func altura_total(m, c: Dictionary) -> float:
 	var h := float(c.get("altura", 7.0)) + float(c.get("moldura_px", 1.0))
 	if c.get("passivas", {}).has(m.cls):
 		h += float(c.get("passiva_altura", 4.0)) + 1.0
+	elif c.get("energia", {}).has(m.cls):
+		h += float(c.get("passiva_altura", 4.0)) + 1.0
 	elif c.get("municao", {}).has(m.cls):
 		h += float(c["municao"][m.cls].get("altura", 6.0)) + 1.0
 	return h + float(c.get("respiro_px", 6.0))
@@ -53,7 +55,8 @@ static func desenhar(g, m, is_player: bool, topo: Vector2, c: Dictionary) -> voi
 	var alt_p := float(c["municao"][m.cls].get("altura", 6.0)) if not mun.is_empty() else float(c.get("passiva_altura", 4.0))
 	var vida := Rect2(topo.x - larg * 0.5, topo.y, larg, alt)
 	var caixa := vida
-	if not pas.is_empty() or not mun.is_empty():
+	var ene: Dictionary = c.get("energia", {}).get(m.cls, {})
+	if not pas.is_empty() or not mun.is_empty() or not ene.is_empty():
 		caixa.size.y += 1.0 + alt_p
 	# sombra, moldura clara e fundo
 	var mold := float(c.get("moldura_px", 1.0))
@@ -63,9 +66,22 @@ static func desenhar(g, m, is_player: bool, topo: Vector2, c: Dictionary) -> voi
 	_vida(g, m, is_player, vida, c)
 	if not pas.is_empty():
 		_passiva(g, Rect2(vida.position.x, vida.end.y + 1.0, larg, alt_p), pas, c)
+	if not ene.is_empty():
+		_energia(g, m, Rect2(vida.position.x, vida.end.y + 1.0, larg, alt_p), ene, c)
 	if not mun.is_empty():
 		_municao(g, Rect2(vida.position.x, vida.end.y + 1.0, larg, alt_p), mun, c["municao"][m.cls], c)
 	_marcadores(g, m, Vector2(vida.position.x, caixa.end.y + mold + 2.0), larg)
+
+
+## Energia contínua, 0 a 100, com um traço no mínimo para trocar de forma (Sirius). A cor diz em que forma ele está.
+static func _energia(g, m, r: Rect2, ene: Dictionary, c: Dictionary) -> void:
+	var valor: float = m.sirius_energia
+	var cor := _cor(ene, "cor_forma" if m.sirius_forma == 1 else "cor", "2f8cff")
+	if m.sirius_forma == 1 and valor < float(ene.get("acabando", 20.0)):
+		cor = cor.lerp(Color.WHITE, 0.4 + 0.4 * sin(g.gtime * 11.0))
+	_faixa(g, _fatia(r, 0.0, clampf(valor / 100.0, 0.0, 1.0)), cor, c)
+	var marca := float(g.sk(m, "f").get("energia_minima", 40.0)) / 100.0
+	g.draw_rect(Rect2(r.position.x + r.size.x * marca - 0.5, r.position.y, 1.5, r.size.y), Color(1.0, 0.84, 0.42))
 
 
 ## Mesma barra dentro da interface fixa: `r` é a área da vida. Espelhada, a vida esvazia para o

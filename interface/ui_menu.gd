@@ -20,6 +20,7 @@ const DESC := {
 	"gravion": ["Assassino de lâminas, muito móvel", "Crava lâminas e é puxado até elas", "Chama tudo de volta cortando no caminho"],
 	"anthares": ["Aguenta muito e bate pesado de perto", "A lâmina cresce enquanto ele acerta", "Duelo Real: leva um inimigo para outro plano"],
 	"solenne": ["Cura o time com tiros de espingarda", "O mesmo tiro fere quem está atrás do aliado", "Nascer do Sol: cone enorme que cura e fere"],
+	"sirius": ["Ataca de longe nas duas formas", "Acertar inimigos junta energia para virar Raijin", "Ira de Raijin: um feixe que gira devagar"],
 	"tekton": ["Ergue obeliscos e controla o espaço", "O tiro dobra no obelisco e sai mais forte", "Pirâmide Celeste: fecha o inimigo numa prisão"]
 }
 

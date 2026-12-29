@@ -64,7 +64,7 @@ static func forma_rect() -> Rect2:
 	return Rect2(f.position.x, f.end.y + 7, f.size.x, 22)
 
 static func _topo_lista(g) -> float:
-	return (forma_rect().end.y if g.gal_cls == "aion" else fichas_rect().end.y) + 6.0
+	return (forma_rect().end.y if g.gal_cls in ["aion", "sirius"] else fichas_rect().end.y) + 6.0
 
 static func skill_rect(g, i: int) -> Rect2:
 	var p := painel_rect()
@@ -280,8 +280,8 @@ static func _painel(g, cls: String, d: Dictionary, mp: Vector2) -> void:
 		"historia": _historia(g, cls, d)
 		"voce": _voce(g, cls)
 		_:
-			if cls == "aion":
-				C.segmentos(g, forma_rect(), [TX.t("personagens.forma_longe"), TX.t("personagens.forma_perto")], forma_aion, mp, E.T_LEGENDA)
+			if cls in ["aion", "sirius"]:
+				C.segmentos(g, forma_rect(), ["Sirius", "Raijin"] if cls == "sirius" else [TX.t("personagens.forma_longe"), TX.t("personagens.forma_perto")], forma_aion, mp, E.T_LEGENDA)
 			if skill_aberta >= 0:
 				_skill_detalhe(g, cls, d, mp)
 			else:
@@ -304,14 +304,15 @@ static func _skill_texto(g, cls: String, i: int, sk: Dictionary) -> String:
 
 # Aion de mentira só para a tabela ler os números da forma escolhida aqui na aba
 static func _aion_na_forma(g):
-	var m = g.make_fighter("aion", 0.0, false)
-	m.aion_forma = forma_aion
+	var m = g.make_fighter(g.gal_cls, 0.0, false)
+	m.aion_forma = forma_aion if g.gal_cls == "aion" else 0
+	m.sirius_forma = forma_aion if g.gal_cls == "sirius" else 0
 	return m
 
 
 static func _skill_icone(g, cls: String, i: int, r: Rect2) -> void:
 	C.placa(g, r, E.PAINEL_TOPO, E.NOITE, E.LINHA, 4.0)
-	var tex := UI.arte_skill(g, cls, i, forma_aion if cls == "aion" else 0)
+	var tex := UI.arte_skill(g, cls, i, forma_aion if cls in ["aion", "sirius"] else 0)
 	if tex != null:
 		g.draw_texture_rect(tex, r.grow(-2.0), false)
 	else:
@@ -351,7 +352,7 @@ static func _skill_detalhe(g, cls: String, d: Dictionary, mp: Vector2) -> void:
 	C.texto(g, str(sk.get("nome", "")), Vector2(vr.end.x + 58, vr.position.y + 12), E.T_DESTAQUE, E.MARFIM, HORIZONTAL_ALIGNMENT_LEFT, p.end.x - vr.end.x - 70)
 	C.texto(g, UI.SK_LABEL[i], Vector2(vr.end.x + 58, vr.position.y + 27), E.T_LEGENDA + 1, E.OURO)
 	var y := vr.end.y + 12.0
-	var linhas := UI.skill_rows(g, cls, i, _aion_na_forma(g) if cls == "aion" else null, UI.CONTA.detalhe())
+	var linhas := UI.skill_rows(g, cls, i, _aion_na_forma(g) if cls in ["aion", "sirius"] else null, UI.CONTA.detalhe())
 	# os números vêm primeiro no espaço: a descrição usa o que sobrar
 	var alt := UI.rows_height(linhas, w)
 	var maximo := maxi(2, int((p.end.y - 34.0 - y - alt) / 14.0))
@@ -517,7 +518,7 @@ static func click(g, mp: Vector2) -> void:
 			return
 	if aba_interna != "habilidades":
 		return
-	if g.gal_cls == "aion":
+	if g.gal_cls in ["aion", "sirius"]:
 		var k := C.segmento_em(forma_rect(), 2, mp)
 		if k >= 0:
 			forma_aion = k
