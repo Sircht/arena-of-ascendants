@@ -5,7 +5,7 @@ extends RefCounted
 const PELE := preload("res://nucleo/pele_heroi.gd")
 const SKINS := preload("res://nucleo/skins_heroi.gd")
 const PNGS := ["sirius_cor", "sirius_brilho", "raijin_cor", "raijin_brilho", "raijin_solidez"]
-const CORES := ["raio", "ciano", "violeta", "ouro", "contorno_cheio", "contorno_vazio", "luz_interna", "fio"]
+const CORES := ["raio", "aura", "ciano", "violeta", "ouro", "contorno_cheio", "contorno_vazio", "luz_interna", "fio"]
 
 
 static func rodar(_sim) -> Array:
@@ -23,7 +23,6 @@ static func rodar(_sim) -> Array:
 			ok.call(CORES.has(c) and Color.html_is_valid(str(cores[c])), "cor desconhecida ou inválida: %s %s" % [id, c])
 	for c in CORES:
 		ok.call(normal.get("cores", {}).has(c), "falta a cor %s na normal" % c)
-	ok.call(ResourceLoader.exists(PELE.valor("sirius", "", "aura")), "falta a aura")
 
 	var skins: Dictionary = SKINS._cfg["sirius"]["skins"]
 	skins["_prova"] = {"texturas": "res://assets/sirius/pele/_nao_existe", "cores": {"ouro": "ff0000"}}

@@ -29,6 +29,7 @@ const BrilhoHeroi := preload("res://arena3d/brilho_heroi.gd")
 const SkMori := preload("res://herois/skills_mori.gd")
 const SkAurelia := preload("res://herois/skills_aurelia.gd")
 const SkAnthares := preload("res://herois/skills_anthares.gd")
+const SkSirius := preload("res://herois/skills_sirius.gd")
 const ESCUDO_ORBITAL := preload("res://assets/atlas/3d/escudo_orbital.glb")
 const MISTURA := 0.12            # s de transição entre animações (crossfade)
 const SALTO_CHEGADA_PX := 40.0  # andou mais que isso num quadro sem dash = teleporte (clipe "chegada")
@@ -969,6 +970,19 @@ static func aquecer_status() -> void:
 		_contornos.append(ouro)
 
 
+# Sirius com a energia cheia: a beira do corpo acende como no imparável, na cor da skin
+var _mat_energia: ShaderMaterial
+
+func _aura_cheia() -> ShaderMaterial:
+	if _mat_energia == null:
+		_mat_energia = ShaderMaterial.new()
+		_mat_energia.shader = preload("res://shaders/contorno_status.gdshader")
+		_mat_energia.set_shader_parameter("forca", 1.25)
+	var tom := PeleHeroi.cor("sirius", _skin_atual, "aura")
+	_mat_energia.set_shader_parameter("cor", Vector3(tom.r, tom.g, tom.b))
+	return _mat_energia
+
+
 func _sinais(m, sim) -> void:
 	if holograma:
 		return
@@ -980,6 +994,8 @@ func _sinais(m, sim) -> void:
 			indice = SINAIS.find(lista[0].id)
 		if (m.armor > 0 or (m.imm > 0 and m.stun <= 0 and m.frz <= 0 and m.root <= 0 and m.slow <= 0)) and m.flash <= 0 and m.frz <= 0:
 			camada = _contornos[1 if m.armor > 0 else 0]
+	if camada == _brilho and cls == "sirius" and sim != null and m.flash <= 0 and m.hp > 0.0 and m.sirius_energia >= SkSirius.energia_max(sim):
+		camada = _aura_cheia()
 	if camada != _camada_status:
 		_camada_status = camada
 		for mi: MeshInstance3D in malhas:

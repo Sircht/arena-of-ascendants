@@ -37,11 +37,6 @@ static func cor(cls: String, skin: String, nome: String) -> Color:
 	return _cores[chave]
 
 
-## Outro campo da pele (ex.: "aura"), da skin ou da normal.
-static func valor(cls: String, skin: String, nome: String) -> String:
-	return str(SKINS.dados(cls, skin).get(nome, SKINS.normal(cls).get(nome, "")))
-
-
 ## Veste as malhas de um GLB que veio sem imagem. `forma` = começo do nome dos PNGs ("sirius", "raijin").
 static func vestir(malhas: Array, cls: String, skin: String, forma: String) -> void:
 	var m := StandardMaterial3D.new()

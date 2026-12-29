@@ -16,7 +16,6 @@ const RAIO := 1.0
 const AVISO := 2.0
 const FEIXE := 3.0
 const ANEL := 4.0
-const LOBO := 5.0
 const IRA := 6.0
 const MIRA := 7.0
 
@@ -64,7 +63,6 @@ func _nova_camada(skin: String) -> Camada:
 	c.ouro = PELE.cor("sirius", skin, "ouro")
 	var mat := ShaderMaterial.new()
 	mat.shader = LUZ
-	mat.set_shader_parameter("lobo", load(PELE.valor("sirius", skin, "aura")))
 	mat.set_shader_parameter("ouro", c.ouro)
 	mat.render_priority = 3
 	c.mm = MultiMesh.new()
@@ -171,7 +169,7 @@ func _humano(sim, m, v, agora: float) -> void:
 	var e: float = m.sirius_energia
 	var c: Vector3 = v.ponto_do_osso("cristal")
 	var carga: float = SI.carga(sim, m) if SI.carregando(m) else 0.0
-	# cristal: brilho fraco, faíscas, raios pelo cajado, e com 100 a cabeça do lobo
+	# cristal: brilho fraco, faíscas, raios pelo cajado (a aura da energia cheia é de heroi_visual_3d.gd)
 	_brilho(c, 0.55 + 0.0075 * e + 0.8 * carga, _azul, 0.40 + 0.0045 * e + 0.15 * sin(agora * 6.0))
 	var fios := (2 if e >= 40.0 else 0) + (2 if e >= 70.0 else 0) + int(carga * 4.0)
 	for i in fios:
@@ -179,9 +177,6 @@ func _humano(sim, m, v, agora: float) -> void:
 	if e >= 70.0:
 		var base: Vector3 = v.ponto_do_osso("cajado")
 		_raio(base, c, 0.42, _azul, 0.85, 0.3)
-	if e >= 100.0:
-		var t := 2.5 + 0.10 * sin(agora * 2.2)
-		_placa(v.global_position + Vector3(0, 2.55, 0) - (_olho - v.global_position).normalized() * 0.8, _direita * t, _cima * t, _ciano, LOBO, 0.85)
 	# tambores: um aceso a cada sétimo da barra; vizinhos acesos trocam raios
 	var acesos := int(floor(e / 100.0 * 7.0 + 0.001))
 	var ant := Vector3.INF
