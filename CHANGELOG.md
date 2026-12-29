@@ -7,6 +7,12 @@
 - Dano, alcance e recarga não mudam.
 - Onde mexer: `docs/SKINS_SIRIUS.md` (passo a passo), `assets/sirius/pele`, `nucleo/pele_heroi.gd`.
 
+## Próxima versão: golpe da Aurelia no tempo da maça
+- O corte de luz do ataque básico da Aurelia agora sai junto com a maça e gira para o mesmo lado que ela. Antes ele abria depois do movimento e para o lado contrário. Vale para a normal e para a Guardiã Lunar.
+- No terceiro golpe, que é de cima para baixo, a luz sai de onde a maça bate e corre para a frente.
+- Só visual: dano, alcance e tempo do ataque não mudam.
+- Onde mexer: `varrida_maca`, `maca1`, `maca2` e `maca3` em `data/efeitos_skill/aurelia.json`, e `assets/aurelia/efeitos/onda_maca.gd`.
+
 ## Próxima versão: Sirius, o Trovão Ancestral
 - Herói novo, para todos: mago de longo alcance com duas formas. Como Sirius, acertar heróis junta Energia Arcana e acende os tambores das costas. Com 40 de energia, a tecla C o transforma em Raijin, um lobo de raio translúcido que gasta a energia para lutar, também de longe.
 - Sirius: Centelha Arcana (básico), Lança do Trovão (Q, segura para carregar), Julgamento Celestial (E, cai por cima de parede e atordoa no centro) e Transposição Voltaica (Shift, sem levar dano no caminho).

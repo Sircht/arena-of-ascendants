@@ -37,6 +37,7 @@ static func rodar(sim) -> Array:
 		var cenas: Array = (EFEITOS.receita("aurelia/q", par[0])["impacto"] as Array).filter(func(c): return c.has("cena"))
 		if cenas.size() != 1 or not str(cenas[0]["cena"]).ends_with(par[1] + ".tscn"):
 			falha.call("o Q da skin '%s' não usa a cena %s" % par)
+	_golpes(falha)
 	_bolha(sim, falha)
 	if VAL.limpar_skins({"aurelia": "lunar", "war": "lunar"}) != {"aurelia": "lunar"}:
 		falha.call("a sala em rede não reconhece a skin")
@@ -113,3 +114,14 @@ static func _triangulos(raiz: Node) -> int:
 		for s in range(mi.mesh.get_surface_count()):
 			n += (mi.mesh.surface_get_arrays(s)[Mesh.ARRAY_INDEX] as PackedInt32Array).size() / 3
 	return n
+
+
+# o corte do básico nasce no preparo e sai do osso da maça: um corte solto no impacto volta a ficar fora do tempo
+static func _golpes(falha: Callable) -> void:
+	for skin in ["", "lunar"]:
+		for n in [1, 2, 3]:
+			var r: Dictionary = EFEITOS.receita("aurelia/maca%d" % n, skin)
+			var solto: Array = (r["impacto"] as Array).filter(func(c): return str(c.get("textura", "")).ends_with("corte_lua"))
+			var preso: Array = (r["preparo"] as Array).filter(func(c): return str(c.get("osso", "")) == "maca" and float(c.get("alcance_raios", 0.0)) >= 1.0)
+			if not solto.is_empty() or (n < 3 and preso.size() != 1):
+				falha.call("o corte do golpe %d da skin '%s' não está preso à maça" % [n, skin])
