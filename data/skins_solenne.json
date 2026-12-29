@@ -1,5 +1,5 @@
 {
-  "_LEIA": "Skins da Solenne (nucleo/skins_heroi.gd). modelo = mesmo esqueleto e mesmas poses da normal, com outra roupa e outra espingarda (ferramentas/solenne/gerar.py --fenix). tiro = cor do miolo dos fragmentos; q_fogo = paleta de fogo do raio do Q (fundo vermelho escuro, beira vermelha, cor laranja, nucleo branco quente), sem ele o Q fica o de sempre; frasco = cor do frasco no ar; ult = desenho que enche o cone do Nascer do Sol e voa no disparo (ferramentas/solenne/fenix_ult.py, shaders/solenne_fenix.gdshader); tudo em arena3d/solenne_3d.gd; sem eles, valem os da Solenne normal. A cura e a luz no chão ficam verdes em toda skin, para o time ler. Cor dos efeitos: data/efeitos_skill/solenne.json, variantes. item = id em data/colecao.json. splash = cena inteira (hub e carregamento), recorte = boneco sem fundo (seleção e versus).",
+  "_LEIA": "Skins da Solenne (nucleo/skins_heroi.gd). modelo = mesmo esqueleto e mesmas poses da normal, com outra roupa e outra espingarda (ferramentas/solenne/gerar.py --fenix). tiro = cor do miolo dos fragmentos; q_fogo = paleta de fogo do raio do Q (fundo vermelho escuro, beira vermelha, cor laranja, nucleo branco quente) com dissolve de borda queimando (forca, borda, cinza, nasce_s e some_s), sem ele o Q fica o de sempre; frasco = cor do frasco no ar; ult = desenho que enche o cone do Nascer do Sol e voa no disparo (ferramentas/solenne/fenix_ult.py, shaders/solenne_fenix.gdshader); tudo em arena3d/solenne_3d.gd; sem eles, valem os da Solenne normal. A cura e a luz no chão ficam verdes em toda skin, para o time ler. Cor dos efeitos: data/efeitos_skill/solenne.json, variantes. item = id em data/colecao.json. splash = cena inteira (hub e carregamento), recorte = boneco sem fundo (seleção e versus).",
   "skins": {
     "fenix": {
       "nome": "Arauto da Fênix",
@@ -15,7 +15,15 @@
         "fundo": "8A1408",
         "beira": "E83A0C",
         "cor": "FF7A14",
-        "nucleo": "FFF3D0"
+        "nucleo": "FFF3D0",
+        "dissolve": {
+          "forca": 1.0,
+          "borda": 0.16,
+          "cinza": "2A1710",
+          "nasce_s": 0.14,
+          "some_s": 0.32,
+          "grossura": 1.5
+        }
       }
     }
   }

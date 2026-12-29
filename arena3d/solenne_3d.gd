@@ -164,17 +164,17 @@ func _passo_tiros(sim, mundo: Callable, dt: float) -> void:
 	if _plumas != null:
 		_plumas.acaba_tiros()
 	for id in vivos:
-		_raio_de(id, vivos[id][0], vivos[id][1], vivos[id][2], vivos[id][3])
+		_raio_de(id, vivos[id][0], vivos[id][1], vivos[id][2], vivos[id][3], dt)
 	for r in _raios:
 		if vivos.has(r["id"]):
 			continue
-		r["t"] = r["t"] + dt / SOME_RAIO
+		r["t"] = r["t"] + dt / float(r.get("some_s", SOME_RAIO))
 		(r["no"] as Node3D).visible = r["t"] < 1.0
 		if r["t"] < 1.0:
 			(r["mat"] as ShaderMaterial).set_shader_parameter("some", r["t"])
 
 
-func _raio_de(id: int, ponta: Vector3, cauda: Vector3, tiro: String, q_fogo: Dictionary = {}) -> void:
+func _raio_de(id: int, ponta: Vector3, cauda: Vector3, tiro: String, q_fogo: Dictionary = {}, dt: float = 0.0) -> void:
 	var livre = null
 	for r in _raios:
 		if r["id"] == id:
@@ -190,12 +190,17 @@ func _raio_de(id: int, ponta: Vector3, cauda: Vector3, tiro: String, q_fogo: Dic
 		_sem_sombra(no)
 		livre = {"no": no, "mat": mat}
 		_raios.append(livre)
+	if int(livre.get("id", -1)) != id:
+		livre["idade"] = 0.0
+	else:
+		livre["idade"] = float(livre.get("idade", 0.0)) + dt
 	livre["id"] = id
 	livre["t"] = 0.0
 	var d := ponta - cauda
 	var dir := Vector3(d.x, 0, d.z).normalized()
 	livre["no"].visible = true
-	livre["no"].transform = Transform3D(Basis(dir * maxf(0.4, d.length()), Vector3.UP * 0.8, dir.cross(Vector3.UP) * 1.25), ponta)
+	var grossura := float((q_fogo.get("dissolve", {}) as Dictionary).get("grossura", 1.0))
+	livre["no"].transform = Transform3D(Basis(dir * maxf(0.4, d.length()), Vector3.UP * 0.8 * (1.0 + (grossura - 1.0) * 0.5), dir.cross(Vector3.UP) * 1.25 * grossura), ponta)
 	livre["mat"].set_shader_parameter("some", 0.0)
 	livre["mat"].set_shader_parameter("cor", Color(str(q_fogo.get("cor", tiro))) if tiro != "" or not q_fogo.is_empty() else Color(1.0, 0.66, 0.16))
 	# skin com q_fogo (Arauto da Fênix): raio em fogo, sem a beira verde-menta da normal; sem q_fogo, volta tudo ao de sempre
@@ -204,6 +209,14 @@ func _raio_de(id: int, ponta: Vector3, cauda: Vector3, tiro: String, q_fogo: Dic
 	livre["mat"].set_shader_parameter("beira", Color(str(q_fogo.get("beira", ""))) if q_fogo.has("beira") else Color(0.40, 0.97, 0.70))
 	livre["mat"].set_shader_parameter("nucleo", Color(str(q_fogo.get("nucleo", ""))) if q_fogo.has("nucleo") else Color(1.0, 0.98, 0.86))
 	livre["mat"].set_shader_parameter("comprido", d.length())
+	# dissolve de borda queimando do Q em fogo (q_fogo.dissolve): nasce revelando e some consumindo, sem forma dura
+	var diss: Dictionary = q_fogo.get("dissolve", {})
+	var nasce_s := maxf(0.01, float(diss.get("nasce_s", 0.14)))
+	livre["some_s"] = maxf(0.01, float(diss.get("some_s", SOME_RAIO))) if not diss.is_empty() else SOME_RAIO
+	livre["mat"].set_shader_parameter("dissolve", float(diss.get("forca", 0.0)))
+	livre["mat"].set_shader_parameter("borda_queimando", float(diss.get("borda", 0.16)))
+	livre["mat"].set_shader_parameter("cinza", Color(str(diss.get("cinza", "2A1710"))))
+	livre["mat"].set_shader_parameter("nasce", clampf(float(livre["idade"]) / nasce_s, 0.0, 1.0) if not diss.is_empty() else 1.0)
 
 
 # ---------------------------------------------------------------- frasco, luz no chão e mira da ult
