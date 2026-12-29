@@ -1,6 +1,6 @@
 extends RefCounted
 # Teste da arte das cartas (assets/ui/cartas/<id>.png) contra a especificação v1.1:
-# eliminatório é 512x512, grade 128 (blocos 4x4 uniformes), alfa só 0/255, no máximo
+# eliminatório é 384x384, grade 128 (blocos 3x4 uniformes), alfa só 0/255, no máximo
 # 32 cores visíveis, cantos transparentes e id existente no cartas.json. A fração na
 # paleta comum dos 69 originais é só informativa: os percentuais são impressos, nunca
 # escondidos, e paleta elemental própria não reprova. Revisão visual de contorno e
@@ -37,8 +37,8 @@ static func rodar(sim) -> Array:
 		if img == null:
 			falha.call("%s.png não abriu" % id)
 			continue
-		if img.get_width() != 512 or img.get_height() != 512:
-			falha.call("%s.png: não é 512x512; tem %dx%d" % [id, img.get_width(), img.get_height()])
+		if img.get_width() != 384 or img.get_height() != 384:
+			falha.call("%s.png: não é 384x384; tem %dx%d" % [id, img.get_width(), img.get_height()])
 			continue
 		var g := ARTE.para_grade_rapido(img)
 		var m := ARTE.metricas(g)
@@ -64,7 +64,7 @@ static func rodar(sim) -> Array:
 			falha.call("mini/%s.png tem que ser %dx%d" % [id, lado_mini, lado_mini])
 		elif int(ARTE.metricas(mm)["alfa_parcial"]) > 0:
 			falha.call("mini/%s.png com alfa parcial" % id)
-	# o jogo carrega a entrega 512 em 128 e tem a mini pronta
+	# o jogo carrega a entrega 384 em 128 e tem a mini pronta
 	if not ids.is_empty():
 		var t: Texture2D = UIC.arte_carta(str(ids[0]))
 		if t != null and t.get_width() > int(ARTE.cfg().get("grade", 128)):
