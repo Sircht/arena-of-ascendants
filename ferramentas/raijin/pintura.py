@@ -1,5 +1,5 @@
-"""Textura pintada do Raijin: planos de cristal azul claro, raios dourados nas rachaduras. O canal alfa diz o quanto cada ponto é
-sólido (1 cabeça, 0 ponta da juba): quem o usa é shaders/raijin.gdshader. O brilho leva dourado e azul separados por cor.
+"""Textura pintada do Raijin: planos de cristal azul claro, raios dourados nas rachaduras. A folha de solidez diz o quanto cada
+ponto aparece (branco cabeça, preto ponta da juba): quem a usa é shaders/raijin.gdshader. O brilho leva dourado e azul separados por cor.
 Onde mudar cor: PALETA (base, sombra, luz). Onde mudar o que aparece mais: fim de pintar(), `sol`."""
 import importlib.util
 import os
@@ -89,4 +89,7 @@ def pintar(G):
     im2[m] = np.clip(emi, 0, 1)
     ij = ndimage.distance_transform_edt(~m, return_distances=False, return_indices=True)
     img, im2 = img[ij[0], ij[1]], im2[ij[0], ij[1]]
-    return (img * 255).astype(np.uint8), (im2 * 255).astype(np.uint8)
+    # o azul do corpo vai pintado no PNG: o que se vê no arquivo é o que aparece no jogo
+    lin = img[..., :3] ** 2.2 * (np.array([.50, .76, 1.15]) + (1 - np.array([.50, .76, 1.15])) * np.clip((img[..., 3:] - .7) / .3, 0, 1) ** 2 * (3 - 2 * np.clip((img[..., 3:] - .7) / .3, 0, 1)))
+    img[..., :3] = np.clip(lin, 0, 1) ** (1 / 2.2)
+    return tuple((a * 255).astype(np.uint8) for a in (img[..., :3], im2, img[..., 3]))

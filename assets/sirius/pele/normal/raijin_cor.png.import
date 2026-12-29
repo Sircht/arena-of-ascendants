@@ -2,19 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bsq8c7ygcn2sa"
-path="res://.godot/imported/sirius_sirius_pintura.png-abce4f6ebce5759b8611451927c3ef6f.ctex"
+uid="uid://dsmo2qeapguav"
+path="res://.godot/imported/raijin_cor.png-2786b1ae0cf63b0d61ddb566af232170.ctex"
 metadata={
 "vram_texture": false
-}
-generator_parameters={
-"md5": "cda175864b15bc7ae19df80aa6f82459"
 }
 
 [deps]
 
-source_file="res://assets/sirius/3d/sirius_sirius_pintura.png"
-dest_files=["res://.godot/imported/sirius_sirius_pintura.png-abce4f6ebce5759b8611451927c3ef6f.ctex"]
+source_file="res://assets/sirius/pele/normal/raijin_cor.png"
+dest_files=["res://.godot/imported/raijin_cor.png-2786b1ae0cf63b0d61ddb566af232170.ctex"]
 
 [params]
 

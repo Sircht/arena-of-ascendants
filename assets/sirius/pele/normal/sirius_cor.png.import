@@ -2,19 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bursa4rvma08f"
-path="res://.godot/imported/sirius_sirius_brilho.png-4a2e9468e4ca75b71a7d78a4456dc272.ctex"
+uid="uid://ksqota6nyvrr"
+path="res://.godot/imported/sirius_cor.png-94752c4a5f2659354039e8c4c894e435.ctex"
 metadata={
 "vram_texture": false
-}
-generator_parameters={
-"md5": "dbfd2b1b78781cfb1db256ce2fa6a9ce"
 }
 
 [deps]
 
-source_file="res://assets/sirius/3d/sirius_sirius_brilho.png"
-dest_files=["res://.godot/imported/sirius_sirius_brilho.png-4a2e9468e4ca75b71a7d78a4456dc272.ctex"]
+source_file="res://assets/sirius/pele/normal/sirius_cor.png"
+dest_files=["res://.godot/imported/sirius_cor.png-94752c4a5f2659354039e8c4c894e435.ctex"]
 
 [params]
 

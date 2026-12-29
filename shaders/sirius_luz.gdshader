@@ -6,6 +6,7 @@ shader_type spatial;
 render_mode unshaded, blend_mix, depth_draw_never, cull_disabled, shadows_disabled;
 #include "res://shaders/chao_vivo.gdshaderinc"
 
+uniform vec3 ouro = vec3(1.0, 0.82, 0.36);   // fio dourado, da skin (arena3d/sirius_3d.gd)
 uniform sampler2D lobo : source_color, filter_linear_mipmap, repeat_disable;
 varying vec4 dados;
 varying vec4 tinta;
@@ -28,7 +29,6 @@ float zigue(float m, float v, float passo, float amplo, float semente) {
 void fragment() {
 	float forca = dados.x;
 	vec3 branco = vec3(0.94, 0.98, 1.0);
-	vec3 ouro = vec3(1.0, 0.82, 0.36);
 	vec3 c = tinta.rgb;
 	float a = 0.0;
 	float v = UV.y * 2.0 - 1.0;

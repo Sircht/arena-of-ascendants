@@ -1,3 +1,9 @@
+## Próxima versão: texturas soltas para o Sirius
+- Cor, brilho e transparência do Sirius e do Raijin agora são PNGs separados, arrumados por parte do corpo, com um mapa que diz onde fica cada uma. Dá para editar em qualquer programa de imagem.
+- Skin nova virou uma pasta de PNGs e um bloco em `data/skins_sirius.json`, com as cores dos tiros, dos raios e do contorno do lobo. O que a skin não trouxer vem da normal.
+- Só visual: nenhum número muda.
+- Onde mexer: `docs/SKINS_SIRIUS.md` (passo a passo), `assets/sirius/pele`, `nucleo/pele_heroi.gd`.
+
 ## Próxima versão: Sirius, o Trovão Ancestral
 - Herói novo, para todos: mago de longo alcance com duas formas. Como Sirius, acertar heróis junta Energia Arcana e acende os tambores das costas. Com 40 de energia, a tecla C o transforma em Raijin, um lobo de raio translúcido que gasta a energia para lutar, também de longe.
 - Sirius: Centelha Arcana (básico), Lança do Trovão (Q, segura para carregar), Julgamento Celestial (E, cai por cima de parede e atordoa no centro) e Transposição Voltaica (Shift, sem levar dano no caminho).

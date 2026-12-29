@@ -20,6 +20,7 @@ const CONTAS := preload("res://nucleo/contas.gd")   # contas em C++, quando a bi
 const GRAFICOS := preload("res://nucleo/graficos.gd")   # o que o jogador escolheu nas configurações
 const TopoHeroi := preload("res://arena3d/topo_heroi.gd")
 const SkinsHeroi := preload("res://nucleo/skins_heroi.gd")
+const PeleHeroi := preload("res://nucleo/pele_heroi.gd")
 const KayKit := preload("res://arena3d/kaykit_retarget.gd")
 const PecasAtlas := preload("res://arena3d/pecas_atlas.gd")
 const AtlasOrbitais := preload("res://arena3d/atlas_orbitais.gd")
@@ -197,6 +198,8 @@ func configurar(c: String, caminho := "", skin_id := "") -> bool:
 	if bool(cfg.get("travar_raiz", true)):
 		_travar_raiz()
 	_juntar_malhas(modelo)
+	if PeleHeroi.tem(cls):
+		PeleHeroi.vestir(malhas, cls, skin_id, cls)
 	_normalizar_escala()
 	_debug = EsqueletoDebug.new()
 	modelo.add_child(_debug)
@@ -1235,6 +1238,7 @@ func _passo_raijin(dt: float, m, sim, transp: float) -> void:
 		if not lobo:
 			return
 		_raijin = load("res://arena3d/raijin_3d.gd").new()
+		_raijin.vestir_pele(_skin_atual)
 		_raijin.visible = false
 		add_child(_raijin)
 	if lobo and not _raijin.visible:

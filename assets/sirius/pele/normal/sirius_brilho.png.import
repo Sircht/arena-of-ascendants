@@ -2,19 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://qrqd6nhkynku"
-path="res://.godot/imported/raijin_raijin_brilho.png-ccb5ae7f5cbe978c9268447b33672b7c.ctex"
+uid="uid://dw5erkbd4hidw"
+path="res://.godot/imported/sirius_brilho.png-dae62d6e8fd0329241e95383f583d035.ctex"
 metadata={
 "vram_texture": false
-}
-generator_parameters={
-"md5": "5a30eb8e0d53dcb24cf9cccc838ea3e7"
 }
 
 [deps]
 
-source_file="res://assets/sirius/3d/raijin_raijin_brilho.png"
-dest_files=["res://.godot/imported/raijin_raijin_brilho.png-ccb5ae7f5cbe978c9268447b33672b7c.ctex"]
+source_file="res://assets/sirius/pele/normal/sirius_brilho.png"
+dest_files=["res://.godot/imported/sirius_brilho.png-dae62d6e8fd0329241e95383f583d035.ctex"]
 
 [params]
 
