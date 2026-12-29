@@ -1,3 +1,9 @@
+## Próxima versão: skin Arauto da Fênix da Solenne
+- Skin nova da Solenne: casaca vermelha, plumas de fogo na cabeça, nos ombros, na capa e nas grevas, frascos em brasa e espingarda de aço com ouro lavrado. Vem com modelo, arte e ícone de perfil próprios, e tiros em laranja de fogo. Golpes, tempos e alcance não mudam.
+- A cura e a luz no chão continuam verdes, para o time reconhecer.
+- Aparece na Coleção como "Em breve". Para liberar numa conta: `item dar skin_solenne_fenix` no console de admin.
+- Onde mexer: `data/skins_solenne.json`, `skins_avulsas` em `data/colecao.json` e `ferramentas/solenne/fenix.py`. Teste: `teste_solenne_fenix.gd`.
+
 ## Próxima versão: herói que cai mantém a cor
 - O corpo de quem morre não fica mais branco no chão. O clarão do último golpe travava aceso até o corpo sumir; o gelo (azul e em pé) e a invisibilidade (ciano) travavam do mesmo jeito.
 - Nenhum número de luta mudou. Conserto em `combate/combate.gd` (`morte`), teste em `teste_visual_3d.gd`.

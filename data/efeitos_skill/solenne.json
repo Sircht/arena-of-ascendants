@@ -7,6 +7,16 @@
   "vidro": "d8fff0",
   "poeira": "d8c49a"
  },
+ "variantes": {
+  "fenix": {
+   "paleta": {
+    "principal": "ff6a1c",
+    "nucleo": "fff0c0",
+    "vidro": "ffd9a0",
+    "poeira": "c98a5a"
+   }
+  }
+ },
  "skills": {
   "tiro": {
    "nome": "Fragmentos Solares: um cano",

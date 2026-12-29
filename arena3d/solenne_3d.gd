@@ -4,6 +4,7 @@ extends Node3D
 # time; a luz e a mira do inimigo puxam para o vermelho, como todo perigo no chão. Os nós são guardados e reaproveitados.
 
 const SS := preload("res://herois/skills_solenne.gd")
+const SKINS := preload("res://nucleo/skins_heroi.gd")
 const LUZ := preload("res://shaders/solenne_luz.gdshader")
 const RISCO := preload("res://shaders/solenne_risco.gdshader")
 const PPM := 24.0
@@ -110,16 +111,21 @@ func _passo_tiros(sim, mundo: Callable, dt: float) -> void:
 		var andou := float(p.get("dist", 0.0)) / PPM
 		var forte: bool = p.get("sl_forte", false)
 		if str(p["src"]) == "q":
-			vivos[int(p["sl_id"]) * 100 + sim.P.find(p["o"])] = [aqui + dir * 0.4, aqui - dir * minf(andou, 14.0)]
+			vivos[int(p["sl_id"]) * 100 + sim.P.find(p["o"])] = [aqui + dir * 0.4, aqui - dir * minf(andou, 14.0), _cor_skin(sim, p["o"], "tiro")]
 		elif n < MAX_FRAG:
 			var comp := clampf(andou, 0.35, 1.7) * (1.25 if forte else 1.0)
 			var base := Basis(dir * comp, Vector3.UP * 0.42, dir.cross(Vector3.UP) * (0.62 if forte else 0.42))
 			mm.set_instance_transform(n, Transform3D(base, aqui))
-			mm.set_instance_color(n, Color(1.0, 1.0, 0.94) if forte else Color(1.0, 0.92, 0.84))
+			var cor := Color(1.0, 1.0, 0.94) if forte else Color(1.0, 0.92, 0.84)
+			var tiro := _cor_skin(sim, p["o"], "tiro")
+			if tiro != "":
+				cor.a = 0.0
+				(_frag.material_override as ShaderMaterial).set_shader_parameter("cor_skin", Color(tiro))
+			mm.set_instance_color(n, cor)
 			n += 1
 	mm.visible_instance_count = n
 	for id in vivos:
-		_raio_de(id, vivos[id][0], vivos[id][1])
+		_raio_de(id, vivos[id][0], vivos[id][1], vivos[id][2])
 	for r in _raios:
 		if vivos.has(r["id"]):
 			continue
@@ -129,7 +135,7 @@ func _passo_tiros(sim, mundo: Callable, dt: float) -> void:
 			(r["mat"] as ShaderMaterial).set_shader_parameter("some", r["t"])
 
 
-func _raio_de(id: int, ponta: Vector3, cauda: Vector3) -> void:
+func _raio_de(id: int, ponta: Vector3, cauda: Vector3, tiro: String) -> void:
 	var livre = null
 	for r in _raios:
 		if r["id"] == id:
@@ -152,11 +158,17 @@ func _raio_de(id: int, ponta: Vector3, cauda: Vector3) -> void:
 	livre["no"].visible = true
 	livre["no"].transform = Transform3D(Basis(dir * maxf(0.4, d.length()), Vector3.UP * 0.8, dir.cross(Vector3.UP) * 1.25), ponta)
 	livre["mat"].set_shader_parameter("some", 0.0)
+	livre["mat"].set_shader_parameter("cor", Color(tiro) if tiro != "" else Color(1.0, 0.66, 0.16))
 	livre["mat"].set_shader_parameter("comprido", d.length())
 
 
 # ---------------------------------------------------------------- frasco, luz no chão e mira da ult
-func _nova_dona() -> Dictionary:
+## Cor que a skin da dona dá ao tiro ou ao frasco (data/skins_solenne.json); vazio = a de sempre.
+func _cor_skin(sim, m, campo: String) -> String:
+	return str(SKINS.dados("solenne", SKINS.na_luta(sim, m)).get(campo, ""))
+
+
+func _nova_dona(cor_frasco := "") -> Dictionary:
 	var plano := PlaneMesh.new()
 	plano.size = Vector2.ONE * 2.0
 	var luz := MeshInstance3D.new()
@@ -187,7 +199,7 @@ func _nova_dona() -> Dictionary:
 	_sem_sombra(cacos)
 	var frasco := Node3D.new()
 	add_child(frasco)
-	for parte in [[SphereMesh, 0.26, Color(0.62, 1.0, 0.80), 0.0], [CylinderMesh, 0.10, Color(0.95, 0.68, 0.24), 0.30]]:
+	for parte in [[SphereMesh, 0.26, Color(cor_frasco) if cor_frasco != "" else Color(0.62, 1.0, 0.80), 0.0], [CylinderMesh, 0.10, Color(0.95, 0.68, 0.24), 0.30]]:
 		var no := MeshInstance3D.new()
 		var malha: PrimitiveMesh = parte[0].new()
 		if malha is SphereMesh:
@@ -222,7 +234,7 @@ func _passo_dona(sim, m, mundo: Callable, ve: Callable, dt: float) -> void:
 	if not _por_dona.has(m):
 		if SS.tempo(m, "sl_voo") <= 0.0 and SS.tempo(m, "sl_luz") <= 0.0 and SS.tempo(m, "sl_r") <= 0.0:
 			return
-		_por_dona[m] = _nova_dona()
+		_por_dona[m] = _nova_dona(_cor_skin(sim, m, "frasco"))
 	var c: Dictionary = _por_dona[m]
 	if sim.fora_da_tela(m):
 		c["a"] = 0.0

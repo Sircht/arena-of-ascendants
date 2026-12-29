@@ -43,6 +43,7 @@ def cura(quantas, tam, *resto):
 R = {
     "_leia": "SOLENNE: dourado = dano, verde-menta = cura, branco = impacto. Guia: docs/EFEITOS_SKILL.md. Escrito por ferramentas/solenne/receitas.py. Fragmentos, raio, frasco no ar, luz no chão e cone da ult: arena3d/solenne_3d.gd. Sons próprios solenne_* (ferramentas/solenne/sons.py).",
     "paleta": {"principal": "ffb930", "nucleo": "fffbe6", "cura": "66f7b4", "vidro": "d8fff0", "poeira": "d8c49a"},
+    "variantes": {"fenix": {"paleta": {"principal": "ff6a1c", "nucleo": "fff0c0", "vidro": "ffd9a0", "poeira": "c98a5a"}}},    # skin Arauto da Fênix
     "skills": {
         "tiro": {"nome": "Fragmentos Solares: um cano", "preparo": boca(1.35, 7) + [som("tiro", -4, tom_varia=.05), tremor(1.0)],
                  "acerto": acerto(1.05, 4, som("acerto", -9, tom_varia=.08))},

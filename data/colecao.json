@@ -305,6 +305,15 @@
         "preco": 0,
         "arte": "res://assets/colecao/avatares/reflexo.webp",
         "descricao": "O rosto que só devolve o seu."
+      },
+      {
+        "id": "ico_avatar_fenix",
+        "tipo": "icone",
+        "nome": "Arauto da Fênix",
+        "raridade": "lendario",
+        "preco": 0,
+        "arte": "res://assets/colecao/avatares/fenix.webp",
+        "descricao": "Onde ela chega, a cinza vira manhã."
       }
     ]
   },
@@ -321,6 +330,16 @@
         "avatar": "ico_avatar_reflexo",
         "heroi": "ves",
         "skin": "arlequim"
+      },
+      {
+        "id": "skin_solenne_fenix",
+        "tipo": "skin",
+        "nome": "Arauto da Fênix",
+        "raridade": "lendario",
+        "arte": "res://assets/solenne/arte_solenne_fenix.webp",
+        "avatar": "ico_avatar_fenix",
+        "heroi": "solenne",
+        "skin": "fenix"
       }
     ]
   },
