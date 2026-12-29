@@ -1,6 +1,10 @@
 {
   "_LEIA": "Tradução para inglês. Chave = texto em português como está no jogo; valor = inglês. %d = número, %s = texto (entram na mesma ordem). Veja interface/idioma.gd.",
   "textos": {
+    "LENTO": "SLOWED",
+    "MENOS CURA": "HEALING REDUCED",
+    "IMPARÁVEL": "UNSTOPPABLE",
+    "CONTRA-ATAQUE": "COUNTERATTACK",
     "Arena dos Anéis": "Arena of Rings",
     "DISPUTA DAS RUNAS": "RUNE DISPUTE",
     "Disputa das Runas": "Rune Dispute",
@@ -710,7 +714,7 @@
     "Forja do Vulcão": "Volcano Forge",
     "Fortaleza": "Fortress",
     "Fortaleza Congelada": "Frozen Fortress",
-    "FRACO": "LOW",
+    "FRACO": "WEAKENED",
     "Fragmento Rúnico": "Rune Fragment",
     "Frio": "Chill",
     "FRIO %d/3": "CHILL %d/3",

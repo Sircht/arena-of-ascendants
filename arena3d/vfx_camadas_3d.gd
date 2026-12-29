@@ -18,6 +18,32 @@ const SH_CHAO := preload("res://shaders/vfx_chao.gdshader")          # chão rac
 const ARCO_PADRAO := {"bracos": 1.0, "largura_faixa": 0.3, "r0": 0.7, "r1": 0.74, "varre": 0.45}
 const FORMAS := {"textura": 0.0, "disco": 2.0}
 
+static var notas: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/notas_skill.json"))
+static var _avisadas := {}
+
+static func pontos(chave: String, m, time_camera: int, proprio: bool, origem := "") -> int:
+	if chave.is_empty():
+		return 5   # onda_chao avulsa, sem receita
+	var heroi := chave.get_slice("/", 0)
+	var tecla := str(notas.receitas.get(heroi, {}).get(chave.get_slice("/", 1), ""))
+	if origem in ["b", "q", "e", "s", "r"]:
+		tecla = origem
+	var indice := 0 if proprio else (1 if m != null and m.team == time_camera else 2)
+	if tecla == "p" or heroi in ["cartas", "exemplo"]:
+		return int(notas.passiva[indice])
+	if heroi == "aion":
+		heroi = tecla.get_slice("/", 0)
+		tecla = tecla.get_slice("/", 1)
+		if heroi == "aion":
+			heroi = "aion_perto" if m != null and m.aion_forma == 1 else "aion_longe"
+	var valores: Array = notas.notas.get(heroi, {}).get(tecla, [])
+	if valores.size() == 3:
+		return int(valores[indice])
+	if not _avisadas.has(chave):
+		_avisadas[chave] = true
+		push_warning("Receita sem nota: " + chave)
+	return 5
+
 var contagem := {}            # tipo -> quantas camadas nasceram (testes e provas)
 var descartadas := 0          # camadas cortadas pelo teto ou pela distância
 var _vivos: Array = []        # efeitos na tela
@@ -136,18 +162,25 @@ func _cabe(c: Dictionary, p: Dictionary, meu: bool) -> bool:
 	var d := (_cena._mundo(float(p["x"]), float(p["y"])) as Vector3).distance_to(_cena.cam_alvo)
 	if d > EFEITOS.limite("alcance_m", 32.0):
 		return false
+	var sim = _cena.sim
+	var proprio: bool = not sim.P.is_empty() and p["m"] == sim.P[0]
+	var nota := pontos(p["chave"], p["m"], sim.visao_time(), proprio, str(p.get("tecla", "")))
+	p["nota"] = nota
+	var importancia := str(c.get("importancia", "normal"))
+	var cheio := float(vivos()) / maxf(1.0, EFEITOS.limite("vivos_max", 220.0))
+	# Avisos e essenciais só obedecem ao teto físico, independentemente da nota.
+	if importancia in ["aviso", "essencial"] or float(c.get("aviso", 0.0)) > 0.0:
+		return cheio < 1.0
+	if importancia == "enfeite" and not proprio and nota <= 4:
+		return false
 	if meu:
-		return _vivos.size() < int(EFEITOS.limite("vivos_max", 220.0))
-	var cheio := float(_vivos.size()) / maxf(1.0, EFEITOS.limite("vivos_max", 220.0))
-	var essencial := str(c.get("importancia", "normal")) == "essencial"
-	if not essencial:   # quem escolheu menos efeitos nas configurações chega no teto antes
-		cheio /= maxf(0.05, GRAFICOS.efeitos("camadas"))
-	match str(c.get("importancia", "normal")):
-		"enfeite":
-			return cheio < 0.4 and d < EFEITOS.limite("alcance_enfeite_m", 18.0)
-		"essencial":
-			return cheio < 1.0
-	return cheio < 0.75
+		return cheio < 1.0
+	cheio /= maxf(0.05, GRAFICOS.efeitos("camadas"))
+	# Reserva progressiva para notas maiores, dentro do orçamento de cada classe.
+	var fator := lerpf(0.5, 1.0, (nota - 1) / 9.0)
+	if importancia == "enfeite":
+		return cheio < 0.4 * fator and d < EFEITOS.limite("alcance_enfeite_m", 18.0)
+	return cheio < 0.75 * fator
 
 
 func _criar(c: Dictionary, p: Dictionary, meu: bool) -> Dictionary:
@@ -163,7 +196,7 @@ func _criar(c: Dictionary, p: Dictionary, meu: bool) -> Dictionary:
 		"ancora": p["ancora"], "chave": p["chave"], "fase": p["fase"], "t": 0.0,
 		"vida": maxf(0.03, float(p.get("vida", c.get("vida", 0.3)))), "tam": tam, "desloca": desloca,
 		"base": _cena._mundo(float(p["x"]), float(p["y"])),
-		"opac": 1.0 if meu else EFEITOS.limite("opacidade_outros", 0.8),
+		"opac": 1.0 if meu else float(notas.opacidade[int(p["nota"]) - 1]),
 		"inten": float(p["intensidade"]) * float(c.get("intensidade", 1.0)),
 		"giro0": randf() * 360.0 if bool(c.get("giro_sorteado", false)) else float(c.get("giro", 0.0))}
 	if c.has("vida_mult") and not bool(c.get("ate_impacto", false)) and not bool(c.get("ate_saida", false)):
@@ -679,7 +712,7 @@ func _andar(e: Dictionary, k: float, dt: float) -> void:
 				no.emitting = false
 			no.speed_scale = 1.0 if dt <= 0.0 else clampf(dt / maxf(0.001, get_process_delta_time()), 0.02, 2.0)
 		"luz":
-			no.light_energy = float(c.get("energia", 2.0)) * float(e["inten"]) * (1.0 - k) * (1.0 - k)
+			no.light_energy = float(e["opac"]) * float(c.get("energia", 2.0)) * float(e["inten"]) * (1.0 - k) * (1.0 - k)
 		"cena":
 			no.rotation_degrees = Vector3(0.0, giro + solto, 0.0)
 			no.scale = Vector3.ONE * s
