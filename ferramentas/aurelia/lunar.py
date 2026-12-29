@@ -5,11 +5,15 @@ Gerar: python ferramentas/aurelia/gerar.py --lunar. Onde mudar cor: PALETA e TRO
 import colorsys
 import numpy as np
 import modelo
+import lunar_elmo
+import lunar_escudo
+import lunar_cetro
+from lunar_cetro import cristal
 from malha import v3, unit, loft, tubo, pena, espelhar
-from modelo import J, PA, ESCUDO, GEMA, suave, losango, troca_lado
+from modelo import J, suave, troca_lado
 
 X, Y, Z = v3(1, 0, 0), v3(0, 1, 0), v3(0, 0, 1)
-SAI = ("mecha", "bolsa", "tira", "sol_", "fivela_raios", "elmo_crista", "elmo_nervura", "elmo_ponta", "mc_aro", "mc_raios", "mc_braco", "mc_miolo", "es_sol", "es_losango")
+SAI = ("mecha", "bolsa", "tira", "sol_", "fivela_raios", "elmo", "viseira", "fresta", "mc_aro", "mc_raios", "mc_braco", "mc_miolo", "es_face", "es_sol", "es_miolo", "es_gema", "es_losango")
 SOBE_HALO = .20                                             # a auréola passa por cima da crista
 
 PALETA = {
@@ -20,7 +24,7 @@ PALETA = {
 }
 # cores fixas da pintura normal que são luz de sol, gema verde ou pano branco; o resto do ouro só perde saturação
 TROCA = {
-    "ffb038": "5c98ff", "ffd676": "cfe2ff", "ffcf5c": "a8d0ff", "fff8d8": "f6fbff", "f0b24a": "7f9cf0", "c98f3e": "6a82d0", "c48a3c": "6076c4", "fffef4": "ffffff", "fffbe6": "ffffff",
+    "b9ae9f": "a3adc8", "ffb038": "5c98ff", "ffd676": "cfe2ff", "ffcf5c": "a8d0ff", "fff8d8": "f6fbff", "f0b24a": "7f9cf0", "c98f3e": "6a82d0", "c48a3c": "6076c4", "fffef4": "ffffff", "fffbe6": "ffffff",
     "58e86a": "6cb4ff", "2ee04a": "3c84ff", "0f8a30": "2456c8", "4fe860": "7cc0ff", "d8ffcc": "f0faff",
     "fffcf2": "5468bc", "a79ca6": "121840", "b79c84": "2c2a68",
 }
@@ -44,7 +48,34 @@ def pintar(pintura, G):
     pintura.PALETA.update(PALETA)
     pintura.HEX = cor
     # asas: a normal corta o azul da luz para ela sair dourada
-    return pintura.pintar(G, luz_pena=(.55, .74, 1.0))
+    return pintura.pintar(G, luz_pena=(.55, .74, 1.0), extra=acabar)
+
+
+def facetas(P, N, nomes, cor):
+    """lapidado da splash sem gastar triângulo: cada pedacinho de prata e da face do escudo pega um tom."""
+    for pre, passo, forca in (("elmo_", .050, .09), ("es_aro", .055, .10), ("es_chifre", .050, .09), ("es_lua", .055, .09), ("es_face", .046, .34), ("mc_lua", .065, .09), ("ombr", .060, .09), ("bracal", .050, .09), ("greva", .060, .09), ("bota", .060, .08)):
+        s = np.char.startswith(nomes, pre) & (nomes != "elmo_fundo")
+        if not s.any():
+            continue
+        Q = P[s] / passo
+        base = np.floor(Q).astype(int)
+        d = np.full((len(Q), 2), 9.0)
+        tom = np.zeros(len(Q))
+        for o in np.ndindex(3, 3, 3):
+            g = base + np.array(o) - 1
+            h = np.abs(np.sin(g @ np.array([[127.1, 269.5, 113.5], [311.7, 183.3, 271.9], [74.7, 246.1, 124.6]])) * 43758.5453) % 1
+            e = np.linalg.norm(g + h - Q, axis=1)
+            perto = e < d[:, 0]
+            d[:, 1] = np.where(perto, d[:, 0], np.minimum(d[:, 1], e))
+            d[:, 0] = np.where(perto, e, d[:, 0])
+            tom = np.where(perto, h[:, 0], tom)
+        risco = np.clip(1 - (d[:, 1] - d[:, 0]) / .07, 0, 1)
+        cor[s] = np.clip(cor[s] * (1 + forca * (tom * 2 - 1) + forca * .5 * risco)[:, None] * (1 + forca * (tom[:, None] + .35) * np.array([-.9, -.2, .7])), 0, 1)
+
+
+def acabar(P, N, nomes, cor, emi):
+    facetas(P, N, nomes, cor)
+    lunar_elmo.acender(P, N, nomes, cor, emi)
 
 
 def lua(nome, c, n, cima, r, larg, esp, peso, mats="ouro_claro", abre=145, passos=11, sup=None):
@@ -62,13 +93,6 @@ def lua(nome, c, n, cima, r, larg, esp, peso, mats="ouro_claro", abre=145, passo
             p = sup(p)
         an.append((p, d * larg * q, n * esp * (.35 + .65 * q), 2))
     return loft(nome, an, n_seg=4, mats=mats, pesos=peso, tampa=(False, False))
-
-
-def cristal(nome, c, eixo, comp, r, peso, mats="gema"):
-    e = unit(eixo)
-    a = unit(np.cross(e, Z if abs(e[2]) < .9 else X))
-    b = np.cross(e, a)
-    return loft(nome, [(c + e * comp * t, a * r * q, b * r * q, 2) for t, q in ((-1, .04), (-.25, 1), (.25, .92), (1, .04))], n_seg=6, mats=mats, pesos=peso, tampa=(False, False))
 
 
 def montar(P):
@@ -89,19 +113,6 @@ def montar(P):
             P.append(espelhar(p, troca_lado))
     head, chest, hips = {"head": 1}, {"chest": 1}, {"hips": 1}
 
-    # elmo: crescente alto que nasce na têmpora do lado da lâmina e passa por cima, chifre curto do outro lado
-    cur = suave([(.112, 1.780, .005), (.180, 1.880, .000), (.205, 2.010, -.010), (.155, 2.135, -.015), (.035, 2.205, -.015), (-.125, 2.185, -.010)], 13)
-    larg = np.interp(np.linspace(0, 1, 13), (0, .3, .6, .85, 1), (.046, .066, .056, .030, .002))
-    add(tubo("elmo_lua", cur, larg, n_seg=4, achata=(1.0, .42), cima=(0, 0, 1), expo=2, mats="placa", pesos=head))
-    cur = suave([(-.120, 1.800, .0), (-.190, 1.880, -.005), (-.215, 2.010, -.010)], 6)
-    add(tubo("elmo_chifre", cur, np.linspace(.040, .002, 6), n_seg=4, achata=(1.0, .5), cima=(0, 0, 1), expo=2, mats="placa", pesos=head))
-    add(loft("elmo_testa", [(v3(0, y, z), X * w, Z * .022, 2) for y, z, w in ((1.835, .186, .006), (1.885, .172, .060), (1.950, .128, .040), (2.030, .070, .003))], n_seg=4, mats="ouro", pesos=head, tampa=(False, False)))
-    add(cristal("elmo_gema", v3(0, 1.890, .196), (0, 1, -.35), .042, .020, head))
-    # olhos e fenda acesos
-    for s in (-1, 1):
-        add(tubo("olho%d" % s, [(s * .030, 1.742, .200), (s * .062, 1.752, .180), (s * .096, 1.768, .150)], (.007, .012, .003), n_seg=4, mats="brasa", pesos=head, cima=(0, 1, 0)))
-    add(tubo("olho_fenda", [(0, 1.728, .222), (0, 1.660, .212), (0, 1.590, .190)], (.005, .011, .003), n_seg=4, mats="brasa", pesos=head, cima=(1, 0, 0)))
-
     # gola aberta em ponta, lua no peito, espigão e lua nos ombros
     add(pena("gola", (.070, 1.520, .020), (.215, 1.690, .030), .070, (-.6, .5, .25), .02, "azul", {"chest": .9, "head": .1}), True)
     add(pena("gola_tras", (.062, 1.520, -.060), (.180, 1.680, -.110), .064, (-.5, .5, .5), .02, "azul", {"chest": .9, "head": .1}), True)
@@ -119,25 +130,7 @@ def montar(P):
     add(cristal("corrente_cristal", v3(-.012, .825, .228), (0, 1, -.1), .062, .020, aba))
     add(lua("lua_tabardo", v3(.045, .745, .262), (0, .22, 1), (.7, .7, 0), .046, .016, .009, {"aba_1": .45, "aba_2": .55}, "ouro"))
 
-    # lâmina de lua: crescente aberto para longe da mão, cristal aceso no meio
-    wm, ce = {"maca": 1}, J["maca"] - Y * PA["centro"]
-    add(lua("mc_lua", ce, Z, -Y, .205, .088, .044, wm, "placa", 152, 19))
-    add(lua("mc_fio", ce, Z, -Y, .150, .018, .052, wm, "ouro", 100, 11))
-    add(loft("mc_garra", [(ce + Y * y, X * w, Z * z, 2) for y, w, z in ((.300, .030, .050), (.190, .078, .060), (.075, .012, .030))], n_seg=4, mats="ouro", pesos=wm))
-    add(cristal("mc_cristal", ce - Y * .015, Y, .125, .066, wm, "brasa"))
-    for s in (-1, 1):
-        add(cristal("mc_lasca%d" % s, ce + v3(s * .075, -.030, 0), (s * .35, -1, 0), .060, .022, wm, "brasa"))
-
-    # escudo: lua em volta da gema, duas pontas no alto e três estrelas
-    ew = {"escudo": 1}
-    es = lambda x, y, h: J["escudo"] + v3(x, y, ESCUDO["frente"] + h - .085 * (x / ESCUDO["meia_l"]) ** 2 - .050 * (y / ESCUDO["meia_h"]) ** 2)
-    deita = lambda p: es(p[0] - J["escudo"][0], p[1] - J["escudo"][1], .022)
-    add(lua("es_lua", v3(GEMA[0], GEMA[1], 0), Z, Y, .165, .050, .020, ew, "ouro_claro", 150, 15, deita))
-    for s in (-1, 1):
-        cur = suave([es(s * .235, .270, .012), es(s * .235, .400, .012), es(s * .185, .520, .012), es(s * .110, .600, .012)], 7)
-        add(tubo("es_ponta%d" % s, cur, np.interp(np.linspace(0, 1, 7), (0, .4, 1), (.018, .040, .002)), n_seg=4, achata=(1.0, .5), cima=(0, 0, 1), expo=2, mats="placa", pesos=ew))
-    for i, (x, y, t) in enumerate(((0, .330, .055), (0, -.285, .075), (.105, -.215, .034), (-.105, -.215, .034))):
-        q = losango("es_estrela%d" % i, es(x, y - t, .008), es(x, y + t, .008), t * .42, Z, .015, "ouro")
-        q.W = [ew] * len(q.V)
-        add(q)
+    for parte in (lunar_elmo, lunar_escudo, lunar_cetro):
+        for p in parte.pecas():
+            add(p)
     return P

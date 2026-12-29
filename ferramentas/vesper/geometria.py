@@ -1,5 +1,6 @@
 """Junta as peças: normais por ângulo, UV empacotado (cada peça uma ilha), sombra de contato e bordas."""
 import numpy as np
+from malha import unit
 from modelo import montar, OSSOS
 
 ANGULO_LISO = 46.0
@@ -10,7 +11,6 @@ PRIOR = {"mascara": 2.6, "lamina": 1.2, "capa": .62, "capuz_forro": .2, "capuz":
 
 def gerar():
     P = montar()
-    cos = np.cos(np.radians(ANGULO_LISO))
     out = {k: [] for k in ("pos", "nor", "uv", "mat", "peca", "borda", "W")}
     IDX, base = [], 0
     for ip, p in enumerate(P):
@@ -20,6 +20,7 @@ def gerar():
                 T.append((q[0], q[i], q[i + 1]))
                 M.append(m)
         T, V = np.array(T), p.V
+        cos = np.cos(np.radians(getattr(p, "liso", ANGULO_LISO)))      # peça com `liso` menor fica facetada
         solda = np.unique(np.round(V, 5), axis=0, return_inverse=True)[1].ravel()
         n = np.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]])
         area = np.linalg.norm(n, axis=1)
@@ -50,7 +51,11 @@ def gerar():
                     a = (u[list(gs)] * area[list(gs)][:, None]).sum(0)
                     mapa[k] = base + len(mapa)
                     out["pos"].append(V[v])
-                    out["nor"].append(a / max(1e-12, np.linalg.norm(a)))
+                    a = a / max(1e-12, np.linalg.norm(a))
+                    if hasattr(p, "liso"):                             # puxa para a média da ponta: a faceta fica e o contorno do jogo não racha
+                        a = a + unit(sum(u[f] for f in viz[solda[v]] if ok[f]))
+                        a = a / max(1e-12, np.linalg.norm(a))
+                    out["nor"].append(a)
                     out["uv"].append((p.UV[v][0], p.UV[v][1], ip, p.C[v]))
                     out["mat"].append(M[ti])
                     out["peca"].append(ip)
