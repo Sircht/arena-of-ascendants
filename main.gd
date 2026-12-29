@@ -9,8 +9,9 @@ const CENTER := Vector2(468, 334)
 const BASE_RAD := Vector2(800, 266)     # elipse onde dá para andar na ilha em escala 1
 const BASE_BG_POS := Vector2(-574, -229) # canto da imagem assets/arena/ilha.png (centro do chão = CENTER)
 const BASE_BG_SIZE := Vector2(2090, 1176)
-const ARENA_PATH := "res://data/arena.json"
-const MAPS_DIR := "res://data/mapas/"
+const CATALOGO := preload("res://mundo/catalogo_arenas.gd")
+const ARENA_PATH := CATALOGO.ARENA_PATH
+const MAPS_DIR := CATALOGO.MAPS_DIR
 const PROPS_DIR := "res://assets/props/"
 # mapa atual (data/arena.json ou data/mapas/<nome>.json); a escala aumenta a ilha inteira
 var RAD := BASE_RAD
@@ -2305,32 +2306,13 @@ const BASE_TYPES := ["pilar"]
 # "muro" e "bloco" antigos (arte recortada da arena, com o fundo mal cortado) viram as
 # peças novas ao abrir qualquer mapa: muro em pé -> muro em ruína; muro deitado e bloco -> rochas.
 func convert_old_prop(o: Dictionary) -> void:
-	var tipo := str(o.get("tipo", "bloco"))
-	if tipo == "muro":
-		var l := float(o.get("largura", 112))
-		var a := float(o.get("profundidade", 30))
-		o["tipo"] = "muro_ruina" if l >= a else "rochas_musgo"
-		if l < a and not o.has("escala"):
-			o["escala"] = minf(3.0, a / maxf(l, 1.0) * 0.6)  # pedras em pé: desenha do tamanho do muro
-	elif tipo == "bloco":
-		o["tipo"] = "rochas_musgo"
-
+	CATALOGO.convert_old_prop(o)
 
 func map_path(n: String) -> String:
-	return ARENA_PATH if n == "arena" else MAPS_DIR + n + ".json"
-
+	return CATALOGO.map_path(n)
 
 func list_maps() -> Array:
-	var out := ["arena"]
-	var d := DirAccess.open(MAPS_DIR)
-	if d != null:
-		var names: Array = []
-		for f in d.get_files():
-			if f.ends_with(".json"):
-				names.append(f.get_basename())
-		names.sort()
-		out.append_array(names)
-	return out
+	return CATALOGO.list_maps()
 
 
 var force_map := ""   # ferramentas/testar.gd usa para jogar em todos os mapas
@@ -2340,19 +2322,7 @@ var force_map := ""   # ferramentas/testar.gd usa para jogar em todos os mapas
 var arena_opts: Array = []
 
 func arena_options() -> Array:
-	if arena_opts.is_empty():
-		arena_opts = [{"id": "", "nome": "Padrão", "fundo": "ceu" if FileAccess.file_exists(map_path("ceu")) else ""}, {"id": "aleatoria", "nome": "Aleatória", "fundo": ""}]
-		for n in list_maps():
-			var nome: String = "Santuário" if n == "arena" else n.capitalize()
-			var fundo := ""
-			var f := FileAccess.open(map_path(n), FileAccess.READ)
-			if f != null:
-				var d = JSON.parse_string(f.get_as_text())
-				if d is Dictionary:
-					nome = str(d.get("nome", nome))
-					fundo = str(d.get("fundo", ""))
-			arena_opts.append({"id": n, "nome": nome, "fundo": fundo})
-	return arena_opts
+	return CATALOGO.arena_options(arena_opts)
 
 
 func arena_current() -> Dictionary:
