@@ -92,3 +92,7 @@ anfitrião autoritativo. Dono: Christopher. Conversa e comentários de código e
 - Testar: `ferramentas/testar.bat`
 - Balancear: `ferramentas/balancear.bat` (relatório em `relatorios/`)
 - Cortar sprites: arrastar a folha em `ferramentas/fatiar_sprites.bat`
+
+## Balance rápido
+
+Mudança só de número em `data/balance.json` e em arquivo de dados de número em `data/` vai direto na main, sem PR e sem gate pesado. Validação leve por papel continua no workflow `balance-rapido`. Campo novo, regra nova ou código continua por PR. Regra completa em `docs/balance-rapido.md`.
