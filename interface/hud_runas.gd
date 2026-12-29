@@ -130,9 +130,11 @@ static func desenhar(g) -> void:
 	_aliados(g, eu)
 	_renascer(g)
 	_na_base(g)
-	for d in _descontos:
+	for i in range(_descontos.size() - 1, -1, -1):
+		var d = _descontos[i]
 		d[2] = float(d[2]) - dt
-	_descontos = _descontos.filter(func(d): return float(d[2]) > 0.0)
+		if d[2] <= 0.0:
+			_descontos.remove_at(i)
 
 
 # casa do meio: relógio do ciclo e, presas na borda de baixo, três gemas na cor do dono de cada runa.
