@@ -28,7 +28,7 @@ ARABESCO = [[(38, 1.925), (52, 1.895), (64, 1.850), (60, 1.825), (50, 1.835), (5
 CRUZ = [[(0, .900), (0, .720)], [(-.036, .840), (.036, .840)], [(-.020, .872), (0, .900), (.020, .872)], [(-.020, .745), (0, .720), (.020, .745)]]
 
 
-def pintar(G):
+def pintar(G, luz_pena=(1.0, .82, .46)):
     B, ID, PC = _m.rasterizar(G, MATS)
     m = ID >= 0
     P, N = B[m][:, :3].astype(float), B[m][:, 3:6].astype(float)
@@ -190,7 +190,7 @@ def pintar(G):
     cor[s] = mistura(cor[s], HEX("c98f3e"), np.clip(barba - .45, 0, 1) * .40 * face ** .5)
     cor[s] = mistura(cor[s], HEX("fffef4"), np.clip((.16 - face) / .06, 0, 1) * .75)
     cor[s] = mistura(cor[s], HEX("c48a3c"), np.clip((face - .86) / .1, 0, 1) * .35 + np.clip(.84 - ao[s], 0, 1) * .8)
-    emi[s] = cor[s] * np.array([1.0, .82, .46]) * (.20 + .34 * np.clip(t, 0, 1) ** 1.2)[:, None]
+    emi[s] = cor[s] * np.array(luz_pena) * (.20 + .34 * np.clip(t, 0, 1) ** 1.2)[:, None]
     s = eh("luz")
     cor[s] = mistura(cor[s], HEX("fffbe6"), np.clip(N[s][:, 1], 0, 1) * .5)
     emi[s] = cor[s] * .85

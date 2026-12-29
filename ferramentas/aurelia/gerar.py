@@ -1,5 +1,6 @@
 """Gera assets/aurelia/3d/aurelia.glb (malha, pintura, esqueleto, clipes e panos simulados) do zero.
-Uso: python ferramentas/aurelia/gerar.py [saida.glb] [--so-clipes] [--so-pintura]
+Com --lunar gera a skin Guardiã Lunar (assets/aurelia/3d/aurelia_lunar.glb): mesmo esqueleto e mesmas poses, outra roupa.
+Uso: python ferramentas/aurelia/gerar.py [saida.glb] [--so-clipes] [--so-pintura] [--lunar]
 Usa as ferramentas de base da Vesper (malha, geometria e escrita do arquivo) e a pose e a pintura de base do Mori.
 Precisa de: numpy, scipy, pillow e bpy (só para o cálculo de sombra)."""
 import os
@@ -9,11 +10,19 @@ import tempfile
 AQUI = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [AQUI, os.path.join(AQUI, "../vesper")]
 import numpy as np
+SKIN = "_lunar" if "--lunar" in sys.argv else ""
+if SKIN:
+    import lunar
+    lunar.preparar()                     # troca as peças antes de os outros módulos lerem o modelo
 import modelo, animacao, geometria, glb, pintura
 
 # elmo, escudo, maça e tabardo leem primeiro; asas são muitas e grandes, ganham menos textura
 geometria.PRIOR = {"elmo": 1.7, "viseira": 1.8, "couraca": 1.5, "sol_peito": 1.5, "tab_frente": 1.4, "tab_": 1.15, "es_face": 1.3, "es_": 1.4, "mc_": 1.35, "ombreira": 1.25, "mecha": .9, "capa": .95, "faixa_perna": .6,
                    "faixa": .9, "asa_": .52, "halo": .8, "coxa": .5, "quadril": .4, "saia": .7, "cinto": 1.1, "fivela": 1.5, "bota": .8, "dedo": .7, "fresta": .4}
+
+
+def pintar(G):
+    return lunar.pintar(pintura, G) if SKIN else pintura.pintar(G)
 
 
 def espelhar(G, clipes):
@@ -28,18 +37,18 @@ def espelhar(G, clipes):
 
 if __name__ == "__main__":
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
-    saida = args[0] if args else os.path.join(AQUI, "../../assets/aurelia/3d/aurelia.glb")
+    saida = args[0] if args else os.path.join(AQUI, "../../assets/aurelia/3d/aurelia%s.glb" % SKIN)
     os.makedirs(os.path.dirname(os.path.abspath(saida)), exist_ok=True)
-    memo = os.path.join(tempfile.gettempdir(), "aurelia_malha.pkl")
+    memo = os.path.join(tempfile.gettempdir(), "aurelia_malha%s.pkl" % SKIN)
     if ("--so-clipes" in sys.argv or "--so-pintura" in sys.argv) and os.path.exists(memo):
         G, cor, emi = pickle.load(open(memo, "rb"))
         if "--so-pintura" in sys.argv:
-            cor, emi = pintura.pintar(G)
+            cor, emi = pintar(G)
             pickle.dump((G, cor, emi), open(memo, "wb"))
     else:
         G = geometria.gerar()
         geometria.oclusao(G)
-        cor, emi = pintura.pintar(G)
+        cor, emi = pintar(G)
         pickle.dump((G, cor, emi), open(memo, "wb"))
     G, clipes = espelhar(G, animacao.todos())
     glb.escrever(G, cor, emi, clipes, saida)

@@ -1,3 +1,9 @@
+## Próxima versão: Guardiã Lunar, skin da Aurelia
+- Skin nova da Aurelia: armadura de prata e azul da noite, elmo com crescente, escudo com lua e lâmina de lua no lugar da maça, com modelo próprio, arte, ícone de perfil que vem junto e efeitos das skills em luz de lua. As asas, a auréola e o círculo da ult também mudam de cor. O verde de cura continua igual.
+- Só visual: golpes, tempos e alcances são os da Aurelia normal.
+- Aparece na Coleção como "Em breve". Para liberar numa conta: `item dar skin_aurelia_lunar` no console de admin.
+- Onde mexer: `data/skins_aurelia.json`, `skins_avulsas` em `data/colecao.json` e `ferramentas/aurelia/lunar.py`.
+
 ## Próxima versão: herói que cai mantém a cor
 - O corpo de quem morre não fica mais branco no chão. O clarão do último golpe travava aceso até o corpo sumir; o gelo (azul e em pé) e a invisibilidade (ciano) travavam do mesmo jeito.
 - Nenhum número de luta mudou. Conserto em `combate/combate.gd` (`morte`), teste em `teste_visual_3d.gd`.

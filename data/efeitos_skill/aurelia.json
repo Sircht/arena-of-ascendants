@@ -8,6 +8,18 @@
   "cura": "b9ffb0",
   "brasa": "ffd86b"
  },
+ "variantes": {
+  "lunar": {
+   "paleta": {
+    "principal": "7fb4ff",
+    "nucleo": "f2f8ff",
+    "sombra": "1c2a6e",
+    "poeira": "a9b4d6",
+    "cura": "b9ffb0",
+    "brasa": "b4d4ff"
+   }
+  }
+ },
  "modelos": {
   "arco_maca": {
    "tipo": "rastro",

@@ -232,7 +232,7 @@ func configurar(c: String, caminho := "", skin_id := "") -> bool:
 	_altura_placa_atual = altura_placa_alvo_m()
 	_montar_aura()
 	pernas_vivas.montar(cfg.get("pernas_vivas", {}), esqueleto, ap)
-	brilhos.montar(cfg.get("brilhos", []), esqueleto)
+	brilhos.montar(SkinsHeroi.dados(cls, _skin_atual).get("brilhos", cfg.get("brilhos", [])), esqueleto)
 	return true
 
 
