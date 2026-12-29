@@ -6470,6 +6470,9 @@ func _input(event: InputEvent) -> void:
 		if mb.button_index == MOUSE_BUTTON_LEFT and (painel_chat.grow(8).has_point(mp_chat) or chat_config_open) and UICHAT.clique(self, painel_chat, mp_chat):
 			get_viewport().set_input_as_handled()
 			return
+	if mb != null and mb.pressed and pick_open and state == "play" and mb.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
+		UIP.wheel(self, 1 if mb.button_index == MOUSE_BUTTON_WHEEL_DOWN else -1, get_canvas_transform().affine_inverse() * mb.position)
+		return
 	if mb != null and mb.pressed and state in ["play", "over"] and mb.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
 		# rodinha em cima do minimapa: zoom dele. No resto da tela: câmera, para cima aproxima, para baixo afasta (destravada no observador ADM)
 		var giro := 1 if mb.button_index == MOUSE_BUTTON_WHEEL_UP else -1
