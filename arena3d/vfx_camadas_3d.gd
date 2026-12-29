@@ -222,12 +222,14 @@ func _criar(c: Dictionary, p: Dictionary, meu: bool) -> Dictionary:
 			if not _criar_luz(e, c):
 				return {}
 		"rastro":
-			_criar_rastro(e, c)
+			_criar_rastro(e, c, p)
 		"cena":
 			var cena = _cena_pronta(str(c["cena"]))
 			if not cena is PackedScene:
 				return {}
 			e["no"] = cena.instantiate()
+			if e["no"].has_method("cores"):   # cena que usa a paleta da receita (e da skin)
+				e["no"].cores(c.get("cor", Color.WHITE), c.get("nucleo", Color.WHITE))
 			if e["no"].has_method("inimigo"):   # cena com cor de perigo quando o dono é do outro time
 				e["no"].inimigo(p["m"] != null and p["m"].team != _cena.sim.visao_time())
 			add_child(e["no"])
@@ -627,7 +629,7 @@ func _criar_luz(e: Dictionary, c: Dictionary) -> bool:
 
 
 # rastro: guarda por onde a base e a ponta (no osso) passaram e liga os pontos numa fita
-func _criar_rastro(e: Dictionary, c: Dictionary) -> void:
+func _criar_rastro(e: Dictionary, c: Dictionary, p: Dictionary) -> void:
 	e["reserva"] = "rastro"
 	var mi: MeshInstance3D = _pegar("rastro", _novo_mesh)
 	mi.mesh = ImmediateMesh.new()
@@ -642,6 +644,7 @@ func _criar_rastro(e: Dictionary, c: Dictionary) -> void:
 	e["no"] = mi
 	e["mat"] = mat
 	e["pontos"] = []
+	e["raio_m"] = float(p["raio_px"]) / 24.0 * float(c.get("alcance_raios", 0.0))
 	e["resto"] = float(c.get("cauda_s", 0.14))
 	e["plano"] = "rastro"
 
@@ -728,6 +731,9 @@ func _andar(e: Dictionary, k: float, dt: float) -> void:
 
 func _andar_rastro(e: Dictionary, k: float, dt: float) -> void:
 	var c: Dictionary = e["c"]
+	if float(e["raio_m"]) > 0.0:
+		_andar_varrida(e, dt)
+		return
 	var cauda := float(c.get("cauda_s", 0.14))
 	var pontos: Array = e["pontos"]
 	for p in pontos:
@@ -759,6 +765,57 @@ func _andar_rastro(e: Dictionary, k: float, dt: float) -> void:
 		for lado in [0, 1]:
 			im.surface_set_uv(Vector2(clampf(vida, 0.0, 1.0), float(lado)))
 			im.surface_add_vertex((pontos[j][lado] as Vector3).cubic_interpolate(pontos[j + 1][lado], ant[lado], dep[lado], w))
+	im.surface_end()
+
+
+# rastro com "alcance_raios": a arma puxa um corte em lua que vai dela até a beira da área. O ângulo sai do osso a cada
+# quadro, então o corte gira junto com o golpe, para o lado certo e no tempo do clipe. Pontos: [ângulo, altura, idade].
+func _andar_varrida(e: Dictionary, dt: float) -> void:
+	var c: Dictionary = e["c"]
+	var cauda := float(c.get("cauda_s", 0.14))
+	var pontos: Array = e["pontos"]
+	for p in pontos:
+		p[2] += dt
+	var pe: Vector3 = _cena._mundo(e["m"].x, e["m"].y) if e["m"] != null and is_instance_valid(e["m"]) else e["base"]
+	if float(e["t"]) < float(e["vida"]):
+		var x := _osso(e["m"], str(c["osso"]))
+		if x != Transform3D():
+			var t: Array = c.get("ponta", [0.0, 0.5, 0.0])
+			var d := x * Vector3(float(t[0]), float(t[1]), float(t[2])) - pe
+			var ang := atan2(d.z, d.x)
+			if not pontos.is_empty():
+				ang = float(pontos[-1][0]) + angle_difference(float(pontos[-1][0]), ang)
+			if pontos.is_empty() or absf(ang - float(pontos[-1][0])) > 0.05:
+				pontos.append([ang, d.y, 0.0])
+	while not pontos.is_empty() and float(pontos[0][2]) > cauda:
+		pontos.pop_front()
+	var im: ImmediateMesh = e["no"].mesh
+	im.clear_surfaces()
+	if pontos.size() < 2:
+		return
+	var fora: float = e["raio_m"]
+	var dentro := float(c.get("raio_interno", 0.35))
+	var n := pontos.size()
+	var de: float = pontos[0][0]
+	var giro := float(pontos[-1][0]) - de
+	if absf(giro) < 0.01:
+		return
+	im.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
+	for i in range((n - 1) * 6 + 1):
+		var f := i / 6.0
+		var j := mini(int(f), n - 2)
+		var w := f - j
+		var ang := lerpf(pontos[j][0], pontos[j + 1][0], w)
+		var alto := lerpf(pontos[j][1], pontos[j + 1][1], w)
+		var vida := clampf(1.0 - lerpf(pontos[j][2], pontos[j + 1][2], w) / cauda, 0.0, 1.0)
+		var u := sqrt(vida)                                          # segura o brilho até perto do fim
+		var s := clampf((ang - de) / giro, 0.0, 1.0)                 # 0 na cauda, 1 na arma
+		var gordo := smoothstep(0.0, 0.5, s) * (1.0 - smoothstep(0.5, 1.0, s)) * u   # lua: fina nas duas pontas
+		var dir := Vector3(cos(ang), 0.0, sin(ang))
+		im.surface_set_uv(Vector2(u, 0.0))
+		im.surface_add_vertex(pe + dir * fora * lerpf(0.97, dentro, gordo) + Vector3.UP * alto)
+		im.surface_set_uv(Vector2(u, 1.0))
+		im.surface_add_vertex(pe + dir * fora + Vector3.UP * minf(alto, 0.8))
 	im.surface_end()
 
 
