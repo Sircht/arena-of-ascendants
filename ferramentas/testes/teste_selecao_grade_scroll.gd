@@ -21,7 +21,7 @@ class SomFalso:
 
 
 class JogoFalso:
-	var ORDER: Array = ["aion", "anthares", "atlas", "aurelia", "mag", "brom", "daiken", "gravion", "arc", "mori", "dk", "solenne", "tekton", "war", "ves", "vorana"]
+	var ORDER: Array = ["aion", "anthares", "atlas", "aurelia", "mag", "brom", "daiken", "gravion", "arc", "mori", "dk", "solenne", "sirius", "tekton", "war", "ves", "vorana"]
 	var BAL: Dictionary = {}
 	var my_cls := "aion"
 	var my_pocao := "cura"
@@ -247,7 +247,7 @@ static func rodar(g) -> Array:
 	# boneco exposto estavel: mesmo quadro ao longo do tempo simulado,
 	# para o Aion e para um heroi de cada categoria, sem troca de textura
 	# fora da troca de heroi escolhida pelo jogador
-	for cls in ["aion", "arc", "brom", "ves", "atlas", "daiken", "vorana", "mori", "aurelia", "gravion", "anthares", "solenne", "tekton"]:
+	for cls in ["aion", "arc", "brom", "ves", "atlas", "daiken", "vorana", "mori", "aurelia", "gravion", "anthares", "solenne", "tekton", "sirius"]:
 		var quadro0: String = UIS.frame_destaque(g, cls)
 		for passo in range(49):
 			g.sel_anim = passo * 0.25

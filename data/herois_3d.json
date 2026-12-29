@@ -2169,5 +2169,137 @@
       "hurt": "Hit_A"
     },
     "tecido_amplitude": 0.6
+  },
+  "sirius": {
+    "_nota": "GLB gerado por ferramentas/sirius/gerar.py (malha, pintura, rig, clipes, capa e abas simuladas). tamb_1 a tamb_7 são os tambores do arco e cristal é a pedra da boca do cajado: quem os acende é arena3d/sirius_3d.gd. Na forma de lobo este modelo some e entra o de raijin (arena3d/raijin_3d.gd).",
+    "vel_ref": 138,
+    "modelo": "res://assets/sirius/3d/sirius.glb",
+    "altura_m": 2.35,
+    "altura_corpo_geo_m": 2.28,
+    "giro_graus": 0.0,
+    "virar_para": "movimento",
+    "terminar_golpe": true,
+    "golpe_exato": true,
+    "clipes": {
+      "idle": "idle",
+      "run": "run",
+      "walk": "run",
+      "andar_mirando": "andar_mirando",
+      "charge": "charge",
+      "dash": "esfera",
+      "parar": "freada",
+      "virar": "virada",
+      "stun": "stun",
+      "die": "die",
+      "hurt": "hurt",
+      "selecao": "selecao"
+    },
+    "golpes": {
+      "centelha1": {
+        "clipe": "centelha_a",
+        "velocidade": 1.0,
+        "impacto": 0.12,
+        "loop": false
+      },
+      "centelha2": {
+        "clipe": "centelha_b",
+        "velocidade": 1.0,
+        "impacto": 0.12,
+        "loop": false
+      },
+      "q_carga": {
+        "clipe": "charge",
+        "velocidade": 1.0,
+        "impacto": 0.3,
+        "loop": true
+      },
+      "q": {
+        "clipe": "q_lanca",
+        "velocidade": 1.0,
+        "impacto": 0.1,
+        "loop": false
+      },
+      "e": {
+        "clipe": "e_julga",
+        "velocidade": 1.0,
+        "impacto": 0.2,
+        "loop": false
+      },
+      "esfera": {
+        "clipe": "esfera",
+        "velocidade": 1.0,
+        "impacto": 0.0,
+        "loop": false
+      },
+      "volta": {
+        "clipe": "volta",
+        "velocidade": 1.0,
+        "impacto": 0.0,
+        "loop": false
+      }
+    },
+    "impacto": {
+      "centelha_a": 0.12,
+      "centelha_b": 0.12,
+      "q_lanca": 0.1,
+      "e_julga": 0.2,
+      "esfera": 0.0,
+      "volta": 0.0
+    },
+    "loop": [
+      "idle",
+      "run",
+      "andar_mirando",
+      "charge",
+      "stun",
+      "selecao"
+    ],
+    "locomocao": {
+      "_nota": "Peso de rei: inclina pouco e responde devagar (arena3d/peso_corpo.gd).",
+      "osso": "spine",
+      "inclina_graus": 9,
+      "por_aceleracao": 0.006,
+      "por_giro": 0.035,
+      "frequencia_hz": 2.4,
+      "amortecimento": 0.55,
+      "pes": [
+        "foot.R",
+        "foot.L"
+      ],
+      "pe_alto_m": 0.26,
+      "pe_baixo_m": 0.18
+    },
+    "pernas_vivas": {
+      "_nota": "As pernas correm por baixo do arremesso (arena3d/pernas_vivas.gd).",
+      "clipe": "run",
+      "vel_ref_m_s": 5.75,
+      "vel_min_m_s": 1.0,
+      "troca_s": 0.1,
+      "torcao_graus": 70,
+      "golpe_ate": 0.62,
+      "virada_graus_s": 320,
+      "raiz": "Root",
+      "quadril": "hips",
+      "tronco": "spine",
+      "ossos": [
+        "thigh.R",
+        "shin.R",
+        "foot.R",
+        "thigh.L",
+        "shin.L",
+        "foot.L"
+      ]
+    },
+    "luz": {
+      "_nota": "O sol da arena clareia o marinho: exposição baixa segura o casaco; cristal e olhos acendem.",
+      "exposicao": 0.8,
+      "levantar_escuro": 0.0,
+      "emissao_teto": 0.9
+    },
+    "kaykit": {
+      "die": "Death_A",
+      "hurt": "Hit_A"
+    },
+    "tecido_amplitude": 0.6
   }
 }

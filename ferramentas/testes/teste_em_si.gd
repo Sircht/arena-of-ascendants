@@ -5,7 +5,7 @@ extends RefCounted
 const VAL := preload("res://rede/validacao.gd")
 # herói -> skills que têm que sair nele mesmo com ALT
 const NO_CHAO := {"war": ["r"], "arc": ["e", "r"], "mag": ["r"], "dk": ["e", "r"], "ves": ["r"], "aion": ["e", "r"],
-	"atlas": ["q", "r"], "daiken": ["e"], "mori": ["e"], "aurelia": ["q"], "solenne": ["e"], "tekton": ["q", "r"]}
+	"atlas": ["q", "r"], "daiken": ["e"], "mori": ["e"], "aurelia": ["q"], "solenne": ["e"], "tekton": ["q", "r"], "sirius": ["e"]}
 const DIRECAO := {"war": ["q"], "arc": ["q"], "mag": ["q", "e"], "dk": ["q"], "ves": ["q"], "aion": ["q"],
 	"atlas": ["e"], "daiken": ["q"], "vorana": ["q", "r"], "gravion": ["q", "r"], "anthares": ["q", "e", "r"], "solenne": ["q", "r"]}
 

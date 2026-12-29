@@ -20,6 +20,8 @@ var _refeito_ms := -1.0e9
 
 var P: Array:
 	get: return jogo.P
+var proj: Array:
+	get: return jogo.proj
 var CLS: Dictionary:
 	get: return jogo.CLS
 var BAL: Dictionary:

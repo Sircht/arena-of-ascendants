@@ -53,6 +53,7 @@ const BonecoTreino3D := preload("res://arena3d/boneco_treino_3d.gd")   # dummies
 const MoriLanterna := preload("res://arena3d/mori_lanterna_3d.gd")
 const AureliaUlt := preload("res://arena3d/aurelia_ult_3d.gd")
 const GravionLaminas := preload("res://arena3d/gravion_laminas_3d.gd")
+const Sirius3D := preload("res://arena3d/sirius_3d.gd")
 const TektonObeliscos := preload("res://arena3d/tekton_obeliscos_3d.gd")
 const Anthares3D := preload("res://arena3d/anthares_3d.gd")
 const Solenne3D := preload("res://arena3d/solenne_3d.gd")
@@ -1807,6 +1808,7 @@ func atualizar_cena(dt: float) -> void:
 	_sincronizar_obeliscos(dt)
 	_sincronizar_anthares(dt)
 	_sincronizar_solenne(dt)
+	_sincronizar_sirius(dt)
 	_chao_vivo.atualizar(sim, _mundo, dt)
 	_drenar_vfx_piloto()
 	if selo_arcano != null:
@@ -1957,6 +1959,20 @@ func _sincronizar_solenne(dt: float) -> void:
 	_solenne.atualizar(sim, _mundo, func(m) -> bool:
 		var i: int = sim.P.find(m)
 		return i >= 0 and i < corpos.size() and corpos[i].visible, dt)
+
+
+# cristal, tambores, tiros e feixe do Sirius: só existe se houver um na partida
+var _sirius: Node3D
+
+func _sincronizar_sirius(dt: float) -> void:
+	if _sirius == null:
+		if not sim.P.any(func(m): return m.cls == "sirius"):
+			return
+		_sirius = Sirius3D.new()
+		add_child(_sirius)
+	_sirius.atualizar(sim, _mundo, cam, func(m):
+		var i: int = sim.P.find(m)
+		return corpos[i].get_node_or_null("Modelo3D") if i >= 0 and i < corpos.size() and corpos[i].visible else null, dt)
 
 
 func _sincronizar_hologramas_aion(dt: float) -> void:
