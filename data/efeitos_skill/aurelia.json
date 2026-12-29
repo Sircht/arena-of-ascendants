@@ -27,6 +27,24 @@
   }
  },
  "modelos": {
+  "varrida_maca": {
+   "tipo": "rastro",
+   "ancora": "osso",
+   "osso": "maca",
+   "ponta": [
+    0,
+    -0.62,
+    0
+   ],
+   "alcance_raios": 1.0,
+   "raio_interno": 0.42,
+   "atraso": 0.04,
+   "vida": 0.22,
+   "cauda_s": 0.22,
+   "cor": "@principal",
+   "nucleo": "@nucleo",
+   "importancia": "essencial"
+  },
   "arco_maca": {
    "tipo": "rastro",
    "ancora": "osso",
@@ -67,6 +85,9 @@
    "nome": "Maça: primeiro golpe",
    "preparo": [
     {
+     "usa": "varrida_maca"
+    },
+    {
      "usa": "arco_maca"
     },
     {
@@ -75,11 +96,6 @@
      "vol_db": -4,
      "tom": 1.15,
      "tom_varia": 0.05
-    }
-   ],
-   "impacto": [
-    {
-     "usa": "corte_2d"
     }
    ],
    "acerto": [
@@ -110,6 +126,9 @@
    "nome": "Maça: volta",
    "preparo": [
     {
+     "usa": "varrida_maca"
+    },
+    {
      "usa": "arco_maca"
     },
     {
@@ -118,12 +137,6 @@
      "vol_db": -4,
      "tom": 1.05,
      "tom_varia": 0.05
-    }
-   ],
-   "impacto": [
-    {
-     "usa": "corte_2d",
-     "inverte": true
     }
    ],
    "acerto": [
@@ -168,7 +181,15 @@
    ],
    "impacto": [
     {
-     "usa": "corte_2d"
+     "tipo": "cena",
+     "cena": "res://assets/aurelia/efeitos/onda_maca.tscn",
+     "atraso": -0.03,
+     "altura_m": 0.45,
+     "vida": 0.3,
+     "tamanho_raios": 0.5,
+     "cor": "@principal",
+     "nucleo": "@nucleo",
+     "importancia": "essencial"
     },
     {
      "usa": "luz_golpe"

@@ -89,7 +89,7 @@ Campos comuns: `atraso` (s), `vida` (s), `cor`, `nucleo`, `cor_fim`, `intensidad
 | `anel` | onda e aviso no chão, com a beira roída (não desenha círculo) | `terra` (1 pedra rachada em brasa, 0 energia rasteira), `abre` (fração da vida até chegar na beira), `aviso` (1 = a área inteira já aparece fraca), `vida_mult`, `tamanho_raios`, `entra`, `sai` |
 | `muro` | parede de fogo em volta de um ponto | `muro_m` (altura), `tamanho_raios`, `escala`, `entra`, `sai` |
 | `corte` | fita em arco 3D | `raio_raios` ou `raio_m`, `raio_interno`, `arco_graus`, `alturas_m`, `inclina_graus`, `inverte`, `varre`, `cauda` |
-| `rastro` | fita que segue a arma ou a mão | `osso`, `base`, `ponta` (metros no osso), `cauda_s` |
+| `rastro` | fita que segue a arma ou a mão | `osso`, `base`, `ponta` (metros no osso), `cauda_s`. Com `alcance_raios` vira um corte em lua que gira junto com a arma e vai até essa fração do raio da área (`raio_interno`: até onde a lua engorda para dentro). Use no `preparo`, no lugar de `corte_2d`, quando o golpe varre de lado |
 | `particulas` | faísca, fumaça, pedra, cristal | `forma`, `quantidade` ou `por_segundo`, `velocidade`, `direcao`, `abertura_graus`, `gravidade`, `freio`, `tamanhos_m`, `cresce`, `espalha_m`, `puxa` |
 | `luz` | clarão no cenário | `energia`, `alcance_m` |
 | `cena` | uma cena `.tscn` ou `.glb` própria. Se o script dela tiver `andar(t, vida, ativa)`, é chamado a cada quadro no tempo da luta (exemplo: `assets/mag/efeitos/zero_absoluto.gd`) | `cena` |
