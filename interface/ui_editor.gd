@@ -123,8 +123,8 @@ static func defaults(g, tipo: String) -> Dictionary:
 		o["largura"] = 50
 	elif tipo == "muro":
 		o["largura"] = 112
-	elif g.prop_tex.has(tipo):
-		var t: Texture2D = g.prop_tex[tipo]
+	elif g.textura_prop(tipo) != null:
+		var t: Texture2D = g.textura_prop(tipo)
 		o["largura"] = int(info.get("largura", clampf(t.get_size().x * 0.6, 20.0, 120.0)))
 		o["profundidade"] = int(info.get("profundidade", 24))
 		if info.has("luz"):

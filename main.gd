@@ -29,7 +29,7 @@ var map_fill := Color(0.05, 0.05, 0.07)
 var map_emit: Array = []   # cachoeiras e brilhos de cristal do cenário pronto (em pixels do mundo)
 var arena_pick := ""   # escolha do hub: "" = padrão do modo, "aleatoria" ou o nome de um mapa
 var map_lights: Array = []        # LIGHTS na escala do mapa + luzes dos props
-var prop_tex: Dictionary = {}     # nome -> Texture2D de assets/props/*.png
+var prop_tex: Dictionary = {}     # nome -> caminho ou Texture2D de assets/props/*.png
 const ACC := preload("res://nucleo/accounts.gd")
 const SUPA := preload("res://nucleo/supabase_cliente.gd")   # conta online (data/supabase.json)
 const SFX := preload("res://mundo/sfx.gd")
@@ -2401,31 +2401,36 @@ func load_props() -> void:
 	var d := DirAccess.open(PROPS_DIR)
 	if d == null:
 		return
-	var seen := {}
+	mat_tex.clear()
 	for f in d.get_files():
-		var fn: String = f.trim_suffix(".import").trim_suffix(".remap")
-		if not fn.to_lower().ends_with(".png") or seen.has(fn):
-			continue
-		seen[fn] = true
-		var path := PROPS_DIR + fn
-		var tex: Texture2D = null
-		# lê o PNG direto do disco (pega na hora os que acabaram de ser importados no editor); no jogo exportado usa o importado
-		var full := ProjectSettings.globalize_path(path)
+		var fn := f.trim_suffix(".import").trim_suffix(".remap")
+		if fn.to_lower().ends_with(".png"):
+			prop_tex[fn.get_basename()] = PROPS_DIR + fn
+
+
+# Guarda o caminho até o primeiro uso. O editor também pode abrir PNGs sem importação.
+func textura_prop(tipo: String) -> Texture2D:
+	var valor = prop_tex.get(tipo)
+	if valor is String:
+		var tex: Texture2D
+		var full := ProjectSettings.globalize_path(valor)
 		if FileAccess.file_exists(full):
 			var img := Image.load_from_file(full)
 			if img != null and not img.is_empty():
 				tex = ImageTexture.create_from_image(img)
-		if tex == null and ResourceLoader.exists(path):
-			tex = load(path)
-		if tex != null:
-			prop_tex[fn.get_basename()] = tex
+		if tex == null and ResourceLoader.exists(valor):
+			tex = load(valor)
+		if tex == null:
+			prop_tex.erase(tipo)
+		else:
+			prop_tex[tipo] = tex
+		return tex
+	return valor
 
 
 func obstacle_tex(tipo: String, mat: String = "") -> Texture2D:
-	var base: Texture2D
-	if prop_tex.has(tipo):
-		base = prop_tex[tipo]
-	else:
+	var base := textura_prop(tipo)
+	if base == null:
 		base = sky_tex.get("pilar" if tipo == "pilar" else "bloco", null)
 	if mat == "" or base == null or not PROP_MAT.has(tipo) or MAT_SETS[PROP_MAT[tipo]][0] == mat:
 		return base
@@ -2530,6 +2535,8 @@ func load_arena(n: String = "") -> String:
 		if typeof(o) != TYPE_DICTIONARY:
 			continue
 		add_obstacle_from(o)
+		# Prepara os objetos do mapa antes do primeiro desenho.
+		textura_prop(str(o.get("tipo", "rochas_musgo")))
 	add_map_blocks()
 	return ""
 
