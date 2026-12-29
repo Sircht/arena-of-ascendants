@@ -2638,6 +2638,8 @@ func gv(key: String, def: float) -> float:
 	return float(BAL.get("geral", {}).get(key, def))
 
 
+const HABILIDADES := preload("res://combate/habilidades.gd")
+
 func sk(m, key: String) -> Dictionary:
 	if m.cls == "sirius" and m.sirius_forma == 1:   # Raijin: a mesma tecla, outra skill (C continua a de sempre)
 		var R: Dictionary = BAL["sirius"]["raijin"]
@@ -4370,11 +4372,7 @@ const DASH_PRECISO_HEROIS := ["war", "arc", "mag", "dk", "brom", "ves", "daiken"
 
 
 static func destino_dash_preciso(origem: Vector2, mouse: Vector2, alcance: float) -> Vector2:
-	var delta := mouse - origem
-	var dist := delta.length()
-	if dist <= 0.001 or alcance <= 0.0:
-		return origem
-	return origem + delta * (minf(dist, alcance) / dist)
+	return HABILIDADES.destino_dash_preciso(origem, mouse, alcance)
 
 
 func _dash_preciso(m: Fighter) -> bool:
@@ -4392,17 +4390,7 @@ func alcance_dash_preciso(m: Fighter) -> float:
 # O primeiro comeca na origem e o ultimo termina no destino, sem sobrar
 # comprimento alem do pouso em dash curto. Vector3 guarda x, y e raio.
 static func pontos_rastro_dash(origem: Vector2, destino: Vector2, raio_maximo: float) -> Array:
-	var distancia := origem.distance_to(destino)
-	if distancia <= 0.001 or raio_maximo <= 0.0:
-		return []
-	var direcao := (destino - origem) / distancia
-	var raio := minf(raio_maximo, distancia * 0.25)
-	var meio := origem.lerp(destino, 0.5)
-	return [
-		Vector3(origem.x + direcao.x * raio, origem.y + direcao.y * raio, raio),
-		Vector3(meio.x, meio.y, raio),
-		Vector3(destino.x - direcao.x * raio, destino.y - direcao.y * raio, raio),
-	]
+	return HABILIDADES.pontos_rastro_dash(origem, destino, raio_maximo)
 
 
 # Onde um dash até o mouse para: no ponto do mouse ou no limite do alcance, nunca dentro de parede.
@@ -5824,28 +5812,7 @@ func pedir_emote(emocao: String) -> void:
 
 # em_si = ALT + skill: pede para cair no próprio herói (nucleo/em_si.gd)
 func queue_press(m: Fighter, k: String, em_si := false) -> void:
-	if k == "p":
-		if net.is_client_match() and not P.is_empty() and m == P[0]:
-			net.send_press("p")   # em rede quem usa a poção é o anfitrião
-			return
-		use_pocao(m)
-		return
-	if net.is_client_match() and not P.is_empty() and m == P[0]:
-		net.send_press(k, em_si)   # em rede quem usa a skill é o anfitrião
-		return
-	if m.cls == "sirius" and k in ["q", "qs", "qc"]:
-		SK["sirius"].tecla(m, k)
-	if k in ["qs", "qc"]:
-		return   # soltar e cancelar a Lança não são skill
-	if em_si:
-		m.em_si[k] = true
-	else:
-		m.em_si.erase(k)
-	m.set("p" + k, true)
-	if not P.is_empty() and m == P[0]:
-		in_buf[k] = BUF_T
-	elif m.peer != 0:
-		m.buf[k] = BUF_T
+	HABILIDADES.queue_press(self, m, k, em_si)
 
 
 func read_input() -> void:
@@ -6117,21 +6084,7 @@ func pad_menu_event(event: InputEvent) -> void:
 var lanca_segura := false   # Sirius: a tecla da Lança do Trovão está presa neste PC
 
 func press_skill(m: Fighter, k: String) -> void:
-	var ind: String = sk(m, k).get("indicador", "linha")
-	var instant: bool = ind == "nenhum" or gv("conjurar_ao_soltar", 1.0) < 0.5 or (m.cls == "dk" and k == "e" and m.mark_t > 0.0) \
-		or (m.cls == "aurelia" and k == "r" and SK["aurelia"].na_ult(m)) \
-		or (m.cls == "sirius" and ((k == "r" and SK["sirius"].na_ult(m)) or (k == "q" and SK["sirius"].lobo(m) and SK["sirius"].orbe(self, m) != null))) \
-		or (m.cls == "gravion" and k == "q" and SK["gravion"].esfera(self, m) != null)   # o segundo toque sai na hora
-	if m.cls == "sirius" and k == "r" and not SK["sirius"].lobo(m):
-		sfx.play("click", -8.0, 0.7)   # a ult só existe como Raijin
-		return
-	if instant:
-		queue_press(m, k)
-	else:
-		m.aim = k
-		if m.cls == "sirius" and k == "q" and not SK["sirius"].lobo(m):
-			lanca_segura = true
-			queue_press(m, "q")   # a Lança carrega enquanto a tecla está presa
+	HABILIDADES.press_skill(self, m, k)
 
 
 func admin_abrir_console() -> void:
@@ -8911,4 +8864,6 @@ func draw_combo() -> void:
 	UI.text(self, "COMBO x%d" % combo_n, Vector2(x - 200.0, y), int(c["tamanho"]), cor, HORIZONTAL_ALIGNMENT_RIGHT, 200.0, true)
 	# risco fino: quanto tempo falta para o combo acabar
 	var k := clampf(combo_left / COMBO_WINDOW, 0.0, 1.0)
+	draw_rect(Rect2(x - barra * k, y + 4.0, barra * k, 2.0), cor)
+(combo_left / COMBO_WINDOW, 0.0, 1.0)
 	draw_rect(Rect2(x - barra * k, y + 4.0, barra * k, 2.0), cor)
