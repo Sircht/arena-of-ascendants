@@ -3,7 +3,8 @@ extends RefCounted
 ## (nome, modelo, asas, halo, splash). Herói novo com skin: some uma linha em ARQUIVOS.
 ## O Atlas continua com o arquivo dele, nucleo/skins_atlas.gd: aqui só se repassa.
 
-const ARQUIVOS := {"war": "res://data/skins_valeron.json", "ves": "res://data/skins_vesper.json", "aurelia": "res://data/skins_aurelia.json"}
+const ARQUIVOS := {"war": "res://data/skins_valeron.json", "ves": "res://data/skins_vesper.json", "aurelia": "res://data/skins_aurelia.json",
+	"solenne": "res://data/skins_solenne.json"}
 const Atlas := preload("res://nucleo/skins_atlas.gd")
 
 static var _cfg: Dictionary = {}      # herói -> conteúdo do JSON

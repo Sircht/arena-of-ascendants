@@ -1,3 +1,9 @@
+## Próxima versão: skin Arauto da Fênix da Solenne
+- Skin nova da Solenne: casaca vermelha, plumas de fogo na cabeça, nos ombros, na capa e nas grevas, frascos em brasa e espingarda de aço com ouro lavrado. Vem com modelo, arte e ícone de perfil próprios, e tiros em laranja de fogo. Golpes, tempos e alcance não mudam.
+- A cura e a luz no chão continuam verdes, para o time reconhecer.
+- Aparece na Coleção como "Em breve". Para liberar numa conta: `item dar skin_solenne_fenix` no console de admin.
+- Onde mexer: `data/skins_solenne.json`, `skins_avulsas` em `data/colecao.json` e `ferramentas/solenne/fenix.py`. Teste: `teste_solenne_fenix.gd`.
+
 ## Próxima versão: Guardiã Lunar, skin da Aurelia
 - Skin nova da Aurelia: armadura de prata e azul da noite, elmo com crescente, escudo com lua e lâmina de lua no lugar da maça, com modelo próprio, arte, ícone de perfil que vem junto e efeitos das skills em luz de lua. As asas, a auréola e o círculo da ult também mudam de cor. O verde de cura continua igual.
 - Só visual: golpes, tempos e alcances são os da Aurelia normal.
