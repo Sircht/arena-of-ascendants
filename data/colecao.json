@@ -314,6 +314,15 @@
         "preco": 0,
         "arte": "res://assets/colecao/avatares/fenix.webp",
         "descricao": "Onde ela chega, a cinza vira manhã."
+      },
+      {
+        "id": "ico_avatar_lunar",
+        "tipo": "icone",
+        "nome": "Guardiã Lunar",
+        "raridade": "lendario",
+        "preco": 0,
+        "arte": "res://assets/colecao/avatares/lunar.webp",
+        "descricao": "Enquanto a lua estiver no alto, ninguém passa."
       }
     ]
   },
@@ -340,6 +349,16 @@
         "avatar": "ico_avatar_fenix",
         "heroi": "solenne",
         "skin": "fenix"
+      },
+      {
+        "id": "skin_aurelia_lunar",
+        "tipo": "skin",
+        "nome": "Guardiã Lunar",
+        "raridade": "lendario",
+        "arte": "res://assets/aurelia/arte_aurelia_lunar.webp",
+        "avatar": "ico_avatar_lunar",
+        "heroi": "aurelia",
+        "skin": "lunar"
       }
     ]
   },
