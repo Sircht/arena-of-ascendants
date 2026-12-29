@@ -19,6 +19,8 @@ const AVISO := 2.0
 const FEIXE := 3.0
 const ANEL := 4.0
 const LOBO := 5.0
+const IRA := 6.0
+const MIRA := 7.0
 
 var _mm: MultiMesh
 var _n := 0
@@ -27,6 +29,7 @@ var _direita := Vector3.RIGHT
 var _cima := Vector3.UP
 var _caidos: Array = []         # raios do Julgamento que acabaram de cair: [lugar, quando]
 var _e_visto := {}
+var _feixes := {}               # último feixe de cada um, para o fim
 var _matilha: Array = []        # corpos pequenos do Raijin, livres ou em uso
 
 
@@ -123,6 +126,7 @@ func atualizar(sim, mundo: Callable, cam: Camera3D, corpo: Callable, dt: float) 
 			_tiro(sim, p, mundo.call(p["x"], p["y"]), agora, p["o"].team == meu)
 	for i in range(usados, _matilha.size()):
 		_matilha[i].visible = false
+	_apagar_feixes(agora)
 	_julgamento(sim, mundo, agora, meu)
 	_mm.visible_instance_count = _n
 
@@ -181,22 +185,53 @@ func _raijin(sim, m, v, agora: float, meu_time: bool, mundo: Callable) -> void:
 	var de: Vector3 = mundo.call(de2.x, de2.y)
 	var ate: Vector3 = mundo.call(ate2.x, ate2.y)
 	var boca: Vector3 = v.ponto_do_osso("jaw") + v.global_basis.z * 0.25
-	if agora < float(m.sirius_feixe[0]):
+	var dono: int = m.get_instance_id()
+	if agora < float(m.sirius_feixe[0]):   # mira: a linha fina diz onde vai sair, as beiras dizem a largura que fere
 		var pronto := clampf(1.0 - (float(m.sirius_feixe[0]) - agora) / maxf(0.05, float(S.get("canalizacao", 0.8))), 0.0, 1.0)
-		_no_chao(de, ate, largura, AZUL if meu_time else INIMIGO, AVISO, pronto)
+		var tinta := AZUL if meu_time else INIMIGO
+		_no_chao(de, ate, largura, Color(tinta, 0.6), AVISO, pronto)
+		var alvo := ate + Vector3(0, 1.0, 0)
+		var reta := alvo - boca
+		_placa((boca + alvo) * 0.5, reta, reta.cross(_olho - boca).normalized() * 0.34, tinta, MIRA, pronto, reta.length())
 		_brilho(boca, 0.4 + 1.3 * pronto, CIANO, 1.0)
+		_brilho(v.global_position + Vector3(0, 0.9, 0), 3.4, tinta, 0.35 + 0.45 * pronto)   # o corpo inteiro acende
 		for i in 3:   # a energia corre para dentro da boca
 			_faisca(boca, 1.5 * (1.0 - pronto) + 0.3, CIANO if i else OURO, i, agora)
+		_feixes.erase(dono)
 		return
+	# sai da boca como um fio e engrossa em um quarto de segundo; depois fica firme e pulsa a cada golpe
+	var passou := agora - float(m.sirius_feixe[0])
+	var golpe := maxf(0.05, float(S.get("tick", 0.2)))
+	var pulso := 1.0 - fmod(passou, golpe) / golpe
+	var estouro := clampf(1.0 - passou / 0.18, 0.0, 1.0)
 	var cor := CIANO if meu_time else CIANO.lerp(INIMIGO, 0.75)
-	_no_chao(de, ate, largura, cor, FEIXE, 0.85, 0.08, 0.2)
 	var fim := ate + Vector3(0, 1.0, 0)
-	var x := fim - boca
-	_placa((boca + fim) * 0.5, x, x.cross(_olho - (boca + fim) * 0.5).normalized() * largura * 0.9, cor, FEIXE, 1.0, x.length(), 0.7)
-	_brilho(boca, 1.9 + 0.2 * sin(agora * 40.0), Color(0.85, 0.96, 1.0), 1.0)
-	_brilho(fim, 2.6 + 0.3 * sin(agora * 33.0), cor, 1.0)
-	for i in 3:
+	var cresce := smoothstep(0.0, 0.25, passou)
+	_feixe(de, ate, boca, fim, largura * lerpf(0.25, 1.0, cresce), cor, 0.36 + 0.07 * pulso, 1.0)
+	_feixes[dono] = [de, ate, boca, fim, largura, cor, agora]
+	_brilho(v.global_position + Vector3(0, 0.9, 0), 3.6, cor, 0.65)
+	_brilho(boca, 1.5 + 0.5 * pulso + 1.2 * estouro, Color(1.0, 0.97, 0.86), 1.0)
+	_brilho(fim, 2.2 + 0.6 * pulso + 1.5 * estouro, cor, 1.0)
+	for i in 2:
 		_faisca(fim, 1.1, OURO if i == 1 else cor, i, agora, 0.5)
+
+
+func _feixe(de: Vector3, ate: Vector3, boca: Vector3, fim: Vector3, largura: float, cor: Color, miolo: float, forca: float) -> void:
+	_no_chao(de, ate, largura, Color(cor, 0.7 * forca), IRA, forca, 0.08, miolo * 0.7)
+	var x := fim - boca
+	var meio := (boca + fim) * 0.5
+	_placa(meio, x, x.cross(_olho - meio).normalized() * largura, Color(cor, forca), IRA, forca, x.length(), miolo)
+
+
+# o feixe acaba seco: afina e some em um décimo de segundo
+func _apagar_feixes(agora: float) -> void:
+	for dono in _feixes.keys():
+		var c: Array = _feixes[dono]
+		var k := 1.0 - (agora - float(c[6])) / 0.12
+		if k <= 0.0 or k > 1.01:
+			_feixes.erase(dono)
+		elif k < 0.999:
+			_feixe(c[0], c[1], c[2], c[3], c[4], c[5], 0.30 * k, k)
 
 
 func _tiro(sim, p: Dictionary, onde: Vector3, agora: float, meu_time: bool) -> void:

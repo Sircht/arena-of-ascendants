@@ -2087,7 +2087,7 @@
     "nome": "Mago",
     "heroi": "Sirius",
     "titulo": "o Trovão Ancestral",
-    "papel": "Artilharia",
+    "papel": "Controle",
     "dificuldade": 3.0,
     "frase": "Junta energia acertando de longe e vira Raijin, o lobo do trovão.",
     "vida": 950.0,
@@ -2123,7 +2123,7 @@
         "velocidade_atirando": 0.85,
         "tipo_dano": "magico",
         "escala_forca": 0.0,
-        "escala_magia": 0.0
+        "escala_magia": 0.4
       },
       "q": {
         "nome": "Lança do Trovão",
@@ -2142,7 +2142,7 @@
         "energia": 15.0,
         "tipo_dano": "magico",
         "escala_forca": 0.0,
-        "escala_magia": 0.0
+        "escala_magia": 0.4
       },
       "e": {
         "nome": "Julgamento Celestial",
@@ -2162,7 +2162,7 @@
         "energia": 12.0,
         "tipo_dano": "magico",
         "escala_forca": 0.0,
-        "escala_magia": 0.0
+        "escala_magia": 0.4
       },
       "r": {
         "nome": "Ira de Raijin",
@@ -2183,7 +2183,7 @@
         "gasto": 8.0,
         "tipo_dano": "magico",
         "escala_forca": 0.0,
-        "escala_magia": 0.0
+        "escala_magia": 0.4
       },
       "s": {
         "nome": "Transposição Voltaica",
@@ -2223,7 +2223,7 @@
         "velocidade_atirando": 0.85,
         "tipo_dano": "magico",
         "escala_forca": 0.0,
-        "escala_magia": 0.0
+        "escala_magia": 0.4
       },
       "q": {
         "nome": "Rugido Trovejante",
@@ -2241,7 +2241,7 @@
         "energia": 7.5,
         "tipo_dano": "magico",
         "escala_forca": 0.0,
-        "escala_magia": 0.0
+        "escala_magia": 0.4
       },
       "e": {
         "nome": "Caçada Celestial",
@@ -2261,7 +2261,7 @@
         "energia": 6.0,
         "tipo_dano": "magico",
         "escala_forca": 0.0,
-        "escala_magia": 0.0
+        "escala_magia": 0.4
       },
       "s": {
         "nome": "Salto Fulminante",
@@ -2279,7 +2279,7 @@
         "energia": 4.0,
         "tipo_dano": "magico",
         "escala_forca": 0.0,
-        "escala_magia": 0.0
+        "escala_magia": 0.4
       }
     }
   }

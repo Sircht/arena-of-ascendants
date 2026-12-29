@@ -17,6 +17,7 @@ extends RefCounted
 
 const COL := Color(0.30, 0.62, 1.0)
 const BOCA := 30.0           # do meio do lobo até a boca, em px
+const ABRE_FEIXE := 57.6     # da boca até o feixe ter a largura inteira, em px
 const CAJADO := 24.0         # do meio do Sirius até o cristal do cajado
 const CAJADO_LADO := 9.0
 
@@ -641,7 +642,10 @@ static func _passo_feixe(g, m, dt: float, preso: bool) -> void:
 	var foco: Dictionary = meta(m, "si_foco", {})
 	var agora := {}
 	for t in g.enemies(m):
-		if g.distancia_segmento(t.x, t.y, de.x, de.y, ate.x, ate.y) > float(S.get("largura", 43.2)) * 0.5 + g.corpo(t):
+		# fino na boca, largura inteira a partir de ABRE_FEIXE (o desenho em sirius_luz.gdshader faz a mesma curva)
+		var perto := clampf((Vector2(t.x, t.y) - de).dot(Vector2.from_angle(m.sirius_feixe_ang)) / ABRE_FEIXE, 0.0, 1.0)
+		var abre := lerpf(0.16, 1.0, smoothstep(0.0, 1.0, perto))
+		if g.distancia_segmento(t.x, t.y, de.x, de.y, ate.x, ate.y) > float(S.get("largura", 43.2)) * 0.5 * abre + g.corpo(t):
 			continue
 		var tempo := float(foco.get(t, 0.0))
 		agora[t] = tempo + cada

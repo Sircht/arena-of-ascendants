@@ -28,5 +28,6 @@ if __name__ == "__main__":
         geometria.oclusao(G)
         cor, emi = pintura.pintar(G)
         pickle.dump((G, cor, emi), open(memo, "wb"))
+    cor = cor[::2, ::2] // 4 + cor[1::2, ::2] // 4 + cor[::2, 1::2] // 4 + cor[1::2, 1::2] // 4   # 1024 basta para o lobo na câmera do jogo
     glb.escrever(G, cor, emi, animacao.todos(), saida)
     print("gerado", saida, os.path.getsize(saida) // 1024, "KB,", len(G["idx"]), "triângulos,", len(G["pos"]), "vértices")

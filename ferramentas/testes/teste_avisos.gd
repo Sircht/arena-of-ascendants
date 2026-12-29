@@ -143,6 +143,9 @@ static func _ults_sem_texto(sim, falha: Callable) -> void:
 		h.ult = 100.0
 		h.cd["r"] = 0.0
 		h.ult_ready = true
+		if cls == "sirius":   # a ult dele só existe na forma de lobo
+			h.sirius_energia = 100.0
+			h.sirius_forma = 1
 		h.pr = true
 		sim.P = [h, alvo]
 		sim.fx = FX.new()

@@ -1,7 +1,8 @@
 shader_type spatial;
 // Toda a luz do Sirius e do Raijin numa chamada de desenho: uma placa por brilho, raio, feixe ou aviso.
 // COLOR: cor (azul do time, vermelho do inimigo no que é perigo). INSTANCE_CUSTOM: x = força, y = comprimento em metros,
-// z = desenho (0 brilho redondo, 1 raio em zigue-zague, 2 faixa de aviso no chão, 3 feixe, 4 anel no chão, 5 cabeça de lobo), w = sorte.
+// z = desenho (0 brilho redondo, 1 raio em zigue-zague, 2 faixa de aviso no chão, 3 feixe, 4 anel no chão, 5 cabeça de lobo,
+// 6 feixe da ult: w = grossura do miolo, 7 linha de mira), w = sorte.
 render_mode unshaded, blend_mix, depth_draw_never, cull_disabled, shadows_disabled;
 #include "res://shaders/chao_vivo.gdshaderinc"
 
@@ -69,6 +70,24 @@ void fragment() {
 		float raio = 1.0 - smoothstep(0.02, 0.07, abs(d - 0.80 - (ch_ruido(vec2(atan(q.y, q.x) * 3.0, floor(TIME * 12.0))) - 0.5) * 0.25));
 		a = max(aro * 0.9, raio * 0.65) * step(d, 1.0);
 		c = mix(c, branco, raio * 0.6);
+	} else if (dados.z > 6.5) {
+		// linha de mira: fina e firme, acende até o disparo
+		float fio = 1.0 - smoothstep(0.10, 0.45, abs(v));
+		a = max(fio, (1.0 - abs(v)) * 0.35) * (0.45 + 0.55 * forca);
+		c = mix(c, branco, fio * forca * forca * 0.7);
+	} else if (dados.z > 5.5) {
+		// feixe da ult: miolo fino, reto e cheio; o brilho em volta vai até a beira que fere
+		// nasce fino na boca e abre até a largura inteira em 2,4 m, igual à área que fere (skills_sirius.gd, ABRE_FEIXE)
+		float abre = mix(0.16, 1.0, smoothstep(0.0, 1.0, clamp(m / 2.4, 0.0, 1.0)));
+		float n = ch_ruido(vec2(m * 1.1 - TIME * 30.0, v * 1.5)) - 0.5;
+		float beira = abs(v) / abre;
+		float miolo = 1.0 - smoothstep(dados.w * 0.72, dados.w, beira + n * 0.07);
+		float halo = pow(max(0.0, 1.0 - beira), 1.6) * 0.62;
+		float borda = smoothstep(0.84, 0.92, beira) * (1.0 - smoothstep(0.96, 1.0, beira)) * 0.40;
+		float fio = (1.0 - smoothstep(0.03, 0.09, zigue(m, v / abre, 0.7, 1.2, 0.3))) * 0.6;
+		a = max(max(miolo, halo), max(borda, fio)) * step(beira, 1.0);
+		c = mix(c, branco, max(smoothstep(0.35, 1.0, miolo) * 0.92, fio * 0.4));
+		c = mix(c, ouro, fio * (1.0 - miolo) * 0.8);
 	} else {
 		vec4 t = texture(lobo, UV);
 		float some = ch_ruido(UV * 9.0 + vec2(0.0, TIME * 1.6));
