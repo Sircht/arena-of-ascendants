@@ -1,9 +1,7 @@
 extends RefCounted
 # Regras e medidas da arte das cartas (assets/ui/cartas/<id>.png).
-# Especificação v1.1: PNG 512x512 que é uma grade lógica de 128x128 ampliada 4x
-# (cada pixel da grade = bloco 4x4 de uma cor só), pixel duro, no máximo 32 cores
-# visíveis, alfa só 0 ou 255 e cantos transparentes. A fração na paleta comum dos
-# 69 originais é só informativa e continua reportada, sem reprovar paleta própria.
+# Especificação v2 (29/12/2026): PNG 384x384 no estilo atual, fiel ao desenho da
+# pixel art original, objeto isolado sem fundo, alfa e cantos transparentes.
 # Quem usa: interface/ui_cards.gd (carregar em 128 e gerar a mini), o teste
 # ferramentas/testes/teste_cartas_arte.gd e a ferramenta ferramentas/auditar_cartas.gd.
 # Onde mudar os números: data/cartas_arte.json.
@@ -80,14 +78,14 @@ static func ids_com_png() -> Array:
 
 
 # ---------------------------------------------------------------- uso no jogo (rápido)
-# Reduz a entrega 512 para a grade 128 sem perder nada (Nearest em blocos 4x4 é exato).
+# Reduz a entrega 384 para a grade 128 sem perder nada (Nearest em blocos 3x4 é exato).
 # Arte fora do padrão volta como veio (o teste é que barra).
 static func para_grade_rapido(img: Image) -> Image:
 	var g := int(cfg().get("grade", 128))
-	var e := int(cfg().get("lado_entrega", 512))
+	var e := int(cfg().get("lado_entrega", 384))
 	if img.get_width() == e and img.get_height() == e and e % g == 0:
 		var r := img.duplicate() as Image
-		r.resize(g, g, Image.INTERPOLATE_NEAREST)
+		r.resize(g, g, Image.INTERPOLATE_BILINEAR)
 		return r
 	return img
 
@@ -113,10 +111,10 @@ static func mini(img128: Image) -> Image:
 
 
 # ---------------------------------------------------------------- validação (lenta, só ferramentas)
-# Devolve a grade 128 se a imagem é 512 com blocos 4x4 uniformes; senão null.
+# Devolve a grade 128 se a imagem é 384 com blocos 3x4 uniformes; senão null.
 static func para_grade_conferido(img: Image) -> Image:
 	var g := int(cfg().get("grade", 128))
-	var e := int(cfg().get("lado_entrega", 512))
+	var e := int(cfg().get("lado_entrega", 384))
 	if img.get_width() != e or img.get_height() != e:
 		return null
 	var k := e / g

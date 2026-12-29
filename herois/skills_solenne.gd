@@ -37,7 +37,8 @@ static func carregando(m) -> bool:
 
 
 static func canos_max(g, m) -> float:
-	return maxf(1.0, float(g.sk(m, "b").get("canos", 2.0)))
+	# carta Terceiro Cartucho (cartuchos_extra em data/cartas.json) soma no limite: 2 vira 3
+	return maxf(1.0, float(g.sk(m, "b").get("canos", 2.0)) + g.modv(m, "cartuchos_extra"))
 
 
 ## Tiros que ainda saem antes da recarga.

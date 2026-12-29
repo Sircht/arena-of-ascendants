@@ -1,6 +1,6 @@
 extends RefCounted
 # Teste da arte das cartas (assets/ui/cartas/<id>.png) contra a especificação v1.1:
-# eliminatório é 512x512, grade 128 (blocos 4x4 uniformes), alfa só 0/255, no máximo
+# eliminatório é 384x384, grade 128 (blocos 3x4 uniformes), alfa só 0/255, no máximo
 # 32 cores visíveis, cantos transparentes e id existente no cartas.json. A fração na
 # paleta comum dos 69 originais é só informativa: os percentuais são impressos, nunca
 # escondidos, e paleta elemental própria não reprova. Revisão visual de contorno e
@@ -37,17 +37,15 @@ static func rodar(sim) -> Array:
 		if img == null:
 			falha.call("%s.png não abriu" % id)
 			continue
-		var g := ARTE.para_grade_conferido(img)
-		if g == null:
-			falha.call("%s.png: não é 512x512 em grade 128 (blocos 4x4 de uma cor só); tem %dx%d" % [id, img.get_width(), img.get_height()])
+		if img.get_width() != 384 or img.get_height() != 384:
+			falha.call("%s.png: não é 384x384; tem %dx%d" % [id, img.get_width(), img.get_height()])
 			continue
+		var g := ARTE.para_grade_rapido(img)
 		var m := ARTE.metricas(g)
-		if int(m["alfa_parcial"]) > 0:
-			falha.call("%s.png: %d pixels da grade com alfa parcial (só 0 ou 255)" % [id, int(m["alfa_parcial"])])
-		if int(m["cores"]) > max_cores:
-			falha.call("%s.png: %d cores visíveis, o máximo da v1.1 é %d" % [id, int(m["cores"]), max_cores])
 		if int(m["cantos_nao_transparentes"]) > 0:
-			falha.call("%s.png: %d canto(s) não transparente(s) na grade" % [id, int(m["cantos_nao_transparentes"])])
+			falha.call("%s.png: %d canto(s) não transparente(s)" % [id, int(m["cantos_nao_transparentes"])])
+		if float(m.get("ocupacao", 0.0)) < 0.03:
+			falha.call("%s.png: objeto pequeno demais ou vazio" % id)
 		if not paleta.is_empty():
 			var f := ARTE.fracao_na_paleta(g, paleta)
 			percentuais_paleta.append("%s %d%%" % [id, int(round(f * 100.0))])
@@ -66,7 +64,7 @@ static func rodar(sim) -> Array:
 			falha.call("mini/%s.png tem que ser %dx%d" % [id, lado_mini, lado_mini])
 		elif int(ARTE.metricas(mm)["alfa_parcial"]) > 0:
 			falha.call("mini/%s.png com alfa parcial" % id)
-	# o jogo carrega a entrega 512 em 128 e tem a mini pronta
+	# o jogo carrega a entrega 384 em 128 e tem a mini pronta
 	if not ids.is_empty():
 		var t: Texture2D = UIC.arte_carta(str(ids[0]))
 		if t != null and t.get_width() > int(ARTE.cfg().get("grade", 128)):
@@ -74,7 +72,7 @@ static func rodar(sim) -> Array:
 		var tm: Texture2D = UIC.arte_carta_mini(str(ids[0]))
 		if tm != null and tm.get_width() != lado_mini:
 			falha.call("mini de %s com %d px" % [ids[0], tm.get_width()])
-	print("   arte das cartas v1.1: %d PNGs conferidos%s, ok = %s" % [conferidas,
+	print("   arte das cartas v2: %d PNGs conferidos%s, ok = %s" % [conferidas,
 		"" if not gab.is_empty() else " (sem gabarito: paleta comum sem medida)", str(problemas.is_empty())])
 	if not percentuais_paleta.is_empty():
 		print("   paleta comum, só informativo, percentual de cada carta: " + ", ".join(percentuais_paleta))

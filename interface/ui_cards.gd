@@ -343,7 +343,7 @@ static func icon(g, kind: String, c: Vector2, s: float, col: Color) -> void:
 
 
 # ---------------------------------------------------------------- arte das cartas (pixel art)
-# Arte própria de cada carta em assets/ui/cartas/<id>.png (512x512, grade 128, fundo transparente).
+# Arte própria de cada carta em assets/ui/cartas/<id>.png (384x384, grade 128, fundo transparente).
 # Sem o arquivo (ex.: PR ainda sem o upload dos PNGs) cai no ícone genérico do campo "icone",
 # então o jogo roda igual antes e depois do upload — só ganha a arte quando o PNG chega.
 static var _arte_cache := {}
@@ -351,7 +351,7 @@ static var _mini_cache := {}
 const ARTE := preload("res://interface/cartas_arte.gd")
 
 
-# Textura da arte na grade 128: a entrega 512 é reduzida ao carregar (exato, sem perda),
+# Textura da arte na grade 128: a entrega 384 é reduzida ao carregar (exato, sem perda),
 # e assim as 83 cartas ocupam ~5 MB de vídeo em vez de ~83 MB.
 static func arte_carta(id: String) -> Texture2D:
 	if id == "":
