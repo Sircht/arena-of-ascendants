@@ -25,6 +25,34 @@
      ]
     },
     "q": {
+     "preparo": [
+      {
+       "tipo": "particulas",
+       "forma": "faisca",
+       "ancora": "osso",
+       "osso": "boca",
+       "quantidade": 10,
+       "vida": 0.45,
+       "velocidade": [
+        0.8,
+        2.0
+       ],
+       "direcao": [
+        0,
+        1,
+        0
+       ],
+       "abertura_graus": 26,
+       "gravidade": -1.6,
+       "tamanhos_m": [
+        0.07,
+        0.15
+       ],
+       "cor": "@principal",
+       "nucleo": "@nucleo",
+       "importancia": "enfeite"
+      }
+     ],
      "acerto": [
       {
        "tipo": "penas",
