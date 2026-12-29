@@ -18,6 +18,7 @@ extends RefCounted
 # Em "meta", só no anfitrião: au_cai (salto no ar), au_eg_v (barreira dada a cada um), au_r_tk (tempo até o próximo
 #   pulso), au_r_uso (tempo de ult já usado), au_r_so (tempo sem ninguém por perto).
 
+const Skins := preload("res://nucleo/skins_heroi.gd")
 const COL := Color(1.0, 0.84, 0.42)          # ouro da aurora
 const LUZ := Color(1.0, 0.96, 0.85)
 
@@ -229,6 +230,7 @@ static func e_egide(g, m) -> void:
 	g.set_sp(m, ["e"], 0.45)
 	var alvo = alvo_da_egide(g, m)
 	var dados := {}
+	var pele := Skins.na_luta(g, m)
 	for o in [m, alvo]:
 		if o == null:
 			continue
@@ -237,7 +239,7 @@ static func e_egide(g, m) -> void:
 		if valor > o.escudo:
 			g.escudar(o, valor)
 		o.escudo_t = maxf(o.escudo_t, dur + 0.2)   # a folga deixa a sobra viva até virar cura
-		g.fx.skill("aurelia/e", o, {"saida": dur})
+		g.fx.skill("aurelia/e", o, {"saida": dur, "variante": pele})   # no aliado, a cor é a da skin dela
 	m.chg_t["au_eg"] = dur
 	m.chg_t["au_eg_n"] = 0.0 if alvo == null else float(alvo.slot + 1)
 	m.set_meta("au_eg_v", dados)

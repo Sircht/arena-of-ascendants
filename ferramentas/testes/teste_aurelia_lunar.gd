@@ -9,6 +9,8 @@ const VAL := preload("res://rede/validacao.gd")
 const DOJO := preload("res://nucleo/dojo.gd")
 const CONSOLE := preload("res://nucleo/admin_console.gd")
 const Visual := preload("res://arena3d/heroi_visual_3d.gd")
+const EFEITOS := preload("res://nucleo/efeitos_skill.gd")
+const JUICE := preload("res://arena3d/efeitos_juice.gd")
 const ITEM := "skin_aurelia_lunar"
 
 
@@ -31,6 +33,11 @@ static func rodar(sim) -> Array:
 	for cor in receitas["paleta"]:
 		if cor != "cura" and str(receitas["variantes"]["lunar"]["paleta"].get(cor, receitas["paleta"][cor])) == str(receitas["paleta"][cor]):
 			falha.call("a cor '%s' continua a da Aurelia normal" % cor)
+	for par in [["", "golpe_solar"], ["lunar", "golpe_lunar"]]:
+		var cenas: Array = (EFEITOS.receita("aurelia/q", par[0])["impacto"] as Array).filter(func(c): return c.has("cena"))
+		if cenas.size() != 1 or not str(cenas[0]["cena"]).ends_with(par[1] + ".tscn"):
+			falha.call("o Q da skin '%s' não usa a cena %s" % par)
+	_bolha(sim, falha)
 	if VAL.limpar_skins({"aurelia": "lunar", "war": "lunar"}) != {"aurelia": "lunar"}:
 		falha.call("a sala em rede não reconhece a skin")
 	if DOJO.skins_de("aurelia").size() != 2:
@@ -56,6 +63,27 @@ static func _colecao(falha: Callable) -> void:
 		falha.call("o avatar não veio junto com a skin")
 	if not ResourceLoader.exists(COL.arte_do_item(ITEM)):
 		falha.call("sem miniatura na Coleção")
+
+
+# a barreira da Égide segue a skin de quem lançou; sem skin continua dourada
+static func _bolha(sim, falha: Callable) -> void:
+	if sim.P.is_empty():
+		return
+	var m = sim.P[0]
+	var antes := [m.cls, m.hp, m.chg_t.duplicate()]
+	var juice = JUICE.new()
+	m.cls = "aurelia"
+	m.hp = 1.0
+	m.chg_t["au_eg"] = 1.0
+	var normal: Color = juice._cor_da_bolha(m, [m])
+	juice.pele = func(_m): return "lunar"
+	var lunar: Color = juice._cor_da_bolha(m, [m])
+	if normal != JUICE.AURELIA.COL or lunar == normal or lunar.b <= lunar.r:
+		falha.call("a barreira não trocou o dourado pela cor da skin")
+	juice.free()
+	m.cls = antes[0]
+	m.hp = antes[1]
+	m.chg_t = antes[2]
 
 
 static func _corpo(sim, falha: Callable) -> void:

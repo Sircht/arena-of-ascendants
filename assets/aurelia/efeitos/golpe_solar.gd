@@ -7,6 +7,16 @@ const SOMBREADOR := preload("res://shaders/aurelia_sol.gdshader")
 const ALTURA := 3.0      # da coluna, em raios
 const DESCE_S := 0.07
 
+## Skin Guardiã Lunar (golpe_lunar.tscn): lua crescente no chão e luz de luar, no lugar do sol dourado.
+@export var lua := false:
+	set(v):
+		lua = v
+		for no in _nos:
+			var mat: ShaderMaterial = (no.mesh as PrimitiveMesh).material
+			mat.set_shader_parameter("lua", v)
+			mat.set_shader_parameter("cor", Color("5f97ff") if v else Color(1.0, 0.72, 0.2))
+			mat.set_shader_parameter("nucleo", Color("f2f8ff") if v else Color(1.0, 0.96, 0.8))
+
 var _sol: ShaderMaterial
 var _colunas: Array[ShaderMaterial] = []
 var _nos: Array[MeshInstance3D] = []

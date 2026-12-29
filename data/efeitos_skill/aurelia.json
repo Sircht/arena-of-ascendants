@@ -17,7 +17,13 @@
     "poeira": "a9b4d6",
     "cura": "b9ffb0",
     "brasa": "b4d4ff"
-   }
+   },
+   "cenas": [
+    {
+     "de": "res://assets/aurelia/efeitos/golpe_solar.tscn",
+     "cena": "res://assets/aurelia/efeitos/golpe_lunar.tscn"
+    }
+   ]
   }
  },
  "modelos": {
