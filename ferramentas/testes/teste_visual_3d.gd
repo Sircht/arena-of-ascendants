@@ -258,6 +258,28 @@ static func rodar(sim) -> Array:
 	if absf((0.2 - float(plano_var[1])) / float(plano_var[0]) - 0.1) > 0.001:
 		falha.call("variante lenta desalinhou o impacto: plano %s" % str(plano_var))
 
+	# 10b) quem cai mantém a cor: o clarão do último golpe, o gelo e a invisibilidade não podem
+	# ficar presos no corpo (o relógio do lutador para quando a vida acaba) nem travar a queda
+	limpa.call()
+	m.inv = 0.0
+	m.armor = 0.0
+	m.escudo = 0.0
+	m.hp = 5.0
+	m.frz = 1.0
+	m.invis_t = 1.0
+	sim.dmg(m, 9999.0, sim.P[1], {"src": "b"})
+	sim.fx.hitstop = 0.0
+	if m.hp > 0.0:
+		falha.call("o golpe fatal do teste não derrubou o herói")
+	v.sincronizar(m, sim, DT)
+	var pose_queda: float = v.ap.current_animation_position
+	v.sincronizar(m, sim, DT)
+	if v._brilho.albedo_color.a > 0.001:
+		falha.call("herói caído ficou tingido (%s), devia manter a cor dele" % str(v._brilho.albedo_color))
+	if v.estado != "die" or v.ap.current_animation_position <= pose_queda:
+		falha.call("herói que morreu congelado não caiu (estado %s)" % v.estado)
+	limpa.call()
+
 	# 11) Aion de verdade nas duas formas: nunca T-pose em partida.
 	# Regressao da build-167: o segundo AnimationPlayer da mao tocava o clipe
 	# parcial depois do corpo e o mixer devolvia o esqueleto inteiro para a

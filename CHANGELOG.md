@@ -1,3 +1,25 @@
+## Próxima versão: herói que cai mantém a cor
+- O corpo de quem morre não fica mais branco no chão. O clarão do último golpe travava aceso até o corpo sumir; o gelo (azul e em pé) e a invisibilidade (ciano) travavam do mesmo jeito.
+- Nenhum número de luta mudou. Conserto em `combate/combate.gd` (`morte`), teste em `teste_visual_3d.gd`.
+## Próxima versão: básico da Solenne cura mais
+- O primeiro aliado que o tiro pega cura 3,5% da vida, no mínimo 70 (era 2,5%, no mínimo 50). O segundo aliado e a cura da passiva nela não mudaram.
+- Números em `data/balance.json`, bloco `solenne`, básico: `cura`, `cura_minima`, `cura_outros` e `cura_minima_outros`.
+
+## Próxima versão: Duelo Real sem efeitos de fora
+- Quem está dentro do Duelo Real do Anthares não vê nem ouve mais as skills de quem ficou de fora: tiros, áreas, paredes, obeliscos, lâminas, lanterna, luz no chão, números e tremor. O que ainda estava no ar quando o duelo começa também some.
+- Para quem está de fora nada muda. Nenhum número de luta mudou.
+- `main.gd` `fora_da_tela` decide o que é de fora; quem desenha tiro, área ou parede lê de `na_tela` e `paredes_na_tela`. Na sala online cada efeito diz de quem é durante o duelo. Teste com os 16 heróis em `teste_anthares.gd`.
+
+## Próxima versão: o que dá para quebrar mostra a vida
+- Obelisco do Tekton, lanterna do Mori no chão, muralha do Boreas e pilar do Atlas ganharam uma mini barra de vida em cima, que só aparece depois que alguém bate. Inteiro, não mostra nada.
+- No obelisco cada casa é um golpe de básico que falta: 5, ou 8 nos cantos da pirâmide.
+- Verde é sua, azul é do aliado, vermelha é do inimigo. Muralha e pilar são laranja, porque os dois times quebram. O que está na névoa não mostra barra.
+- Nenhum número de luta mudou. Tamanho, altura e cor em `data/quebraveis.json`; desenho em `interface/barra_quebravel.gd`. Teste: `teste_barra_quebravel.gd`.
+
+## Próxima versão: munição da Solenne na barra de vida
+- Embaixo da barra de vida da Solenne aparecem dois cartuchos dourados, um por tiro. O tiro dado apaga um; na recarga eles enchem de novo, e a Propulsão Solar enche os dois na hora. Aliados e inimigos também veem.
+- Visual em `data/nome_jogador.json` (`barra_vida.municao`), desenho em `interface/barra_vida.gd`.
+
 ## Próxima versão: Tekton, o Arquiteto Astral
 - Mago de controle, para todos. Ergue até três obeliscos; perto um do outro, eles se ligam por uma linha de luz que deixa lento quem cruza.
 - Prisma (básico): dobra ao tocar um obelisco dele e sai 40% mais forte. Erguer Obelisco (Q): duas cargas, fere e empurra. Fechar a Linha (E): as linhas acendem, ferem e prendem. Pirâmide Celeste (R): três obeliscos viram uma prisão que desaba no fim. Trânsito Astral (Shift): viaja até um obelisco, que se quebra.

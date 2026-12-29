@@ -130,6 +130,7 @@ func _preparar() -> void:
 
 
 func _corpos(herois: Array) -> void:
+	preload("res://arena3d/heroi_visual_3d.gd").aquecer_status()
 	sim.P = []
 	for i in herois.size():
 		var m = sim.make_team_fighter(str(herois[i]), i % 2, i)
@@ -139,7 +140,11 @@ func _corpos(herois: Array) -> void:
 	sim.reiniciar_zona()
 	_arrumar("")
 	for i in herois.size():
+		sim.P[i].stun = 0.5
+		sim.P[i].armor = 0.5
 		cena.aquecer_corpo(i)
+		sim.P[i].stun = 0.0
+		sim.P[i].armor = 0.0
 		if str(herois[i]) == "atlas":
 			cena.aquecer_pilar(sim._skin_de(sim.P[i]))
 		carga.concluir("heroi", str(herois[i]))

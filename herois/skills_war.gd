@@ -60,9 +60,9 @@ static func q_seismic(g, m) -> void:
 # ---- E: Guarda de Ferro (segure). Bloqueio nos primeiros 0,25s = parry
 static func e_guard(g, m) -> void:
 	m.blk = true
-	m.blk_t = g.sk(m, "e").get("janela_parry", 0.25) * (1.0 + g.modv(m, "janela_parry"))
-	STATUS.registrar(m, "contra", m.blk_t)
-	g.ft(m, "CONTRA-ATAQUE!", STATUS.cor_familia("buff"), 17, 0.8)
+	var janela: float = g.sk(m, "e").get("janela_parry", 0.25) * (1.0 + g.modv(m, "janela_parry"))
+	STATUS.registrar(m, "contra", janela)
+	m.blk_t = janela
 	m.blk_d = 0.0
 	g.fx.skill("war/e", m, {"impacto": m.blk_t})   # o leão fica aceso só enquanto o parry vale
 

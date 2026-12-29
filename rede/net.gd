@@ -1139,16 +1139,21 @@ func snapshot() -> Dictionary:
 	var ack := PackedInt32Array()
 	for m in g.P:
 		ack.append(int(_ack.get(m.peer, 0)) if m.peer > 1 else 0)
+	# com um Duelo Real aberto, cada efeito e som diz de quem é: a tela de quem está dentro só mostra os do plano dela
+	var duelo: bool = g.P.any(func(m): return m.duelo_com != null)
 	var fxe: Array = []
 	if g.fx.rec != null:
 		for e in g.fx.rec:
 			if e[0] == "banner" and str(e[1][0]) in HOST_ONLY_BANNERS:
 				continue
-			fxe.append([e[0], enc(e[1], idx)])
+			fxe.append([e[0], enc(e[1], idx), enc(e[2], idx)] if duelo else [e[0], enc(e[1], idx)])
+	var sons: Array = []
+	for e in (g.sfx.rec if g.sfx.rec != null else []):
+		sons.append([e[0], e[1], e[2], enc(e[3], idx)] if duelo else e.slice(0, 3))
 	return {"runas": enc(g.runas, idx), "bau": enc(g.bau, idx), "bau_fim": g.bau_fim, "st": g.state, "rid": rid, "P": ps, "ack": ack, "proj": enc(g.proj, idx), "areas": enc(g.areas, idx), "walls": enc(g.walls, idx),
 		"traps": enc(g.traps, idx), "txt": enc(g.txt, idx), "feed": enc(g.feed, idx), "buffs": enc(g.buffs, idx),
 		"g": [g.score, g.rodada, g.rodada_t, g.round_end_t, g.match_t, g.zone_k, g.zone_from, g.zone_to, g.zone_anim, g.msg_t, g.res_text, g.gtime, g.team_kills, g.overtime, g.pontos_time, g.meta_pontos_partida, g.pontos_vencedor, g.pontos_encerrada, g.pontos_matchpoint, g.zona_destino],
-		"fx": fxe, "sfx": g.sfx.rec if g.sfx.rec != null else []}
+		"fx": fxe, "sfx": sons}
 
 
 # lutadores viram {"__f": posição}; o resto que não dá para mandar (texturas, funções) vira null
@@ -1399,16 +1404,18 @@ func h_snap(bytes: PackedByteArray, raw: int) -> void:
 			new_round = true
 		g.state = st
 	if new_round and st == "play":
-		g.fx = g.FX.new()
+		g.novo_fx()
 		if g.mode == "runas":
 			g.HUD_RUNAS.comecar(g)
-		g.fx.skills.pele = g._skin_de   # sem isto o convidado via os golpes na cor normal
 		g.snap_cam()
 		g.in_buf.clear()
 	for e in d["fx"]:
+		g.vez_de(dec(e[2]) if e.size() > 2 else g.visao_quem())   # sem dono anotado: aparece
 		g.fx.callv(e[0], dec(e[1]))
 	for e in d["sfx"]:
+		g.vez_de(dec(e[3]) if e.size() > 3 else null)
 		g.sfx.play(e[0], e[1], e[2])
+	g.vez_de(null)
 	_got_snap = true
 	snaps_rx += 1
 

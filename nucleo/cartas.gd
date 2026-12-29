@@ -499,8 +499,9 @@ static func ao_acertar(g, s, t, real: float, o: Dictionary) -> void:
 	var fer := corte_de_cura(g, g.modv(s, "ferida"))
 	if fer > 0.0 and real > 0.0:
 		t.ferida = maxf(fer, t.ferida if t.ferida_t > 0.0 else 0.0)
-		t.ferida_t = g.ccfg("ferida_duracao", 3.0)
-		STATUS.registrar(t, "ferida", t.ferida_t)
+		var duracao_ferida: float = g.ccfg("ferida_duracao", 3.0)
+		STATUS.registrar(t, "ferida", duracao_ferida)
+		t.ferida_t = duracao_ferida
 	var q: float = g.modv(s, "queimar")
 	if q > 0.0 and real > 0.0:
 		var dur := maxf(0.5, g.ccfg("queimar_duracao", 2.0))

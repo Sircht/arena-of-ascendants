@@ -18,6 +18,8 @@ class SimFake:
 		return 0
 	func ponto_visto_por(_time: int, _x: float, _y: float) -> bool:
 		return ponto_visivel
+	func na_tela(lista: Array) -> Array:
+		return lista
 
 
 static func rodar(sim) -> Array:

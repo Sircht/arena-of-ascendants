@@ -100,7 +100,7 @@ func _passo_tiros(sim, mundo: Callable, dt: float) -> void:
 	var mm := _frag.multimesh
 	var n := 0
 	var vivos := {}
-	for p in sim.proj:
+	for p in sim.na_tela(sim.proj):
 		if not p is Dictionary or not p.get("solenne", false) or p.get("o") == null:
 			continue
 		if p["o"].team != meu and not sim.ponto_visto_por(meu, p["x"], p["y"]):
@@ -224,6 +224,11 @@ func _passo_dona(sim, m, mundo: Callable, ve: Callable, dt: float) -> void:
 			return
 		_por_dona[m] = _nova_dona()
 	var c: Dictionary = _por_dona[m]
+	if sim.fora_da_tela(m):
+		c["a"] = 0.0
+		for k in ["luz", "frasco", "cacos", "mira"]:
+			(c[k] as Node3D).visible = false
+		return
 	var meu: int = sim.visao_time()
 	var inimiga: bool = m.team != meu
 	var ox := SS.tempo(m, "sl_x")

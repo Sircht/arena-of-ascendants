@@ -5,6 +5,7 @@ extends RefCounted
 # so na barra, anel e seta (interface/cores_leitura.gd).
 # Controle duro ambar, lentidao ciano, buff verde.
 
+const IDIOMA := preload("res://interface/idioma.gd")
 const CAMINHO := "res://data/status_personagem.json"
 static var _cfg := {}
 
@@ -35,8 +36,12 @@ static func cor_familia(familia: String) -> Color:
 static func registrar(m, id: String, duracao: float) -> void:
 	if m == null or duracao <= 0.0:
 		return
-	m.status_total[id] = maxf(float(m.status_total.get(id, 0.0)), duracao)
-	m.status_flash[id] = float(cfg().get("flash_s", 0.55))
+	# Registrar antes de escrever o contador, para distinguir renovação de início.
+	var anterior := float(m.get(definicao(id)["campo"]))
+	if anterior <= 0.0 or duracao > anterior or not m.status_total.has(id):
+		m.status_total[id] = duracao
+	if anterior <= 0.0 or not m.status_flash.has(id):
+		m.status_flash[id] = float(cfg().get("flash_s", 0.55))
 
 
 # Status ativos ordenados por prioridade, com restante, fracao e cor prontos.
@@ -49,26 +54,61 @@ static func ativos(m) -> Array:
 		if restante <= 0.0:
 			continue
 		var total := maxf(restante, float(m.status_total.get(str(s["id"]), 0.0)))
+		if s.id == "armor":
+			if restante > float(m.get_meta("armor_anterior", 0.0)):
+				m.set_meta("armor_total", restante)
+			total = maxf(restante, float(m.get_meta("armor_total", restante)))
+			if total < float(cfg().armor_min_s):
+				continue
+		# Enquanto os pulsos se sobrepõem, só a cauda depois do último pulso esvazia.
+		var janela := total
+		if s.id in ["ferida", "fraqueza"] and total < 1.0:
+			janela = minf(total, 0.35)
+		elif s.id == "slow":
+			var anterior := float(m.get_meta("slow_anterior", 0.0))
+			if anterior > 0.0 and restante > anterior and is_equal_approx(total, float(m.get_meta("slow_total", 0.0))):
+				m.set_meta("slow_cauda", anterior)
+			elif anterior <= 0.0 or restante > anterior:
+				m.set_meta("slow_cauda", total)
+			m.set_meta("slow_total", total)
+			m.set_meta("slow_anterior", restante)
+			janela = float(m.get_meta("slow_cauda", total))
 		out.append({
 			"id": str(s["id"]), "rotulo": str(s["rotulo"]), "icone": str(s["icone"]),
 			"familia": str(s["familia"]), "cor": cor_familia(str(s["familia"])),
 			"prioridade": int(s.get("prioridade", 0)), "cc": bool(s.get("cc", false)),
-			"restante": restante, "fracao": clampf(restante / maxf(0.01, total), 0.0, 1.0),
+			"restante": restante, "fracao": clampf(restante / maxf(0.01, janela), 0.0, 1.0),
 			"flash": float(m.status_flash.get(str(s["id"]), 0.0)),
 		})
-	out.sort_custom(func(a, b): return int(a["prioridade"]) > int(b["prioridade"]))
+	if m.slow <= 0 and m.has_meta("slow_anterior"):
+		m.remove_meta("slow_anterior")
+	if m.armor > 0 or m.has_meta("armor_anterior"):
+		m.set_meta("armor_anterior", m.armor)
 	return out
+
+
+static func visivel(g, m) -> bool:
+	if m.hp <= 0.0:
+		return false
+	var eu = g.visao_quem()
+	return eu == null or (m.no_plano(eu) and g.seen_by(eu.team, m))
 
 
 static func visiveis(m) -> Dictionary:
 	var todos := ativos(m)
-	var maximo := maxi(1, int(cfg().get("max_visiveis", 2)))
-	return {"chips": todos.slice(0, maximo), "extras": maxi(0, todos.size() - maximo), "todos": todos}
+	return {"chips": todos.slice(0, 1), "todos": todos}
 
 
-# Maior CC ativo do jogador, para o HUD proprio mostrar com numero.
+static func quadro(m) -> Array:
+	var agora := Engine.get_process_frames()
+	if m.get_meta("status_quadro", -1) != agora:
+		m.set_meta("status_lista", ativos(m))
+		m.set_meta("status_quadro", agora)
+	return m.get_meta("status_lista")
+
+
 static func cc_principal(m) -> Dictionary:
-	for s in ativos(m):
+	for s in quadro(m):
 		if bool(s["cc"]):
 			return s
 	return {}
@@ -112,24 +152,9 @@ static func desenhar_icone(g, icone: String, c: Vector2, r: float, col: Color) -
 			g.draw_circle(c, r * 0.6, col)
 
 
-# Anel discreto nos pes na cor do status de maior prioridade.
-static func desenhar_anel(g, m, centro: Vector2) -> void:
-	var todos := ativos(m)
-	if todos.is_empty():
-		return
-	var col: Color = todos[0]["cor"]
-	var raio := float(cfg().get("anel_raio", 24.0))
-	g.draw_set_transform(centro + Vector2(0, 10), 0.0, Vector2(1.0, 0.42))
-	g.draw_arc(Vector2.ZERO, raio, 0.0, TAU, 40, Color(col, 0.55), 2.0)
-	g.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-
-
-# Fio de duracao acima da vida e rotulos acima do nome. Sem retangulo de
-# fundo, sem borda, sem faixa e sem selo circular: so icone, palavra e
-# sombra. anchor e o centro da barra de vida; by e o topo dela.
+# Um único rótulo acima do nome e o tempo encostado na vida.
 static func desenhar(g, m, anchor: Vector2, bw: float, by: float) -> void:
-	var v := visiveis(m)
-	var rotulos: Array = v["chips"]
+	var rotulos := quadro(m)
 	if rotulos.is_empty():
 		return
 	var e := estilo()
@@ -139,7 +164,7 @@ static func desenhar(g, m, anchor: Vector2, bw: float, by: float) -> void:
 	var sombra := Color(0, 0, 0, float(e.get("sombra_alpha", 0.72)))
 	var desloc := Vector2.ONE * float(e.get("sombra_deslocamento_px", 1.0))
 	# So a parte restante do fio aparece, translucida, com sombra fina.
-	var largura_restante := bw * float(principal["fracao"])
+	var largura_restante := 0.0 if principal.rotulo == "" else bw * float(principal["fracao"])
 	if largura_restante > 0.5:
 		g.draw_rect(Rect2(anchor.x - bw * 0.5 + desloc.x, yb + desloc.y, largura_restante, alt), sombra)
 		g.draw_rect(Rect2(anchor.x - bw * 0.5, yb, largura_restante, alt),
@@ -148,37 +173,15 @@ static func desenhar(g, m, anchor: Vector2, bw: float, by: float) -> void:
 	var tam := int(e.get("rotulo_fonte", 10))
 	var icone_w := float(e.get("icone_largura_px", 13.0))
 	var respiro := float(e.get("rotulo_respiro_px", 10.0))
-	var larguras: Array = []
-	var total_w := 0.0
-	for s in rotulos:
-		var w := icone_w + fonte.get_string_size(str(s["rotulo"]), HORIZONTAL_ALIGNMENT_LEFT, -1, tam).x
-		larguras.append(w)
-		total_w += w + respiro
-	if int(v["extras"]) > 0:
-		total_w += fonte.get_string_size("+%d" % int(v["extras"]), HORIZONTAL_ALIGNMENT_LEFT, -1, tam).x + respiro
-	total_w -= respiro
-	var x := anchor.x - total_w * 0.5
-	var y := by - 38.0
-	for i in range(rotulos.size()):
-		var s: Dictionary = rotulos[i]
-		var w := float(larguras[i])
-		var flash := clampf(float(s["flash"]) / maxf(0.01, float(cfg().get("flash_s", 0.55))), 0.0, 1.0)
-		var centro_icone := Vector2(x + icone_w * 0.5, y + tam * 0.42)
-		desenhar_icone(g, str(s["icone"]), centro_icone + desloc, 4.5, sombra)
-		desenhar_icone(g, str(s["icone"]), centro_icone, 4.5,
-			Color(s["cor"], 0.88 + flash * 0.12))
-		var cor_texto := Color.WHITE.lerp(Color(s["cor"]), 0.38 + flash * 0.30)
-		var pos := Vector2(x + icone_w, y + tam)
-		g.draw_string_outline(fonte, pos, str(s["rotulo"]),
-			HORIZONTAL_ALIGNMENT_LEFT, -1, tam,
-			int(e.get("sombra_contorno_px", 3)), sombra)
-		g.draw_string(fonte, pos, str(s["rotulo"]),
-			HORIZONTAL_ALIGNMENT_LEFT, -1, tam, cor_texto)
-		x += w + respiro
-	if int(v["extras"]) > 0:
-		var pos_extra := Vector2(x, y + tam)
-		g.draw_string_outline(fonte, pos_extra, "+%d" % int(v["extras"]),
-			HORIZONTAL_ALIGNMENT_LEFT, -1, tam,
-			int(e.get("sombra_contorno_px", 3)), sombra)
-		g.draw_string(fonte, pos_extra, "+%d" % int(v["extras"]),
-			HORIZONTAL_ALIGNMENT_LEFT, -1, tam, Color(1, 1, 1, 0.88))
+	var texto := IDIOMA.t(str(principal.rotulo))
+	var largura := 0.0 if texto.is_empty() else fonte.get_string_size(texto, HORIZONTAL_ALIGNMENT_LEFT, -1, tam).x + respiro
+	var centro := Vector2(anchor.x - largura * 0.5, by - 25.0 - tam * 0.5)
+	var raio := icone_w * 0.46
+	desenhar_icone(g, principal.icone, centro + desloc, raio, sombra)
+	desenhar_icone(g, principal.icone, centro, raio, principal.cor)
+	if texto.is_empty():
+		return
+	var pos := centro + Vector2(icone_w * 0.5 + respiro, tam * 0.36)
+	var tom := Color.WHITE.lerp(principal.cor, 0.42 + float(principal.flash) * 0.4)
+	g.draw_string_outline(fonte, pos, texto, HORIZONTAL_ALIGNMENT_LEFT, -1, tam, int(e.sombra_contorno_px), sombra)
+	g.draw_string(fonte, pos, texto, HORIZONTAL_ALIGNMENT_LEFT, -1, tam, tom)

@@ -135,7 +135,7 @@ func atualizar(sim, mundo: Callable, dt: float) -> void:
 	var meu: int = sim.visao_time()
 	var eu = sim.P[0] if not sim.P.is_empty() else null
 	for m in sim.P:
-		if m.cls != "tekton":
+		if m.cls != "tekton" or sim.fora_da_tela(m):
 			continue
 		_mirar(sim, m, m == eu, mundo)
 		if m.tekton_obes.is_empty() and m.tekton_pir.is_empty():
@@ -160,7 +160,7 @@ func atualizar(sim, mundo: Callable, dt: float) -> void:
 			_linha(mundo.call(l[0].x, l[0].y), mundo.call(l[1].x, l[1].y), cor, float(_acende[m]))
 		if na_ult:
 			_piramide(sim, m.tekton_pir, cor, agora, m.team == meu, mundo)
-	for p in sim.proj:
+	for p in sim.na_tela(sim.proj):
 		if p is Dictionary and p.get("o") != null and p["o"].cls == "tekton" and str(p.get("src", "")) == "b":
 			if p["o"].team == meu or sim.ponto_visto_por(meu, p["x"], p["y"]):
 				_tiro(p, mundo.call(p["x"], p["y"]), agora, _cor(sim, p["o"]))
