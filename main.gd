@@ -561,6 +561,7 @@ func _tela_inicial_logo() -> void:
 	get_tree().create_timer(1.6).timeout.connect(camada.queue_free); _prova_visual()
 
 func _ready() -> void:
+	STATUS.cfg()
 	# guarda este código na memória entre o menu e a partida: sem isto o Godot joga fora e compila
 	# tudo de novo a cada troca de cena (era a maior espera do loading)
 	# (fica num nó da raiz, que some junto com o jogo; guardado no Engine, o jogo caía ao fechar)
@@ -2152,8 +2153,9 @@ func aplicar_buff(m: Fighter, tipo: String) -> void:
 			m.buff_dano_t = maxf(m.buff_dano_t, float(BC.get("dano", {}).get("duracao", 12.0)))
 			_aviso_buff(m, "DANO +%d%%", float(BC.get("dano", {}).get("bonus", 0.25)), Color(1, 0.55, 0.25))
 		"vel":
-			m.buff_vel_t = maxf(m.buff_vel_t, float(BC.get("velocidade", {}).get("duracao", 12.0)))
-			STATUS.registrar(m, "aceleracao", m.buff_vel_t)
+			var tempo_vel := float(BC.get("velocidade", {}).get("duracao", 12.0))
+			STATUS.registrar(m, "aceleracao", tempo_vel)
+			m.buff_vel_t = maxf(m.buff_vel_t, tempo_vel)
 			_aviso_buff(m, "VELOCIDADE +%d%%", float(BC.get("velocidade", {}).get("bonus", 0.20)), Color(0.35, 0.9, 1.0))
 		"regen":
 			m.regen_t = maxf(m.regen_t, float(BC.get("regeneracao", {}).get("duracao", 10.0)))
@@ -4302,8 +4304,8 @@ func escudar(m: Fighter, valor: float) -> void:
 
 # `forca` = fração da velocidade que some (a mais forte vale enquanto houver lentidão)
 func lentidao(t: Fighter, duracao: float, origem, forca: float = 0.5) -> void:
-	if t.na_base:
-		return   # Disputa das Runas: a própria base protege
+	if t.na_base or gtime < float(t.get_meta("rugido_ate", 0.0)):
+		return
 	if origem is Fighter and not t.no_plano(origem) or gtime < t.anthares_marcha_ate:
 		return   # em outro plano (Duelo Real) ou na Marcha do Rei
 	duracao *= CARTAS.fator_menos(modv(t, "tenacidade"))   # carta Vontade de Ferro
@@ -4312,10 +4314,8 @@ func lentidao(t: Fighter, duracao: float, origem, forca: float = 0.5) -> void:
 		boletim.somar(self, origem, "cc")
 	if duracao > 0.0:
 		t.slow_forca = maxf(t.slow_forca, forca) if t.slow > 0.0 else forca
-	t.slow = maxf(t.slow, duracao)
 	STATUS.registrar(t, "slow", duracao)
-	if novo:
-		ft(t, "LENTIDÃO!", STATUS.cor_familia("lentidao"), 19, 0.95)
+	t.slow = maxf(t.slow, duracao)
 
 func add_cold(t: Fighter, n: float, origem = null) -> void:
 	COMBATE.frio(self, t, n, origem)
@@ -4568,7 +4568,7 @@ func do_shift(m: Fighter) -> void:
 	m.cd["s"] = CLS[m.cls]["s"] + (1.5 if cancel else 0.0)
 	# dash cancela a acao em curso: mira aberta, carga, sequencia e trava saem
 	m.lock = 0.0
-	m.armor = 0.0
+	m.armor = maxf(0.0, float(m.get_meta("rugido_ate", 0.0)) - gtime)
 	m.blk = false
 	m.ch = 0.0
 	m.tiro_carregado_buf = 0.0
@@ -5719,6 +5719,9 @@ func spawn_fix(m: Fighter) -> void:
 
 
 func start_round() -> void:
+	for m in P:
+		if m.has_meta("rugido_ate"):
+			m.remove_meta("rugido_ate")
 	armar_matchpoint_do_round()
 	in_buf.clear()
 	spect_idx = -1   # rodada novo: câmera volta para você
@@ -5884,7 +5887,6 @@ func use_pocao(m: Fighter) -> void:
 		escudar(m, m.maxhp * float(PC.get("escudo_pct", 0.25)))
 		m.escudo_t = float(PC.get("escudo_duracao", 4.0))
 		m.cd["p"] = rec
-		ft(m, "ESCUDO!", Color(0.45, 0.75, 1.0), 15, 0.8)
 		fx.ring(m.x, m.y + 12.0, 44.0, Color(0.45, 0.75, 1.0), 0.7, 3.0)
 		sfx.play("pocao_escudo", -6.0 + dist_db(m.x, m.y), 1.0)
 		if helmy_pocao:
@@ -8049,8 +8051,8 @@ func draw_fighter_marks(m: Fighter, is_player: bool, dead: bool) -> void:
 	if render3d and not is_player and not screen_rect().grow(FOLGA_FORA_DA_TELA).has_point(ancora_vida(m)):
 		return   # barra, nome e marcas cairiam todos fora da tela
 	var centro := centro_visual(m)
-	if not dead:
-		STATUS.desenhar_anel(self, m, centro)   # anel nos pes na cor do status
+	if not dead and not STATUS.visivel(self, m):
+		return
 	if is_player and state == "play" and not dead:
 		if render3d:
 			# 3D: seta curta colada no anel do pé, centrada no personagem e projetada
@@ -8099,7 +8101,7 @@ func draw_fighter_marks(m: Fighter, is_player: bool, dead: bool) -> void:
 		# (antes ficava no chão). Arte modular em assets/ui/marca_morte.png,
 		# trocar o arquivo troca o símbolo; skin com "marca" usa o dela. O arco mostra o tempo que resta.
 		var flutua := sin(gtime * 6.0) * 2.5
-		var cc2 := Vector2(a.x, by - 36.0 + flutua)
+		var cc2 := Vector2(a.x, by - 82.0 + flutua)
 		var total_marca := maxf(0.1, float(BAL.get("ves", {}).get("skills", {}).get("e", {}).get("duracao", 4.0)))
 		var skin_marca: Dictionary = SKINS_HEROI.dados("ves", m.ves_marca_skin)
 		var tex_marca: Texture2D = UI.tex_suave(str(skin_marca.get("marca", "res://assets/ui/marca_morte.png")))
@@ -8113,7 +8115,7 @@ func draw_fighter_marks(m: Fighter, is_player: bool, dead: bool) -> void:
 	if m.lyra_marca_t > 0.0:
 		# marca da Q da Lyra: losango verde com arco do tempo que resta
 		var cm := FEEDBACK.cor("q_marca_cor", "b6ff5e")
-		var cc3 := Vector2(a.x, by - 34.0 + sin(gtime * 6.0) * 2.0)
+		var cc3 := Vector2(a.x, by - (136.0 if m.ves_marcado_t > 0.0 else 72.0) + sin(gtime * 6.0) * 2.0)
 		draw_colored_polygon(PackedVector2Array([cc3 + Vector2(0, -11), cc3 + Vector2(8, 0),
 			cc3 + Vector2(0, 11), cc3 + Vector2(-8, 0)]), Color(cm.r, cm.g, cm.b, 0.92))
 		draw_circle(cc3, 3.0, Color(0.05, 0.08, 0.03, 0.95))
@@ -8128,12 +8130,12 @@ func draw_fighter_marks(m: Fighter, is_player: bool, dead: bool) -> void:
 		var pulso := 0.65 + 0.35 * sin(gtime * 10.0)
 		draw_arc(a + Vector2(0, 16), 26.0, 0, TAU, 40, Color(0.32, 0.94, 1.0, pulso), 3.0)
 		var total_inv := maxf(0.1, float(sk(m, "s").get("invis_duracao", 1.5)))
-		draw_rect(Rect2(a.x - 30.0, by - 16.0, 60.0, 5.0), Color(0.05, 0.06, 0.12, 0.9))
-		draw_rect(Rect2(a.x - 30.0, by - 16.0, 60.0 * clampf(m.invis_t / total_inv, 0.0, 1.0), 5.0), Color(0.32, 0.94, 1.0))
+		draw_rect(Rect2(a.x - 30.0, by - 51.0, 60.0, 5.0), Color(0.05, 0.06, 0.12, 0.9))
+		draw_rect(Rect2(a.x - 30.0, by - 51.0, 60.0 * clampf(m.invis_t / total_inv, 0.0, 1.0), 5.0), Color(0.32, 0.94, 1.0))
 		if is_player:
-			UI.text(self, "INVISÍVEL %.1fs" % m.invis_t, Vector2(a.x - 70.0, by - 34.0), 15, Color(0.32, 0.94, 1.0), HORIZONTAL_ALIGNMENT_CENTER, 140.0, true)
+			UI.text(self, "INVISÍVEL %.1fs" % m.invis_t, Vector2(a.x - 70.0, by - 58.0), 15, Color(0.32, 0.94, 1.0), HORIZONTAL_ALIGNMENT_CENTER, 140.0, true)
 	STATUS.desenhar(self, m, a, bw, by)   # chips acima do nome, barra acima da vida
-	UI.name_tag(self, m, is_player, a)
+	UI.name_tag(self, m, is_player, a - Vector2(0, 5))
 	if m.dummy:
 		DOJO.desenhar_medidor(self, m, a, bw)
 	if m == crown and mode == "ffa":

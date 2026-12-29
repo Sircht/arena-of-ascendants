@@ -1,0 +1,316 @@
+{
+  "_leia": "Notas por tecla na ordem usuário, aliado, inimigo. p indica passiva sem tecla única. Opacidade por nota de 1 a 10.",
+  "opacidade": [0.35, 0.35, 0.55, 0.55, 0.75, 0.75, 0.9, 0.9, 1, 1],
+  "passiva": [5, 3, 5],
+  "notas": {
+    "war": {
+      "b": [4, 2, 4],
+      "q": [7, 4, 9],
+      "e": [8, 5, 8],
+      "r": [10, 6, 10],
+      "s": [5, 3, 5]
+    },
+    "arc": {
+      "b": [4, 2, 4],
+      "q": [6, 3, 6],
+      "e": [5, 3, 8],
+      "r": [9, 6, 9],
+      "s": [4, 2, 4]
+    },
+    "mag": {
+      "b": [4, 2, 5],
+      "q": [7, 3, 7],
+      "e": [7, 7, 8],
+      "r": [10, 6, 10],
+      "s": [4, 2, 4]
+    },
+    "dk": {
+      "b": [4, 2, 4],
+      "q": [8, 4, 9],
+      "e": [7, 3, 7],
+      "r": [10, 6, 10],
+      "s": [5, 2, 5]
+    },
+    "brom": {
+      "b": [4, 2, 5],
+      "q": [7, 4, 8],
+      "e": [7, 4, 8],
+      "r": [10, 7, 10],
+      "s": [5, 3, 6]
+    },
+    "ves": {
+      "b": [4, 2, 5],
+      "q": [6, 3, 7],
+      "e": [7, 5, 8],
+      "r": [10, 5, 10],
+      "s": [6, 2, 3]
+    },
+    "aion_longe": {
+      "b": [4, 2, 4],
+      "q": [6, 3, 6],
+      "e": [7, 6, 8],
+      "r": [10, 7, 10],
+      "s": [5, 2, 4],
+      "f": [5, 3, 6]
+    },
+    "aion_perto": {
+      "b": [4, 2, 5],
+      "q": [6, 3, 7],
+      "e": [7, 3, 7],
+      "r": [9, 5, 9],
+      "s": [5, 2, 4],
+      "f": [5, 3, 6]
+    },
+    "atlas": {
+      "b": [4, 2, 5],
+      "q": [8, 5, 9],
+      "e": [8, 7, 9],
+      "r": [10, 6, 10],
+      "s": [8, 4, 9]
+    },
+    "daiken": {
+      "b": [4, 2, 4],
+      "q": [7, 3, 7],
+      "e": [7, 3, 8],
+      "r": [9, 5, 9],
+      "s": [5, 2, 4]
+    },
+    "vorana": {
+      "b": [4, 2, 4],
+      "q": [7, 3, 7],
+      "e": [6, 3, 7],
+      "r": [10, 5, 9],
+      "s": [5, 3, 5]
+    },
+    "mori": {
+      "b": [4, 2, 4],
+      "q": [8, 8, 8],
+      "e": [8, 9, 6],
+      "r": [10, 10, 10],
+      "s": [6, 5, 6]
+    },
+    "aurelia": {
+      "b": [4, 3, 4],
+      "q": [7, 8, 6],
+      "e": [7, 9, 6],
+      "r": [10, 9, 9],
+      "s": [5, 3, 7]
+    },
+    "gravion": {
+      "b": [5, 2, 5],
+      "q": [7, 3, 8],
+      "e": [7, 3, 7],
+      "r": [10, 5, 10],
+      "s": [6, 2, 6]
+    },
+    "anthares": {
+      "b": [4, 2, 5],
+      "q": [7, 3, 7],
+      "e": [7, 4, 8],
+      "r": [10, 8, 10],
+      "s": [6, 3, 6]
+    },
+    "solenne": {
+      "b": [5, 5, 4],
+      "q": [7, 8, 6],
+      "e": [8, 8, 8],
+      "r": [10, 10, 9],
+      "s": [5, 3, 6]
+    },
+    "tekton": {
+      "b": [4, 2, 4],
+      "q": [7, 4, 7],
+      "e": [8, 4, 9],
+      "r": [10, 6, 10],
+      "s": [5, 2, 4]
+    }
+  },
+  "receitas": {
+    "aion": {
+      "basico": "aion_longe/b",
+      "corte": "aion_perto/b",
+      "onda": "aion/b",
+      "q": "aion_longe/q",
+      "q_dash": "aion_perto/q",
+      "e": "aion_longe/e",
+      "e_arremesso": "aion_perto/e",
+      "e_chega": "aion_perto/e",
+      "r_canal": "aion/r",
+      "r": "aion_longe/r",
+      "r_lancas": "aion_perto/r",
+      "r_lanca": "aion_perto/r",
+      "passo": "aion/s",
+      "passo_chega": "aion/s",
+      "troca_ponteiro": "aion_perto/f",
+      "troca_tecelao": "aion_longe/f"
+    },
+    "anthares": {
+      "corte_1": "b",
+      "corte_2": "b",
+      "corte_3": "b",
+      "passiva": "p",
+      "q": "q",
+      "e": "e",
+      "e_joga": "e",
+      "shift": "s",
+      "r": "r",
+      "r_alvo": "r",
+      "duelo": "r",
+      "sentenca": "r",
+      "duelo_fim": "r"
+    },
+    "atlas": {
+      "basico1": "b",
+      "basico2": "b",
+      "basico3": "b",
+      "q": "q",
+      "e": "e",
+      "e_pilar": "e",
+      "r": "r",
+      "shift": "s",
+      "shift_pega": "s",
+      "shift_bate": "s",
+      "shift_bate_forte": "s",
+      "shift_parede": "s",
+      "placa": "p",
+      "passo": "p",
+      "passo_marcha": "s"
+    },
+    "aurelia": {
+      "maca1": "b",
+      "maca2": "b",
+      "maca3": "b",
+      "cura": "b",
+      "q": "q",
+      "e": "e",
+      "shift": "s",
+      "crava": "s",
+      "r": "r",
+      "r_fim": "r"
+    },
+    "daiken": {
+      "palma1": "b",
+      "palma2": "b",
+      "palma3": "b",
+      "q1": "q",
+      "q2": "q",
+      "q3": "q",
+      "e": "e",
+      "r": "r",
+      "r_fim": "r",
+      "onda": "r",
+      "shift": "s"
+    },
+    "gravion": {
+      "lanca": "b",
+      "crava": "b",
+      "q": "q",
+      "q_curva": "q",
+      "q_estouro": "q",
+      "q_batida": "q",
+      "e": "e",
+      "shift": "s",
+      "passiva": "p",
+      "zera": "s",
+      "r": "r",
+      "r_queda": "r"
+    },
+    "mag": {
+      "basico": "b",
+      "r": "r",
+      "e": "e",
+      "e_quebra": "e",
+      "e_some": "e"
+    },
+    "mori": {
+      "pa1": "b",
+      "pa2": "b",
+      "petala": "b",
+      "shift": "s",
+      "s": "s",
+      "puxa": "e",
+      "guarda_segura": "s",
+      "escudo": "s",
+      "q": "q",
+      "raiz": "q",
+      "elo": "e",
+      "elo_quebra": "e",
+      "lanterna": "e",
+      "lanterna_quebra": "e",
+      "teima": "p",
+      "salvo": "p",
+      "r": "r",
+      "r_fim": "r"
+    },
+    "solenne": {
+      "tiro": "b",
+      "recarrega": "b",
+      "cura": "b",
+      "cura_forte": "r",
+      "q": "q",
+      "e": "e",
+      "quebra": "e",
+      "s": "s",
+      "r_carga": "r",
+      "r": "r"
+    },
+    "tekton": {
+      "prisma": "b",
+      "dobra": "b",
+      "q": "q",
+      "queda": "q",
+      "some": "q",
+      "lasca": "q",
+      "quebra": "q",
+      "e": "e",
+      "shift": "s",
+      "chega": "s",
+      "desliza": "s",
+      "r": "r",
+      "parede": "r",
+      "r_desaba": "r"
+    },
+    "ves": {
+      "basico1": "b",
+      "basico2": "b",
+      "giro": "b",
+      "q1": "q",
+      "q2": "q",
+      "e": "e",
+      "r_some": "r",
+      "r_area": "r",
+      "r1": "r",
+      "r2": "r",
+      "r3": "r",
+      "r_volta": "r",
+      "shift_sai": "s",
+      "shift_chega": "s",
+      "sombra": "s"
+    },
+    "vorana": {
+      "tiro_d": "b",
+      "tiro_e": "b",
+      "q": "q",
+      "brasa": "q",
+      "brasa_explode": "q",
+      "e": "e",
+      "r": "r",
+      "r_rajada": "r",
+      "r_fim": "r",
+      "shift": "s",
+      "trilha": "s"
+    },
+    "war": {
+      "basico1": "b",
+      "basico2": "b",
+      "basico3": "b",
+      "q": "q",
+      "e": "e",
+      "e_segura": "e",
+      "e_bloqueio": "e",
+      "e_parry": "e",
+      "r": "r",
+      "s": "s"
+    }
+  }
+}
