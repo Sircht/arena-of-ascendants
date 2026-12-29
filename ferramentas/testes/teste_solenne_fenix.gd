@@ -10,6 +10,12 @@ const DOJO := preload("res://nucleo/dojo.gd")
 const CONSOLE := preload("res://nucleo/admin_console.gd")
 const Visual := preload("res://arena3d/heroi_visual_3d.gd")
 const Solenne3D := preload("res://arena3d/solenne_3d.gd")
+const Plumas := preload("res://arena3d/solenne_fenix_3d.gd")
+const EFEITOS := preload("res://nucleo/efeitos_skill.gd")
+class Boneca:
+	var hp := 100.0
+
+
 const ITEM := "skin_solenne_fenix"
 
 
@@ -92,6 +98,35 @@ static func _ult(sim, arte: String, falha: Callable) -> void:
 		falha.call("a ult da Solenne normal mudou")
 	if skin["ave"] == null or skin["ave"].visible or (skin["mira"].material_override as ShaderMaterial).shader != Solenne3D.FENIX:
 		falha.call("a fênix da ult não entrou, ou aparece antes do disparo")
+	no.free()
+	# penas no impacto só nesta skin
+	for sk in ["tiro", "q", "s", "r"]:
+		if EFEITOS.receita("solenne/" + sk, "fenix")["acerto"].size() != EFEITOS.receita("solenne/" + sk)["acerto"].size() + 1:
+			falha.call("o impacto de %s não solta penas, ou a Solenne normal também solta" % sk)
+	_plumas(sim, arte, falha)
+
+
+## Rastro do Shift, teto de penas, e a fênix que sobe uma vez quando ela cai e some depois.
+static func _plumas(sim, arte: String, falha: Callable) -> void:
+	var no = Plumas.new(load(arte))
+	sim.add_child(no)
+	var m := Boneca.new()
+	no.passo_dona(m, Vector3.ZERO, true, false, 0.03)
+	no.passo_dona(m, Vector3(1, 0, 0), true, false, 0.03)
+	if not no._vivas.is_empty():
+		falha.call("andar sem o Shift soltou pena")
+	for i in 90:
+		no.passo_dona(m, Vector3(1.0 + i, 0, 0), true, true, 0.03)
+	if no._vivas.is_empty() or no._vivas.size() > Plumas.MAX_PENAS:
+		falha.call("rastro do Shift sem penas ou acima do teto: %d" % no._vivas.size())
+	m.hp = 0.0
+	var viu := false
+	for i in 100:
+		no.passo_dona(m, Vector3(90, 0, 0), true, false, 0.03)
+		no.passo_penas(0.03)
+		viu = viu or (no._de.values()[0]["alma"] != null and no._de.values()[0]["alma"].visible)
+	if not viu or no._de.values()[0]["alma"].visible or not no._vivas.is_empty():
+		falha.call("a fênix da morte não subiu, ou algo ficou na cena depois")
 	no.free()
 
 

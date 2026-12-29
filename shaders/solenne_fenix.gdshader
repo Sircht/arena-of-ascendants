@@ -16,6 +16,8 @@ uniform float raio_m = 11.0;
 uniform float meio_arco = 0.61;
 uniform float voo : hint_range(0.0, 1.0) = 0.0;        // 0 sai da arma, 1 já se desfez
 
+uniform float bate = 0.0;                              // batida de asa pelo relógio, para a ave que voa sem parar
+
 const float MEIA = 0.60;                               // metade da largura do desenho, igual em fenix_ult.py
 
 vec3 tres(float t) {
@@ -25,7 +27,7 @@ vec3 tres(float t) {
 void vertex() {
 	if (voando) {
 		float asa = abs(VERTEX.z);
-		VERTEX.y += asa * asa * 1.15 * cos(voo * 11.0) * (1.0 - voo * 0.4) + asa * 0.10;
+		VERTEX.y += asa * asa * 1.15 * cos(voo * 11.0 + TIME * bate) * (1.0 - voo * 0.4) + asa * 0.10;
 	}
 }
 

@@ -38,6 +38,9 @@ func _cena(pasta: String, nome: String) -> void:
 		"shift":
 			await _tecla("dash")
 			await _gravar(dir, log, 0.7)
+		"morte":
+			sim.dmg(m, 99999.0, alvo, {"src": "b"})
+			await _gravar(dir, log, 2.1)
 		"ult":
 			await _tecla("r")
 			await _gravar(dir, log, 1.7)

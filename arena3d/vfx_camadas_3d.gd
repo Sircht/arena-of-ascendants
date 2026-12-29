@@ -149,6 +149,10 @@ func _nascer(p: Dictionary) -> void:
 	if not _cabe(c, p, meu):
 		descartadas += 1
 		return
+	if c["tipo"] == "penas":              # skin Arauto da Fênix: as penas têm um desenho só para todas
+		if _cena._solenne != null:
+			_cena._solenne.penas(_cena._mundo(float(p["x"]), float(p["y"])), int(c.get("quantidade", 4)))
+		return
 	var e := _criar(c, p, meu)
 	if e.is_empty():
 		return

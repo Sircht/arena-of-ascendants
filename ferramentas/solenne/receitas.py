@@ -14,6 +14,11 @@ def usa(nome, **k):
     return {"usa": nome, **k}
 
 
+def penas(n):
+    """penas em chamas que saltam do alvo e caem planando; quem desenha é arena3d/solenne_fenix_3d.gd"""
+    return {"tipo": "penas", "quantidade": n}
+
+
 def tremor(f, p=0.0):
     return {"tipo": "tremor", "forca": f, **({"pausa_s": p} if p else {})}
 
@@ -43,7 +48,8 @@ def cura(quantas, tam, *resto):
 R = {
     "_leia": "SOLENNE: dourado = dano, verde-menta = cura, branco = impacto. Guia: docs/EFEITOS_SKILL.md. Escrito por ferramentas/solenne/receitas.py. Fragmentos, raio, frasco no ar, luz no chão e cone da ult: arena3d/solenne_3d.gd. Sons próprios solenne_* (ferramentas/solenne/sons.py).",
     "paleta": {"principal": "ffb930", "nucleo": "fffbe6", "cura": "66f7b4", "vidro": "d8fff0", "poeira": "d8c49a"},
-    "variantes": {"fenix": {"paleta": {"principal": "ff6a1c", "nucleo": "fff0c0", "vidro": "ffd9a0", "poeira": "c98a5a"}}},    # skin Arauto da Fênix
+    "variantes": {"fenix": {"paleta": {"principal": "ff6a1c", "nucleo": "fff0c0", "vidro": "ffd9a0", "poeira": "c98a5a"}, "a_mais": {
+        "tiro": {"acerto": [penas(1)]}, "q": {"acerto": [penas(8)]}, "s": {"acerto": [penas(7)]}, "r": {"acerto": [penas(10)]}}}},    # skin Arauto da Fênix
     "skills": {
         "tiro": {"nome": "Fragmentos Solares: um cano", "preparo": boca(1.35, 7) + [som("tiro", -4, tom_varia=.05), tremor(1.0)],
                  "acerto": acerto(1.05, 4, som("acerto", -9, tom_varia=.08))},
