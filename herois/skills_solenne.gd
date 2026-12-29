@@ -17,7 +17,7 @@ extends RefCounted
 #   sl_canos tiros que faltam até recarregar | sl_ocio tempo sem atirar | sl_r quanto falta para a ult sair |
 #   sl_voo quanto falta para o frasco cair | sl_ox sl_oy de onde ele saiu | sl_x sl_y onde cai | sl_luz quanto falta da luz
 # Em "meta", só no anfitrião: sl_tiro (número do último tiro), sl_curou (último tiro que já curou ela), sl_tk (próximo
-#   pulso da luz), sl_tiros (quem cada tiro já curou). Em cada projétil: sl_id (número do tiro) e sl_forte (já atravessou).
+#   pulso da luz), sl_tiros (quem cada tiro já curou), sl_f (para onde o cone da ult aponta). Em cada projétil: sl_id (número do tiro) e sl_forte (já atravessou).
 
 const STATUS := preload("res://interface/status_personagem.gd")
 const COL := Color(1.0, 0.80, 0.32)          # ouro: dano
@@ -317,6 +317,7 @@ static func r_nascer(g, m) -> void:
 	var carga: float = maxf(0.05, float(g.sk(m, "r").get("carga", 0.9)))
 	g.spend_ult(m)
 	m.chg_t["sl_r"] = carga
+	m.set_meta("sl_f", m.mira_f)
 	g.set_sp(m, ["ult"], carga + 0.6)
 	m.seq_hit = carga
 	g.fx.skill("solenne/r_carga", m, {"saida": carga})
@@ -329,7 +330,11 @@ static func _passo_ult(g, m, dt: float) -> void:
 	m.chg_t["sl_r"] = maxf(0.0, tempo(m, "sl_r") - dt)
 	m.lock = maxf(m.lock, 0.1)          # nada mais sai enquanto carrega; ela ainda anda, devagar, e mira
 	m.lmv = float(g.sk(m, "r").get("velocidade_carregando", 0.35))
-	m.f = m.mira_f
+	# ela gira devagar com a ult armada: dá para corrigir a mira, não para virar o cone para qualquer lado
+	var gira := deg_to_rad(float(g.sk(m, "r").get("giro_graus_s", 120.0))) * dt
+	m.f = rotate_toward(float(meta(m, "sl_f", m.mira_f)), m.mira_f, gira)
+	m.corpo_f = m.f
+	m.set_meta("sl_f", m.f)
 	if tempo(m, "sl_r") <= 0.0:
 		_nascer_sai(g, m)
 

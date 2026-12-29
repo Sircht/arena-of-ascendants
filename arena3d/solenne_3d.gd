@@ -172,6 +172,12 @@ func _passo_tiros(sim, mundo: Callable, dt: float) -> void:
 		(r["no"] as Node3D).visible = r["t"] < 1.0
 		if r["t"] < 1.0:
 			(r["mat"] as ShaderMaterial).set_shader_parameter("some", r["t"])
+		if r.has("lugar"):                # a fênix da ponta se desfaz junto com o raio
+			if r["ave"] == null:
+				r["ave"] = _plumas.nova_ave(0.0)
+				r["ave"].transform = r["lugar"]
+			r["ave"].visible = r["t"] < 1.0
+			(r["ave"].material_override as ShaderMaterial).set_shader_parameter("voo", lerpf(0.45, 1.0, minf(1.0, r["t"])))
 
 
 func _raio_de(id: int, ponta: Vector3, cauda: Vector3, tiro: String, q_fogo: Dictionary = {}, dt: float = 0.0) -> void:
@@ -188,7 +194,7 @@ func _raio_de(id: int, ponta: Vector3, cauda: Vector3, tiro: String, q_fogo: Dic
 		var mat := _material(RISCO, {})
 		no.material_override = mat
 		_sem_sombra(no)
-		livre = {"no": no, "mat": mat}
+		livre = {"no": no, "mat": mat, "ave": null}
 		_raios.append(livre)
 	if int(livre.get("id", -1)) != id:
 		livre["idade"] = 0.0
@@ -199,6 +205,13 @@ func _raio_de(id: int, ponta: Vector3, cauda: Vector3, tiro: String, q_fogo: Dic
 	var d := ponta - cauda
 	var dir := Vector3(d.x, 0, d.z).normalized()
 	livre["no"].visible = true
+	livre.erase("lugar")
+	if _plumas != null and not q_fogo.is_empty():
+		livre["lugar"] = PLUMAS.lugar_ave(ponta + dir * 0.1, dir, clampf(d.length(), 0.8, 2.8))
+	if livre["ave"] != null:
+		livre["ave"].visible = false
+		if livre.has("lugar"):
+			livre["ave"].transform = livre["lugar"]
 	var grossura := float((q_fogo.get("dissolve", {}) as Dictionary).get("grossura", 1.0))
 	livre["no"].transform = Transform3D(Basis(dir * maxf(0.4, d.length()), Vector3.UP * 0.8 * (1.0 + (grossura - 1.0) * 0.5), dir.cross(Vector3.UP) * 1.25 * grossura), ponta)
 	livre["mat"].set_shader_parameter("some", 0.0)
@@ -396,6 +409,7 @@ func _passo_dona(sim, m, mundo: Callable, ve: Callable, dt: float) -> void:
 		_pintar(mat, inimiga, true)
 		if c["ave"] != null:
 			_pintar_fenix(mat, inimiga)
+			mat.set_shader_parameter("presenca", 0.75 if inimiga else 0.55)   # o aviso do inimigo não pode sumir no chão
 		mat.set_shader_parameter("forca", 1.0 - clampf(carga / maxf(0.05, float(R.get("carga", 0.9))), 0.0, 0.98))
 		mat.set_shader_parameter("clarao", c["clarao"])
 		mat.set_shader_parameter("raio_m", r)

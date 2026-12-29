@@ -47,8 +47,8 @@ def cura(quantas, tam, *resto):
 
 R = {
     "_leia": "SOLENNE: dourado = dano, verde-menta = cura, branco = impacto. Guia: docs/EFEITOS_SKILL.md. Escrito por ferramentas/solenne/receitas.py. Fragmentos, raio, frasco no ar, luz no chão e cone da ult: arena3d/solenne_3d.gd. Sons próprios solenne_* (ferramentas/solenne/sons.py).",
-    "paleta": {"principal": "ffb930", "nucleo": "fffbe6", "cura": "66f7b4", "vidro": "d8fff0", "poeira": "d8c49a"},
-    "variantes": {"fenix": {"paleta": {"principal": "ff6a1c", "nucleo": "fff0c0", "vidro": "ffd9a0", "poeira": "c98a5a"}, "a_mais": {
+    "paleta": {"principal": "ffb930", "nucleo": "fffbe6", "cura": "66f7b4", "foco": "66f7b4", "vidro": "d8fff0", "poeira": "d8c49a"},
+    "variantes": {"fenix": {"paleta": {"principal": "ff6a1c", "nucleo": "fff0c0", "foco": "ff8a2c", "vidro": "ffd9a0", "poeira": "c98a5a"}, "a_mais": {
         "tiro": {"acerto": [penas(1)]}, "q": {"preparo": [{"tipo": "particulas", "forma": "faisca", "ancora": "osso", "osso": "boca",
             "quantidade": 10, "vida": .45, "velocidade": [.8, 2.0], "direcao": [0, 1, 0], "abertura_graus": 26, "gravidade": -1.6,
             "tamanhos_m": [.07, .15], "cor": "@principal", "nucleo": "@nucleo", "importancia": "enfeite"}], "acerto": [penas(8)]}, "s": {"acerto": [penas(7)]}, "r": {"acerto": [penas(10)]}}}},    # skin Arauto da Fênix
@@ -60,7 +60,7 @@ R = {
                        "abertura_graus": 30, "gravidade": 7, "tamanhos_m": [.08, .16], "cor": "@principal", "nucleo": "@nucleo", "importancia": "enfeite"}]},
         "cura": {"nome": "Cura do tiro", "preparo": cura(7, 1.5, som("cura", -10, tom_varia=.06))},
         "cura_forte": {"nome": "Cura da ult", "preparo": cura(16, 2.6, som("cura", -5, tom=.85))},
-        "q": {"nome": "Luz Concentrada", "preparo": [usa("carga_no_osso", osso="boca", tamanho_m=.9, cor="@cura"), som("foca", -7)],
+        "q": {"nome": "Luz Concentrada", "preparo": [usa("carga_no_osso", osso="boca", tamanho_m=.9, cor="@foco"), som("foca", -7)],
               "impacto": boca(2.0, 12) + [som("raio", -2), tremor(2.2)],
               "acerto": acerto(1.9, 9, som("acerto", -4, tom=.8), tremor(1.6, .02))},
         "e": {"nome": "Essência do Alvorecer: arremesso", "preparo": [som("joga", -7)]},

@@ -1939,6 +1939,7 @@
         "raio": 264.0,
         "arco": 70.0,
         "carga": 0.9,
+        "giro_graus_s": 120.0,
         "velocidade_carregando": 0.35,
         "empurrao": 160.0,
         "cura": 0.26,

@@ -1,3 +1,10 @@
+## Próxima versão: fênix e pena novas no Arauto da Fênix
+- A fênix da ult, dos tiros e da queda, e as penas soltas, ganharam desenho novo, de linhas de luz.
+- Na carga da ult, a fênix surge em manchas irregulares, o contrário de como se desfaz no fim. O cone em volta ficou mais apagado, e continua mais forte para quem vai levar o tiro.
+- O Shift solta metade das penas, com menos da metade do tamanho, e as do impacto também diminuíram. No Q, a fênix se desfaz junto com o raio e a carga ficou em cor de fogo.
+- Vale para a Solenne com qualquer skin: durante a carga da ult ela gira até 120 graus por segundo (`giro_graus_s` em `data/balance.json`), uns 108 graus na carga inteira. Antes o cone virava para qualquer lado na hora.
+- Onde mexer: artes em `ferramentas/solenne/arte`, conversão em `ferramentas/solenne/fenix_ult.py`, `presenca` em `arena3d/solenne_3d.gd`.
+
 ## Próxima versão: penas de fogo no Arauto da Fênix
 - Na skin Arauto da Fênix, o Shift deixa um rastro de penas em chamas que viram brasa no chão. Cada fragmento e o raio do Q voam como uma fênix pequena, e os impactos soltam penas. Quando ela cai, sobram cinzas e uma fênix sobe do corpo.
 - Só visual: a cura continua verde, os números não mudam e a Solenne normal fica igual.

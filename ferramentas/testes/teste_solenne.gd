@@ -173,6 +173,16 @@ static func rodar(sim) -> Array:
 	_andar(sim, 1.0)
 	ok.call(g[1].hp == 5000.0 and g[0].ult >= 49.0 and g[0].ult < 60.0, "atordoada, a ult saiu ou não devolveu: %.0f" % g[0].ult)
 
+	# mira jogada para trás no meio da carga: o cone acompanha devagar, não vira na hora
+	g = _grupo(sim, [Vector2.ZERO, Vector2(80, 0)], ["solenne", "brom"], [0, 1])
+	a = g[0]
+	a.set_meta("sl_f", 0.0)
+	a.chg_t["sl_r"] = 0.9
+	a.mira_f = PI
+	SL._passo_ult(sim, a, 0.1)
+	ok.call(absf(rad_to_deg(absf(a.f)) - float(sim.sk(a, "r")["giro_graus_s"]) * 0.1) < 0.1, "a ult virou %.0f graus em 0,1 s" % rad_to_deg(absf(a.f)))
+	SL.zerar(a)
+
 	ok.call("solenne" in sim.ORDER, "não aparece para todos")
 	sim.P = salvo[0]
 	sim.mode = salvo[1]
