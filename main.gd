@@ -8489,21 +8489,13 @@ func draw_ind(nm: String, c: Vector2, w: float, h: float, rot: float, col: Color
 
 var _cursor_cfg: Dictionary = {}   # data/cursor.json
 
-func draw_crosshair() -> void:
-	if state != "play":
-		return
-	var p := get_global_mouse_position()
-	if CTRL.usando_controle and not P.is_empty():
-		p = head(P[0].ax, P[0].ay, 0.0)
-	# Mira simples própria, modular em data/cursor.json: ponto central e
-	# 4 arcos curtos nos cantos. A cor muda por alvo e alcance.
+## Cor da mira: branca, carmesim no inimigo, azul no aliado. Sempre opaca, em qualquer distância.
+func mira_cor() -> Color:
 	# lido do disco uma vez só: aqui passa todo quadro
 	if _cursor_cfg.is_empty() and FileAccess.file_exists("res://data/cursor.json"):
 		_cursor_cfg = JSON.parse_string(FileAccess.get_file_as_string("res://data/cursor.json"))
 	var cfg: Dictionary = _cursor_cfg
-	var tam := float(cfg.get("tamanho_px", 28.0))
 	var cor := Color.html(str(cfg.get("cor_neutra", "ffffff")))
-	var alfa := 0.95
 	if not P.is_empty():
 		var me: Fighter = P[0]
 		var alvo := Vector2(me.ax, me.ay)
@@ -8517,19 +8509,25 @@ func draw_crosshair() -> void:
 					sobre_inimigo = true
 				else:
 					sobre_aliado = true
-		var alcance := 240.0
-		var sb: Dictionary = sk(me, "b")
-		if sb.has("alcance"):
-			alcance = float(sb["alcance"])
-		if me.cls == "aion" and int(me.aion_forma) == 1:
-			alcance = 96.0
 		if sobre_inimigo:
 			cor = Color.html(str(cfg.get("cor_inimigo", "ff5a46")))
 		elif sobre_aliado:
 			cor = Color.html(str(cfg.get("cor_aliado", "4ade80")))
-		elif Vector2(alvo.x - me.x, alvo.y - me.y).length() > alcance:
-			cor = Color.html(str(cfg.get("cor_fora_alcance", "8a93a6")))
-			alfa = 0.55
+	return Color(cor, 0.95)
+
+
+func draw_crosshair() -> void:
+	if state != "play":
+		return
+	var p := get_global_mouse_position()
+	if CTRL.usando_controle and not P.is_empty():
+		p = head(P[0].ax, P[0].ay, 0.0)
+	# Mira simples própria, modular em data/cursor.json: ponto central e
+	# 4 arcos curtos nos cantos. A cor muda só por alvo.
+	var cor := mira_cor()
+	var cfg: Dictionary = _cursor_cfg
+	var tam := float(cfg.get("tamanho_px", 28.0))
+	var alfa := cor.a
 	screen_begin()
 	# Só ponto e 4 arcos nos cantos, sem traços cardinais nem círculo fechado.
 	# Contorno escuro por baixo mantém a leitura em piso claro ou escuro.
