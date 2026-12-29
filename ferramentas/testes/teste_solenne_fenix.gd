@@ -118,13 +118,30 @@ static func _q_fogo(sim, d: Dictionary, falha: Callable) -> void:
 		falha.call("o núcleo do Q não é branco quente")
 	var no = Solenne3D.new()
 	sim.add_child(no)
+	var diss: Dictionary = q.get("dissolve", {})
+	if float(diss.get("forca", 0.0)) <= 0.0 or float(diss.get("borda", 0.0)) <= 0.0 or float(diss.get("nasce_s", 0.0)) <= 0.0 or float(diss.get("some_s", 0.0)) <= 0.0:
+		falha.call("o dissolve queimando do Q não tem números")
+	var cinza := Color(str(diss.get("cinza", "")))
+	if not (cinza.r > cinza.g and cinza.g > cinza.b and cinza.r < 0.35):
+		falha.call("a cinza do dissolve não é escura e quente")
+	var shader := FileAccess.get_file_as_string("res://shaders/solenne_risco.gdshader")
+	for marca in ["frente", "borda_queimando", "faixa_cinza", "nasce"]:
+		if not marca in shader:
+			falha.call("o shader do Q perdeu o dissolve queimando: " + marca)
 	no._raio_de(1, Vector3(6, 1, 0), Vector3(0, 1, 0), str(d.get("tiro", "")), q)
 	var mat: ShaderMaterial = no._raios[0]["mat"]
 	if float(mat.get_shader_parameter("fogo")) != 1.0 or mat.get_shader_parameter("beira") != Color(str(q["beira"])):
 		falha.call("o raio do Q da skin não acendeu em fogo")
+	if float(mat.get_shader_parameter("dissolve")) != float(diss["forca"]) or float(mat.get_shader_parameter("nasce")) != 0.0 or float(no._raios[0]["some_s"]) != float(diss["some_s"]):
+		falha.call("o Q da skin não nasceu em dissolve queimando")
+	no._raio_de(1, Vector3(6, 1, 0), Vector3(0, 1, 0), str(d.get("tiro", "")), q, 1.0)
+	if float(mat.get_shader_parameter("nasce")) != 1.0:
+		falha.call("o dissolve de entrada do Q não termina de revelar")
 	no._raio_de(1, Vector3(6, 1, 0), Vector3(0, 1, 0), "")
 	if float(mat.get_shader_parameter("fogo")) != 0.0 or mat.get_shader_parameter("beira") != Color(0.40, 0.97, 0.70):
 		falha.call("o Q da Solenne normal mudou")
+	if float(mat.get_shader_parameter("dissolve")) != 0.0 or float(mat.get_shader_parameter("nasce")) != 1.0:
+		falha.call("o dissolve vazou para o Q da Solenne normal")
 	no.free()
 	if EFEITOS.receita("solenne/q", "fenix")["preparo"].size() != EFEITOS.receita("solenne/q")["preparo"].size() + 1:
 		falha.call("o preparo do Q da skin não solta brasas, ou a normal também solta")
