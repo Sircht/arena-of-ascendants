@@ -9,7 +9,7 @@
 - Sirius: Centelha Arcana (básico), Lança do Trovão (Q, segura para carregar), Julgamento Celestial (E, cai por cima de parede e atordoa no centro) e Transposição Voltaica (Shift, sem levar dano no caminho).
 - Raijin: Presas Voltaicas (básico, duas presas que se cruzam na mira), Rugido Trovejante (Q, explode quando aperta de novo), Caçada Celestial (E, três lobos), Salto Fulminante (Shift, deixa rastro que explode) e Ira de Raijin (R, feixe de até 4 s que gira devagar: uma linha fina mostra onde vai sair, ele nasce fino na boca do lobo e engrossa até a largura inteira).
 - O dano sobe com o poder mágico, como nos outros magos (`escala_magia` em cada skill).
-- Energia: 8 s sem acertar e ela começa a cair. No zero, Raijin volta a ser Sirius.
+- Energia: 8 s sem acertar e ela começa a cair. No zero, Raijin volta a ser Sirius. Ela aparece só na faixa embaixo da barra de vida.
 - Vem com modelos, efeitos, sons, ícones, carta própria, conquistas, títulos, história, bots e textos em inglês.
 - Onde mexer: números em `data/balance.json` (bloco `sirius`, com `raijin` dentro), regras em `herois/skills_sirius.gd`, visual em `arena3d/sirius_3d.gd` e `arena3d/raijin_3d.gd`, efeitos em `data/efeitos_skill/sirius.json`, modelos em `ferramentas/sirius` e `ferramentas/raijin`. Teste: `teste_sirius.gd`.
 

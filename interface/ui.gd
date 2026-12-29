@@ -1463,8 +1463,6 @@ static func hud(g) -> void:
 			tip = idx
 	# ult sem texto e sem barra: pronta e so brilho, anel dourado pulsante e som curto no icone (slot)
 	var extras_x := 622.0
-	if m.cls == "sirius":
-		_barra_energia(g, m, Rect2(369.0, y - 41.0, 222.0, 8.0))
 	if m.cls in ["aion", "sirius"]:
 		# C troca de forma: icone metade ranged metade melee, recarga do f
 		var forma_c := Vector2(618.0, y)
@@ -1482,32 +1480,6 @@ static func hud(g) -> void:
 			forma_tip(g, m, Vector2(c.x, c.y - 34.0))
 		else:
 			skill_tip(g, m.cls, tip, Vector2(c.x, c.y - 34.0), m)
-
-
-# Sirius: Energia Arcana em cima das skills. Traço no mínimo para virar Raijin; caindo, a ponta pisca; acabando, pulsa.
-static func _barra_energia(g, m, r: Rect2) -> void:
-	var S = g.SK["sirius"]
-	var maximo: float = S.energia_max(g)
-	var lobo: bool = S.lobo(m)
-	var k := clampf(m.sirius_energia / maximo, 0.0, 1.0)
-	var minimo := float(g.sk(m, "f").get("energia_minima", 40.0)) / maximo
-	var cor := Color(0.26, 0.88, 1.0) if lobo else Color(0.20, 0.52, 1.0)
-	if lobo and m.sirius_energia < 20.0:
-		cor = cor.lerp(Color(1.0, 0.42, 0.86), 0.5 + 0.5 * sin(g.gtime * 11.0))
-	g.draw_rect(r.grow(2.0), Color(0.02, 0.03, 0.07, 0.85))
-	g.draw_rect(r.grow(1.0), Color(0.72, 0.60, 0.34, 0.9), false, 1.0)
-	var cheio := Rect2(r.position, Vector2(r.size.x * k, r.size.y))
-	g.draw_rect(cheio, cor)
-	g.draw_rect(Rect2(cheio.position, Vector2(cheio.size.x, 3.0)), cor.lightened(0.45))
-	if lobo:
-		g.draw_rect(Rect2(cheio.position + Vector2(0, 6.0), Vector2(cheio.size.x, 2.0)), Color(0.56, 0.32, 1.0))
-	var caindo: bool = lobo or m.sirius_caindo
-	if caindo and k > 0.0:
-		g.draw_rect(Rect2(cheio.end.x - 3.0, r.position.y - 1.0, 4.0, r.size.y + 2.0), Color(1, 1, 1, 0.45 + 0.45 * sin(g.gtime * 9.0)))
-	var mx := r.position.x + r.size.x * minimo
-	g.draw_rect(Rect2(mx - 1.0, r.position.y - 3.0, 2.0, r.size.y + 6.0), GOLD if k >= minimo else Color(0.62, 0.64, 0.72))
-	text(g, "%d / %d" % [int(m.sirius_energia), int(maximo)], Vector2(r.position.x, r.position.y - 4.0), 10, cor.lightened(0.45), HORIZONTAL_ALIGNMENT_RIGHT, r.size.x, true)
-	text(g, "RAIJIN" if lobo else "ENERGIA", Vector2(r.position.x, r.position.y - 4.0), 10, Color(0.80, 0.86, 0.98), HORIZONTAL_ALIGNMENT_LEFT, -1.0, true)
 
 
 # moldura da barra de skills: placa escura com cantos chanfrados, filete duplo dourado,
