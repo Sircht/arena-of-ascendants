@@ -55,8 +55,8 @@ void fragment() {
 		// brasas correndo no raio, mais fortes perto da beira que está queimando
 		vec2 g = vec2(t * comprido * 2.2 - TIME * 6.0, UV.y * 3.0);
 		vec2 s = ch_sorte(floor(g));
-		float brasa = step(length((fract(g) - 0.25 - s * 0.5) * vec2(0.7, 1.0)), 0.10) * step(0.62, s.x) * step(0.25, f);
-		brasa = max(brasa, step(length((fract(g * 1.7) - 0.25 - s * 0.5) * vec2(0.7, 1.0)), 0.08) * queima * step(0.45, s.y));
+		float brasa = step(length((fract(g) - 0.25 - s * 0.5) * vec2(0.7, 1.0)), 0.10) * step(0.48, s.x) * step(0.25, f);
+		brasa = max(brasa, step(length((fract(g * 1.7) - 0.25 - s * 0.5) * vec2(0.7, 1.0)), 0.08) * queima * step(0.32, s.y));
 		ALBEDO = mix(c, nucleo, brasa) * COLOR.rgb;
 		ALPHA = (0.45 + 0.50 * smoothstep(0.0, 0.45, f)) * smoothstep(0.0, 0.05, dist + 0.02);
 	} else {

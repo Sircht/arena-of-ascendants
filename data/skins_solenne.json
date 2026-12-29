@@ -21,7 +21,8 @@
           "borda": 0.16,
           "cinza": "2A1710",
           "nasce_s": 0.14,
-          "some_s": 0.32
+          "some_s": 0.32,
+          "grossura": 1.5
         }
       }
     }

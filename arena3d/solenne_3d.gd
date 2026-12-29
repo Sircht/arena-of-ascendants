@@ -199,7 +199,8 @@ func _raio_de(id: int, ponta: Vector3, cauda: Vector3, tiro: String, q_fogo: Dic
 	var d := ponta - cauda
 	var dir := Vector3(d.x, 0, d.z).normalized()
 	livre["no"].visible = true
-	livre["no"].transform = Transform3D(Basis(dir * maxf(0.4, d.length()), Vector3.UP * 0.8, dir.cross(Vector3.UP) * 1.25), ponta)
+	var grossura := float((q_fogo.get("dissolve", {}) as Dictionary).get("grossura", 1.0))
+	livre["no"].transform = Transform3D(Basis(dir * maxf(0.4, d.length()), Vector3.UP * 0.8 * (1.0 + (grossura - 1.0) * 0.5), dir.cross(Vector3.UP) * 1.25 * grossura), ponta)
 	livre["mat"].set_shader_parameter("some", 0.0)
 	livre["mat"].set_shader_parameter("cor", Color(str(q_fogo.get("cor", tiro))) if tiro != "" or not q_fogo.is_empty() else Color(1.0, 0.66, 0.16))
 	# skin com q_fogo (Arauto da Fênix): raio em fogo, sem a beira verde-menta da normal; sem q_fogo, volta tudo ao de sempre

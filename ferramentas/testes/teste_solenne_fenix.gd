@@ -119,8 +119,8 @@ static func _q_fogo(sim, d: Dictionary, falha: Callable) -> void:
 	var no = Solenne3D.new()
 	sim.add_child(no)
 	var diss: Dictionary = q.get("dissolve", {})
-	if float(diss.get("forca", 0.0)) <= 0.0 or float(diss.get("borda", 0.0)) <= 0.0 or float(diss.get("nasce_s", 0.0)) <= 0.0 or float(diss.get("some_s", 0.0)) <= 0.0:
-		falha.call("o dissolve queimando do Q não tem números")
+	if float(diss.get("forca", 0.0)) <= 0.0 or float(diss.get("borda", 0.0)) <= 0.0 or float(diss.get("nasce_s", 0.0)) <= 0.0 or float(diss.get("some_s", 0.0)) <= 0.0 or float(diss.get("grossura", 0.0)) < 1.3:
+		falha.call("o dissolve queimando do Q não tem números, ou a chama segue fina")
 	var cinza := Color(str(diss.get("cinza", "")))
 	if not (cinza.r > cinza.g and cinza.g > cinza.b and cinza.r < 0.35):
 		falha.call("a cinza do dissolve não é escura e quente")
