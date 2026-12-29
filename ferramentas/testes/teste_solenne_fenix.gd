@@ -9,6 +9,7 @@ const VAL := preload("res://rede/validacao.gd")
 const DOJO := preload("res://nucleo/dojo.gd")
 const CONSOLE := preload("res://nucleo/admin_console.gd")
 const Visual := preload("res://arena3d/heroi_visual_3d.gd")
+const Solenne3D := preload("res://arena3d/solenne_3d.gd")
 const ITEM := "skin_solenne_fenix"
 
 
@@ -16,7 +17,7 @@ static func rodar(sim) -> Array:
 	var problemas: Array = []
 	var falha := func(s: String): problemas.append("Solenne Arauto da Fênix: " + s)
 	var d: Dictionary = Skins.dados("solenne", "fenix")
-	for campo in ["modelo", "splash", "recorte"]:
+	for campo in ["modelo", "splash", "recorte", "ult"]:
 		if not FileAccess.file_exists(str(d.get(campo, ""))):
 			falha.call("arquivo do campo %s não existe" % campo)
 	var recorte := Image.load_from_file(ProjectSettings.globalize_path(str(d.get("recorte", ""))))
@@ -24,6 +25,7 @@ static func rodar(sim) -> Array:
 		falha.call("recorte precisa ter fundo transparente e não ser deitado")
 	_colecao(falha)
 	_corpo(sim, falha)
+	_ult(sim, str(d.get("ult", "")), falha)
 	var splash := Image.load_from_file(ProjectSettings.globalize_path(str(d.get("splash", ""))))
 	if splash == null or splash.get_width() < 1920 or splash.get_height() < 1080:
 		falha.call("splash menor que Full HD: aparece borrada no hub")
@@ -78,6 +80,19 @@ static func _corpo(sim, falha: Callable) -> void:
 			falha.call("a skin ficou mais pesada que a Solenne normal")
 	normal.free()
 	skin.free()
+
+
+## A fênix da ult é só da skin: a Solenne normal segue com os feixes de luz, sem nada a mais na cena.
+static func _ult(sim, arte: String, falha: Callable) -> void:
+	var no = Solenne3D.new()
+	sim.add_child(no)
+	var normal: Dictionary = no._nova_dona()
+	var skin: Dictionary = no._nova_dona("", arte)
+	if normal["ave"] != null or (normal["mira"].material_override as ShaderMaterial).shader != Solenne3D.LUZ:
+		falha.call("a ult da Solenne normal mudou")
+	if skin["ave"] == null or skin["ave"].visible or (skin["mira"].material_override as ShaderMaterial).shader != Solenne3D.FENIX:
+		falha.call("a fênix da ult não entrou, ou aparece antes do disparo")
+	no.free()
 
 
 static func _triangulos(raiz: Node) -> int:

@@ -1,3 +1,8 @@
+## Próxima versão: fênix na ult do Arauto da Fênix
+- Na skin Arauto da Fênix, a área do Nascer do Sol virou uma fênix de asas abertas, com borda de fogo. Ela acende da cauda ao bico enquanto a ult carrega e, no disparo, levanta voo e se desfaz em brasa. Para quem vai levar o tiro, a fênix é vermelha.
+- Só visual: área, tempo, dano e cura são os mesmos, e a Solenne normal não muda.
+- Onde mexer: `ferramentas/solenne/fenix_ult.py` (desenho), `shaders/solenne_fenix.gdshader` (fogo e voo), `VOO_FENIX` em `arena3d/solenne_3d.gd` e o campo `ult` em `data/skins_solenne.json`.
+
 ## Próxima versão: Guardiã Lunar remodelada
 - Elmo, escudo e cetro da Guardiã Lunar refeitos do zero, peça por peça. No elmo, os olhos e a fenda são aberturas de verdade e a luz vaza de dentro. O escudo virou a gota comprida de prata com lua, cristal e estrelas. O cetro é a lua larga e facetada, com cristais acesos.
 - O modelo ficou mais leve: de 22.688 para 20.980 triângulos. Golpes, tempos e alcances não mudam.

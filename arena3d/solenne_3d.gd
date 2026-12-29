@@ -6,11 +6,13 @@ extends Node3D
 const SS := preload("res://herois/skills_solenne.gd")
 const SKINS := preload("res://nucleo/skins_heroi.gd")
 const LUZ := preload("res://shaders/solenne_luz.gdshader")
+const FENIX := preload("res://shaders/solenne_fenix.gdshader")
 const RISCO := preload("res://shaders/solenne_risco.gdshader")
 const PPM := 24.0
 const ALTO := 1.15                    # altura do cano, em metros
 const MAX_FRAG := 80
 const CACOS := 9
+const VOO_FENIX := 0.60               # segundos do voo da fênix da skin no disparo da ult
 const SOME_RAIO := 0.22               # segundos que o raio do Q leva para se desmanchar
 
 static var _malha_frag: ArrayMesh
@@ -89,6 +91,8 @@ func atualizar(sim, mundo: Callable, ve: Callable, dt: float) -> void:
 		if not m in sim.P:
 			for k in ["luz", "frasco", "cacos", "mira"]:
 				(_por_dona[m][k] as Node).queue_free()
+			if _por_dona[m]["ave"] != null:
+				_por_dona[m]["ave"].queue_free()
 			_por_dona.erase(m)
 	for m in sim.P:
 		if m.cls == "solenne":
@@ -163,12 +167,12 @@ func _raio_de(id: int, ponta: Vector3, cauda: Vector3, tiro: String) -> void:
 
 
 # ---------------------------------------------------------------- frasco, luz no chão e mira da ult
-## Cor que a skin da dona dá ao tiro ou ao frasco (data/skins_solenne.json); vazio = a de sempre.
+## O que a skin da dona troca no tiro, no frasco e na ult (data/skins_solenne.json); vazio = o de sempre.
 func _cor_skin(sim, m, campo: String) -> String:
 	return str(SKINS.dados("solenne", SKINS.na_luta(sim, m)).get(campo, ""))
 
 
-func _nova_dona(cor_frasco := "") -> Dictionary:
+func _nova_dona(cor_frasco := "", arte_ult := "") -> Dictionary:
 	var plano := PlaneMesh.new()
 	plano.size = Vector2.ONE * 2.0
 	var luz := MeshInstance3D.new()
@@ -179,6 +183,18 @@ func _nova_dona(cor_frasco := "") -> Dictionary:
 	mira.mesh = plano
 	mira.material_override = _material(LUZ, {"modo": 1, "semente": randf() * 40.0})
 	_sem_sombra(mira)
+	var ave: MeshInstance3D = null
+	if arte_ult != "":                    # skin com desenho próprio no cone, e o mesmo desenho batendo asa no disparo
+		mira.material_override = _material(FENIX, {"desenho": load(arte_ult), "voando": false})
+		ave = MeshInstance3D.new()
+		var folha := PlaneMesh.new()
+		folha.size = Vector2.ONE * 2.0
+		folha.subdivide_width = 7
+		folha.subdivide_depth = 15
+		ave.mesh = folha
+		ave.material_override = _material(FENIX, {"desenho": load(arte_ult), "voando": true})
+		ave.visible = false
+		_sem_sombra(ave)
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.mesh = _malha_caco
@@ -221,7 +237,7 @@ func _nova_dona(cor_frasco := "") -> Dictionary:
 		no.material_override = mat
 		no.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		frasco.add_child(no)
-	return {"luz": luz, "mira": mira, "cacos": cacos, "frasco": frasco, "a": 0.0, "carga": false, "clarao": 0.0, "f": 0.0}
+	return {"ave": ave, "voo_ave": 0.0, "luz": luz, "mira": mira, "cacos": cacos, "frasco": frasco, "a": 0.0, "carga": false, "clarao": 0.0, "f": 0.0}
 
 
 func _pintar(mat: ShaderMaterial, inimiga: bool, ouro: bool) -> void:
@@ -230,16 +246,43 @@ func _pintar(mat: ShaderMaterial, inimiga: bool, ouro: bool) -> void:
 	mat.set_shader_parameter("nucleo", Color(1.0, 0.84, 0.56) if inimiga else Color(1.0, 0.97, 0.80))
 
 
+func _pintar_fenix(mat: ShaderMaterial, inimiga: bool) -> void:
+	mat.set_shader_parameter("fundo", Color(0.34, 0.0, 0.05) if inimiga else Color(0.42, 0.05, 0.03))
+	mat.set_shader_parameter("cor", Color(0.92, 0.10, 0.10) if inimiga else Color(1.0, 0.42, 0.07))
+	mat.set_shader_parameter("nucleo", Color(1.0, 0.66, 0.52) if inimiga else Color(1.0, 0.92, 0.58))
+
+
+## A fênix sai da arma, bate asa até o fim do cone e se desfaz em brasa.
+func _passo_ave(sim, m, c: Dictionary, inimiga: bool, mundo: Callable, visivel: bool, dt: float) -> void:
+	var ave: MeshInstance3D = c["ave"]
+	c["voo_ave"] = maxf(0.0, c["voo_ave"] - dt / VOO_FENIX)
+	ave.visible = c["voo_ave"] > 0.0 and visivel
+	if not ave.visible:
+		return
+	var t: float = 1.0 - c["voo_ave"]
+	var r: float = float(sim.sk(m, "r").get("raio", 264.0)) * sim.CARTAS.mult_alcance_mira(sim, m, "r") / PPM
+	var anda := 1.0 - pow(1.0 - t, 2.2)
+	var tam := r * lerpf(0.50, 0.92, anda)
+	var dir := Vector3(cos(float(c["f"])), 0, sin(float(c["f"])))
+	var mat: ShaderMaterial = ave.material_override
+	_pintar_fenix(mat, inimiga)
+	mat.set_shader_parameter("voo", t)
+	ave.transform = Transform3D(Basis(Vector3.UP, -float(c["f"])).scaled(Vector3(tam, tam, tam)), mundo.call(m.x, m.y) + dir * r * 0.22 * anda + Vector3(0, 0.9 + 0.7 * anda, 0))
+
+
 func _passo_dona(sim, m, mundo: Callable, ve: Callable, dt: float) -> void:
 	if not _por_dona.has(m):
 		if SS.tempo(m, "sl_voo") <= 0.0 and SS.tempo(m, "sl_luz") <= 0.0 and SS.tempo(m, "sl_r") <= 0.0:
 			return
-		_por_dona[m] = _nova_dona(_cor_skin(sim, m, "frasco"))
+		_por_dona[m] = _nova_dona(_cor_skin(sim, m, "frasco"), _cor_skin(sim, m, "ult"))
 	var c: Dictionary = _por_dona[m]
 	if sim.fora_da_tela(m):
 		c["a"] = 0.0
 		for k in ["luz", "frasco", "cacos", "mira"]:
 			(c[k] as Node3D).visible = false
+		if c["ave"] != null:
+			c["voo_ave"] = 0.0
+			c["ave"].visible = false
 		return
 	var meu: int = sim.visao_time()
 	var inimiga: bool = m.team != meu
@@ -285,6 +328,7 @@ func _passo_dona(sim, m, mundo: Callable, ve: Callable, dt: float) -> void:
 	elif c["carga"]:                      # saiu (cancelada, metade da barra volta): o cone inteiro acende e some
 		c["carga"] = false
 		c["clarao"] = 1.0 if m.hp > 0.0 and m.ult < 50.0 else 0.0
+		c["voo_ave"] = c["clarao"]
 	c["clarao"] = maxf(0.0, c["clarao"] - dt / 0.38)
 	mira.visible = (carga > 0.0 or c["clarao"] > 0.0) and m.hp > 0.0 and ve.call(m)
 	if mira.visible:
@@ -292,8 +336,12 @@ func _passo_dona(sim, m, mundo: Callable, ve: Callable, dt: float) -> void:
 		var r: float = float(R.get("raio", 264.0)) * sim.CARTAS.mult_alcance_mira(sim, m, "r") / PPM
 		var mat: ShaderMaterial = mira.material_override
 		_pintar(mat, inimiga, true)
+		if c["ave"] != null:
+			_pintar_fenix(mat, inimiga)
 		mat.set_shader_parameter("forca", 1.0 - clampf(carga / maxf(0.05, float(R.get("carga", 0.9))), 0.0, 0.98))
 		mat.set_shader_parameter("clarao", c["clarao"])
 		mat.set_shader_parameter("raio_m", r)
 		mat.set_shader_parameter("meio_arco", deg_to_rad(float(R.get("arco", 70.0))) * 0.5)
 		mira.transform = Transform3D(Basis(Vector3.UP, -float(c["f"])).scaled(Vector3(r, 1, r)), mundo.call(m.x, m.y) + Vector3(0, 0.08, 0))
+	if c["ave"] != null:
+		_passo_ave(sim, m, c, inimiga, mundo, m.hp > 0.0 and ve.call(m), dt)

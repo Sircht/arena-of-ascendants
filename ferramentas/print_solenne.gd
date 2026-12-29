@@ -16,6 +16,7 @@ func _cena(pasta: String, nome: String) -> void:
 		o.hp = o.maxhp * (0.6 if i == 1 else 1.0)
 	m.hp = m.maxhp * 0.45
 	m.ult = 100.0
+	m.skin_eq = str(op.get("skin", ""))   # skin=fenix veste a skin
 	var log := {"n": 0, "sons": [], "camadas": []}
 	relogio = 0.0
 	sim.sfx.registro = []
@@ -40,6 +41,16 @@ func _cena(pasta: String, nome: String) -> void:
 		"ult":
 			await _tecla("r")
 			await _gravar(dir, log, 1.7)
+		"ult_inimiga":   # o cone do Nascer do Sol visto por quem vai levar
+			var ini = sim.P[3]
+			ini.cls = "solenne"
+			ini.skin_eq = m.skin_eq
+			ini.f = PI
+			for i in 27:
+				ini.chg_t["sl_r"] = 0.9 - i / 30.0
+				await _gravar(dir, log, 1.0 / 30.0)
+			ini.chg_t["sl_r"] = 0.0
+			await _gravar(dir, log, 0.6)
 		"inimiga":   # a luz de uma Solenne do outro time
 			for o in [sim.P[3]]:
 				o.cls = "solenne"
