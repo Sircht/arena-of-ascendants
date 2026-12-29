@@ -4,6 +4,7 @@
   "principal": "ffb930",
   "nucleo": "fffbe6",
   "cura": "66f7b4",
+  "foco": "66f7b4",
   "vidro": "d8fff0",
   "poeira": "d8c49a"
  },
@@ -12,6 +13,7 @@
    "paleta": {
     "principal": "ff6a1c",
     "nucleo": "fff0c0",
+    "foco": "ff8a2c",
     "vidro": "ffd9a0",
     "poeira": "c98a5a"
    },
@@ -292,7 +294,7 @@
      "usa": "carga_no_osso",
      "osso": "boca",
      "tamanho_m": 0.9,
-     "cor": "@cura"
+     "cor": "@foco"
     },
     {
      "tipo": "som",

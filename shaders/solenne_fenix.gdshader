@@ -1,5 +1,5 @@
 shader_type spatial;
-// Fênix da ult da Solenne na skin Arauto da Fênix. voando = false: deitada no cone de mira, acende da cauda ao bico enquanto
+// Fênix da ult da Solenne na skin Arauto da Fênix. voando = false: deitada no cone de mira, surge em manchas enquanto
 // a ult carrega, com a beira do cone em fogo. voando = true: a mesma ave bate asa no disparo e se desfaz em brasa.
 // Desenho: assets/solenne/fenix_ult.png (vermelho = tom, verde = brilho). A área de verdade é sempre a da beira acesa.
 render_mode unshaded, blend_mix, depth_draw_never, cull_disabled, shadows_disabled;
@@ -12,6 +12,7 @@ uniform vec3 cor : source_color = vec3(1.0, 0.42, 0.07);
 uniform vec3 nucleo : source_color = vec3(1.0, 0.92, 0.58);
 uniform float forca : hint_range(0.0, 1.0) = 0.0;      // quanto da carga já foi
 uniform float clarao : hint_range(0.0, 1.0) = 0.0;     // o tiro saiu: tudo aceso, sumindo
+uniform float presenca : hint_range(0.0, 1.0) = 0.55;   // força do cone em volta da ave; maior para quem vai levar
 uniform float raio_m = 11.0;
 uniform float meio_arco = 0.61;
 uniform float voo : hint_range(0.0, 1.0) = 0.0;        // 0 sai da arma, 1 já se desfez
@@ -52,14 +53,16 @@ void fragment() {
 		if (dentro < 0.0 || d < 0.03) { discard; }
 		float n = ch_ruido(vec2(p.x * 1.3 - TIME * 3.2, p.y * 1.3));
 		float n2 = ch_ruido(p * 3.1 + vec2(-TIME * 4.5, 0.0));
-		float frente = 0.06 + forca * 0.94 + (n - 0.5) * 0.07;
+		// a ave surge em manchas irregulares: o mesmo desfazer do fim do voo, ao contrário, pronto quando a carga termina
+		float manchas = ch_ruido(q * 9.0) * 0.6 + ch_ruido(q * 21.0) * 0.4 + (q.x - 0.5) * 0.25;
+		float nasce = max(forca, step(0.001, clarao)) * 1.18 - manchas;
+		float beira = step(nasce, 0.10) * step(forca, 0.97) * step(clarao, 0.0);
 		// no disparo a ave do chão se apaga depressa: quem voa é a outra
-		ave.a *= clarao > 0.0 ? smoothstep(0.72, 1.0, clarao) : 1.0;
-		float cheio = max(step(d, frente), step(0.001, clarao));
+		ave.a *= step(0.0, nasce) * (clarao > 0.0 ? smoothstep(0.72, 1.0, clarao) : 1.0);
 		// chão: brasa escura, mais quente perto da beira
 		float quente = exp(-dentro * 1.5);
 		vec3 c = mix(fundo * 0.45, fundo, step(0.52, n * 0.6 + n2 * 0.4));
-		float al = 0.34 + cheio * 0.12;
+		float al = 0.38;
 		// línguas de fogo que nascem da beira para dentro, em corte seco
 		float lingua = quente + (n * 0.6 + n2 * 0.4 - 0.5) * 0.75;
 		c = mix(c, cor, step(0.52, lingua));
@@ -71,16 +74,14 @@ void fragment() {
 		float fag = step(length((fract(g) - 0.25 - s * 0.5) * vec2(0.6, 1.0)), 0.07) * step(0.66, s.x);
 		c = mix(c, nucleo, fag);
 		al = mix(al, 0.9, fag);
-		// a ave: vulto apagado desde o começo, acesa até onde a carga chegou, com uma onda de luz correndo nas penas
-		float onda = pow(max(0.0, sin(d * 9.0 - TIME * 7.0)), 5.0);
-		float tom = mix(ave.r * 0.34, ave.r + (onda * 0.22 + ave.g * 0.10) * step(0.10, ave.r), cheio);
-		c = mix(c, tres(clamp(tom, 0.0, 1.0)), ave.a);
-		al = mix(al, mix(0.50, 0.94, cheio), ave.a);
-		// frente da carga e fio da beira
-		float risco = step(abs(d - frente) * raio_m, 0.09) * step(forca, 0.985) * step(clarao, 0.0);
+		// o cone fica discreto; a ave é que aparece, com uma onda de luz correndo nas penas
 		float fio = step(dentro, 0.10);
-		c = mix(c, nucleo, max(risco * 0.8, fio));
-		al = max(al, max(risco * 0.85, fio * 0.95));
+		c = mix(c, nucleo, fio);
+		al = max(al, fio * 0.95) * presenca;
+		float onda = pow(max(0.0, sin(d * 9.0 - TIME * 7.0)), 5.0);
+		float tom = ave.r + (onda * 0.22 + ave.g * 0.10) * step(0.10, ave.r);
+		c = mix(c, mix(tres(clamp(tom, 0.0, 1.0)), nucleo, beira), ave.a);
+		al = mix(al, 0.94, ave.a);
 		ALBEDO = c;
 		ALPHA = al * (clarao > 0.0 ? smoothstep(0.0, 0.75, clarao) : smoothstep(0.0, 0.05, forca));
 	}

@@ -8,7 +8,7 @@ const PENA := preload("res://shaders/solenne_pena.gdshader")
 const DESENHO_PENA := preload("res://assets/solenne/pena.png")
 const MAX_PENAS := 96                 # uma chamada de desenho para todas
 const MAX_AVES := 40
-const PASSO_M := 0.42                 # distância entre as penas do rastro
+const PASSO_M := 0.85                 # distância entre as penas do rastro
 const SOBE_S := 1.5                   # a fênix que sai do corpo
 const ESPERA_S := 0.35                # tempo do corpo cair antes de ela subir
 
@@ -67,11 +67,23 @@ func comeca_tiros() -> void:
 
 ## Fênix pequena na ponta do tiro. `tam` = comprimento em metros, bico em `ponta`.
 func ave(ponta: Vector3, dir: Vector3, tam: float) -> void:
-	if _n_aves >= MAX_AVES:
-		return
-	var b := Basis(dir, Vector3.UP, dir.cross(Vector3.UP))
-	_aves.set_instance_transform(_n_aves, Transform3D(b.scaled(Vector3.ONE * tam), ponta - dir * tam * 0.9))
-	_n_aves += 1
+	if _n_aves < MAX_AVES:
+		_aves.set_instance_transform(_n_aves, lugar_ave(ponta, dir, tam))
+		_n_aves += 1
+
+
+static func lugar_ave(ponta: Vector3, dir: Vector3, tam: float) -> Transform3D:
+	return Transform3D(Basis(dir, Vector3.UP, dir.cross(Vector3.UP)).scaled(Vector3.ONE * tam), ponta - dir * tam * 0.9)
+
+
+## Fênix sozinha, para quem precisa controlar o voo dela (queda e fim do Q).
+func nova_ave(bate: float) -> MeshInstance3D:
+	var no := MeshInstance3D.new()
+	no.mesh = _folha(7, 15)
+	no.material_override = _material(FENIX, {"desenho": _arte, "voando": true, "bate": bate})
+	no.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(no)
+	return no
 
 
 func acaba_tiros() -> void:
@@ -92,7 +104,7 @@ func estouro(onde: Vector3, quantas: int, cinzas := false) -> void:
 	for i in quantas:
 		a += 2.4
 		var rumo := Vector3(cos(a), 0, sin(a))
-		pena(onde + rumo * 0.3 + Vector3(0, randf_range(0.8, 1.6), 0), rumo * randf_range(1.4, 3.6) + Vector3(0, randf_range(1.6, 3.8), 0), randf_range(1.0, 1.7) * peso, randf_range(0.8, 1.2) * peso, 1.0 if cinzas and i % 3 else 0.0)
+		pena(onde + rumo * 0.3 + Vector3(0, randf_range(0.8, 1.6), 0), rumo * randf_range(1.4, 3.6) + Vector3(0, randf_range(1.6, 3.8), 0), randf_range(1.0, 1.7) * peso, randf_range(0.5, 0.75) * peso, 1.0 if cinzas and i % 3 else 0.0)
 
 
 func passo_penas(dt: float) -> void:
@@ -138,7 +150,7 @@ func passo_dona(m, onde: Vector3, visivel: bool, no_shift: bool, dt: float) -> v
 			for i in int(d.length() / PASSO_M):
 				var p: Vector3 = c["x"] + d.normalized() * PASSO_M * (i + 1)
 				for s in [-1.0, 1.0]:
-					pena(p + lado * s * randf_range(0.0, 0.8) + Vector3(0, randf_range(0.5, 1.5), 0), lado * s * randf_range(0.4, 2.6) - d.normalized() * randf_range(0.0, 2.0) + Vector3(0, randf_range(0.2, 1.6), 0), randf_range(1.0, 1.7), randf_range(1.0, 1.55))
+					pena(p + lado * s * randf_range(0.0, 0.8) + Vector3(0, randf_range(0.5, 1.5), 0), lado * s * randf_range(0.4, 2.6) - d.normalized() * randf_range(0.0, 2.0) + Vector3(0, randf_range(0.2, 1.6), 0), randf_range(1.0, 1.7), randf_range(0.45, 0.70))
 			c["x"] = onde
 	else:
 		c["x"] = onde
@@ -158,12 +170,7 @@ func _passo_alma(c: Dictionary, dt: float) -> void:
 	var t := clampf((c["t"] - ESPERA_S) / SOBE_S, 0.0, 1.0)
 	var vai: bool = t > 0.0 and t < 1.0
 	if vai and c["alma"] == null:
-		var no := MeshInstance3D.new()
-		no.mesh = _folha(7, 15)
-		no.material_override = _material(FENIX, {"desenho": _arte, "voando": true, "bate": 9.0})
-		no.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		add_child(no)
-		c["alma"] = no
+		c["alma"] = nova_ave(9.0)
 	if c["alma"] == null:
 		return
 	c["alma"].visible = vai
