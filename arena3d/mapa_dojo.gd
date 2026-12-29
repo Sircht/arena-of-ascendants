@@ -113,32 +113,16 @@ func _cenario() -> void:
 # dois estandartes marcando o altar
 # vasos com cipreste fora da borda, em pares iguais dos dois lados: cenário, sem colisão
 func _petalas() -> void:
-	var poeira := GPUParticles3D.new()
-	poeira.amount = 70
-	poeira.lifetime = 8.0
-	poeira.preprocess = 8.0
-	var pm := ParticleProcessMaterial.new()
-	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+	var poeira := preload("res://mundo/vfx.gd").poeira(70, 8.0, Vector2(0.13, 0.09), Color(1.0, 0.8, 0.86, 0.85))
+	var pm := poeira.process_material as ParticleProcessMaterial
 	pm.emission_box_extents = Vector3(larg * 0.45, 0.4, prof * 0.45)
 	pm.direction = Vector3(0.25, -1, 0.1)
 	pm.spread = 18.0
 	pm.initial_velocity_min = 0.25
 	pm.initial_velocity_max = 0.55
-	pm.gravity = Vector3.ZERO
 	pm.scale_min = 0.6
 	pm.scale_max = 1.3
 	pm.color = Color(1.0, 0.78, 0.84, 0.8)
-	poeira.process_material = pm
-	var quad := QuadMesh.new()
-	quad.size = Vector2(0.13, 0.09)
-	var qm := StandardMaterial3D.new()
-	qm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	qm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	qm.albedo_color = Color(1.0, 0.8, 0.86, 0.85)
-	qm.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
-	qm.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
-	quad.material = qm
-	poeira.draw_pass_1 = quad
 	poeira.position = Vector3(0, 5.5, 0)
 	poeira.visibility_aabb = AABB(Vector3(-larg * 0.6, -6, -prof * 0.6),
 		Vector3(larg * 1.2, 14, prof * 1.2))

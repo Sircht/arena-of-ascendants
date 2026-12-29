@@ -35,8 +35,7 @@ func montar(jogo) -> void:
 	g = jogo
 	show_behind_parent = true
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	mat = ShaderMaterial.new()
-	mat.shader = SHADER
+	mat = preload("res://mundo/vfx.gd").material(SHADER)
 	material = mat
 	for p in PROPS:
 		_padroes[p] = get(p)
