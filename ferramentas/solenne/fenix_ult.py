@@ -1,4 +1,4 @@
-"""Fênix da ult da skin Arauto da Fênix (assets/solenne/fenix_ult.png), desenhada pena por pena.
+"""Fênix e pena solta da skin Arauto da Fênix (assets/solenne/fenix_ult.png e pena.png), desenhada pena por pena.
 Vista de cima, voando para +x: a cauda sai da boca da arma (0, 0), as asas abrem até os lados do cone de 70 graus e o bico
 chega perto do arco. Vermelho = tom (0 fundo, 0,5 cor, 1 núcleo), verde = quanto a luz nasce ali, alfa = silhueta.
 A cor de verdade vem do shader (shaders/solenne_fenix.gdshader). Uso: python ferramentas/solenne/fenix_ult.py"""
@@ -98,3 +98,26 @@ sai = np.dstack([c / np.maximum(al, 1e-3), al * 255]).clip(0, 255).astype(np.uin
 arq = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../assets/solenne/fenix_ult.png")
 Image.fromarray(sai, "RGBA").save(arq, optimize=True)
 print(os.path.getsize(arq) // 1024, "KB")
+
+# uma pena solta, em cinza claro (o tom vira cor no efeito): rastro do Shift, impacto dos tiros e morte
+S, N = 4, 128
+solta = Image.new("RGBA", (N * S, N * S), (0, 0, 0, 0))
+p = ImageDraw.Draw(solta)
+q = np.linspace(0, 1, 45)
+eixo = np.stack([.36 + .30 * q ** 1.8, .97 - .82 * q], 1)                    # curva como pena de cauda
+tg = np.gradient(eixo, axis=0)
+tg /= np.linalg.norm(tg, axis=1)[:, None]
+w = .235 * np.interp(q, (0, .16, .20, .50, .78, .92, 1), (0, 0, .45, .85, 1, .62, .05))
+for fora, tons in ((.012, None), (0, 1)):                                 # contorno escuro e depois as barbas, uma a uma
+    for i in range(7, 44):
+        for lado in (-1, 1):
+            if i in (15, 16, 17, 28, 29) and lado > 0 or i in (21, 22, 34, 35, 36) and lado < 0:
+                continue                                                  # falhas: é o que separa pena de folha
+            n = np.array((-tg[i, 1], tg[i, 0])) * lado
+            ponta = eixo[i] + n * (w[i] + fora) + tg[i] * (.10 + fora)
+            t = .48 if tons is None else (.70 if lado > 0 else .56) + (.14 if i % 4 == 0 and lado > 0 else 0)
+            largo = tg[i] * (.021 + fora)
+            p.polygon([tuple(v * N * S) for v in (eixo[i] - largo, eixo[i] + largo, ponta + largo * .4, ponta - largo * .4)], fill=(int(255 * t),) * 3 + (255,))
+p.line([tuple(v * N * S) for v in eixo], fill=(255, 255, 255, 255), width=int(2.6 * S))
+arq = os.path.join(os.path.dirname(arq), "pena.png")
+solta.resize((N, N), Image.LANCZOS).save(arq, optimize=True)

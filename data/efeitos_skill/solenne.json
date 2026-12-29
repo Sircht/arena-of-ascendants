@@ -14,6 +14,40 @@
     "nucleo": "fff0c0",
     "vidro": "ffd9a0",
     "poeira": "c98a5a"
+   },
+   "a_mais": {
+    "tiro": {
+     "acerto": [
+      {
+       "tipo": "penas",
+       "quantidade": 1
+      }
+     ]
+    },
+    "q": {
+     "acerto": [
+      {
+       "tipo": "penas",
+       "quantidade": 8
+      }
+     ]
+    },
+    "s": {
+     "acerto": [
+      {
+       "tipo": "penas",
+       "quantidade": 7
+      }
+     ]
+    },
+    "r": {
+     "acerto": [
+      {
+       "tipo": "penas",
+       "quantidade": 10
+      }
+     ]
+    }
    }
   }
  },

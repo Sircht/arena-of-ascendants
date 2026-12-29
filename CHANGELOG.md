@@ -1,3 +1,8 @@
+## Próxima versão: penas de fogo no Arauto da Fênix
+- Na skin Arauto da Fênix, o Shift deixa um rastro de penas em chamas que viram brasa no chão. Cada fragmento e o raio do Q voam como uma fênix pequena, e os impactos soltam penas. Quando ela cai, sobram cinzas e uma fênix sobe do corpo.
+- Só visual: a cura continua verde, os números não mudam e a Solenne normal fica igual.
+- Onde mexer: `arena3d/solenne_fenix_3d.gd`, `shaders/solenne_pena.gdshader` e `a_mais` na variante `fenix` de `ferramentas/solenne/receitas.py`. `a_mais` serve para qualquer skin: ver `docs/EFEITOS_SKILL.md`.
+
 ## Próxima versão: fênix na ult do Arauto da Fênix
 - Na skin Arauto da Fênix, a área do Nascer do Sol virou uma fênix de asas abertas, com borda de fogo. Ela acende da cauda ao bico enquanto a ult carrega e, no disparo, levanta voo e se desfaz em brasa. Para quem vai levar o tiro, a fênix é vermelha.
 - Só visual: área, tempo, dano e cura são os mesmos, e a Solenne normal não muda.

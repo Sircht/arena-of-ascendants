@@ -18,7 +18,7 @@ extends RefCounted
 
 const PASTA := "res://data/efeitos_skill/"
 const FASES := ["preparo", "impacto", "saida", "acerto", "continuo"]
-const TIPOS := ["sprite", "corte", "anel", "muro", "particulas", "rastro", "luz", "cena", "som", "tremor"]
+const TIPOS := ["sprite", "corte", "anel", "muro", "particulas", "rastro", "luz", "cena", "som", "tremor", "penas"]
 const CORES := ["cor", "nucleo", "cor_fim"]
 const NIVEL_VALE_S := 0.3      # sem novo skill_nivel por este tempo, a camada contínua apaga
 const FILA_MAX := 400          # sem cena 3D ninguém esvazia a fila: não deixa crescer
@@ -83,7 +83,8 @@ static func receita(chave: String, variante := "") -> Dictionary:
 			"aviso_padrao": bool(crua.get("aviso_padrao", true))}
 		for fase in FASES:
 			var camadas: Array = []
-			for c in crua.get(fase, []):
+			var a_mais: Dictionary = (v.get("a_mais", {}) as Dictionary).get(p[1], {})   # camadas só desta skin
+			for c in crua.get(fase, []) + a_mais.get(fase, []):
 				for pronta in _expandir(c, modelos, 0):
 					if str(pronta.get("tipo", "")) == "anel" and not pronta.has("terra"):
 						pronta["terra"] = float(arq.get("terra", 0.0))   # 1 = as ondas deste herói racham o chão; 0 = energia rasteira

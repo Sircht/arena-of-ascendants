@@ -5,6 +5,7 @@ extends Node3D
 
 const SS := preload("res://herois/skills_solenne.gd")
 const SKINS := preload("res://nucleo/skins_heroi.gd")
+const PLUMAS := preload("res://arena3d/solenne_fenix_3d.gd")
 const LUZ := preload("res://shaders/solenne_luz.gdshader")
 const FENIX := preload("res://shaders/solenne_fenix.gdshader")
 const RISCO := preload("res://shaders/solenne_risco.gdshader")
@@ -21,6 +22,7 @@ static var _malha_caco: ArrayMesh
 
 var _frag: MultiMeshInstance3D
 var _raios: Array = []                # {no, mat, t, de, ate}
+var _plumas: Node3D = null            # penas, asas do tiro e morte: só com a skin Arauto da Fênix na partida
 var _por_dona := {}                   # lutador -> {luz, frasco, cacos, mira, a, giro}
 
 
@@ -86,6 +88,7 @@ func _sem_sombra(no: GeometryInstance3D) -> void:
 
 ## Uma vez por quadro. `ve` diz se o corpo do lutador aparece nesta tela.
 func atualizar(sim, mundo: Callable, ve: Callable, dt: float) -> void:
+	_passo_plumas(sim, mundo, ve, dt)
 	_passo_tiros(sim, mundo, dt)
 	for m in _por_dona.keys():
 		if not m in sim.P:
@@ -94,9 +97,33 @@ func atualizar(sim, mundo: Callable, ve: Callable, dt: float) -> void:
 			if _por_dona[m]["ave"] != null:
 				_por_dona[m]["ave"].queue_free()
 			_por_dona.erase(m)
+			if _plumas != null:
+				_plumas.esquecer(m)
 	for m in sim.P:
 		if m.cls == "solenne":
 			_passo_dona(sim, m, mundo, ve, dt)
+
+
+## Impacto da skin Arauto da Fênix (camada "penas" de data/efeitos_skill/solenne.json).
+func penas(onde: Vector3, quantas: int) -> void:
+	if _plumas != null:
+		_plumas.estouro(onde, quantas)
+
+
+func _passo_plumas(sim, mundo: Callable, ve: Callable, dt: float) -> void:
+	for m in sim.P:
+		if m.cls != "solenne":
+			continue
+		var arte := _cor_skin(sim, m, "ult")
+		if arte == "":
+			continue
+		if _plumas == null:
+			_plumas = PLUMAS.new(load(arte))
+			add_child(_plumas)
+		var recuando: bool = m.dash > 0.0 or (not m.seq.is_empty() and m.seq_left > 0.0 and str(m.seq[0]) == "recuo")
+		_plumas.passo_dona(m, mundo.call(m.x, m.y), ve.call(m) and not sim.fora_da_tela(m), recuando, dt)
+	if _plumas != null:
+		_plumas.passo_penas(dt)
 
 
 # ---------------------------------------------------------------- fragmentos e raio
@@ -105,6 +132,8 @@ func _passo_tiros(sim, mundo: Callable, dt: float) -> void:
 	var mm := _frag.multimesh
 	var n := 0
 	var vivos := {}
+	if _plumas != null:
+		_plumas.comeca_tiros()
 	for p in sim.na_tela(sim.proj):
 		if not p is Dictionary or not p.get("solenne", false) or p.get("o") == null:
 			continue
@@ -116,6 +145,8 @@ func _passo_tiros(sim, mundo: Callable, dt: float) -> void:
 		var forte: bool = p.get("sl_forte", false)
 		if str(p["src"]) == "q":
 			vivos[int(p["sl_id"]) * 100 + sim.P.find(p["o"])] = [aqui + dir * 0.4, aqui - dir * minf(andou, 14.0), _cor_skin(sim, p["o"], "tiro")]
+			if _plumas != null and _cor_skin(sim, p["o"], "ult") != "":
+				_plumas.ave(aqui + dir * 0.5, dir, clampf(andou, 0.8, 2.8))
 		elif n < MAX_FRAG:
 			var comp := clampf(andou, 0.35, 1.7) * (1.25 if forte else 1.0)
 			var base := Basis(dir * comp, Vector3.UP * 0.42, dir.cross(Vector3.UP) * (0.62 if forte else 0.42))
@@ -124,10 +155,14 @@ func _passo_tiros(sim, mundo: Callable, dt: float) -> void:
 			var tiro := _cor_skin(sim, p["o"], "tiro")
 			if tiro != "":
 				cor.a = 0.0
+				if _plumas != null and _cor_skin(sim, p["o"], "ult") != "":
+					_plumas.ave(aqui + dir * 0.25, dir, clampf(andou * 0.7, 0.4, 1.35 if forte else 1.1))
 				(_frag.material_override as ShaderMaterial).set_shader_parameter("cor_skin", Color(tiro))
 			mm.set_instance_color(n, cor)
 			n += 1
 	mm.visible_instance_count = n
+	if _plumas != null:
+		_plumas.acaba_tiros()
 	for id in vivos:
 		_raio_de(id, vivos[id][0], vivos[id][1], vivos[id][2])
 	for r in _raios:

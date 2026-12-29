@@ -54,7 +54,7 @@ Chame no lugar onde a skill é simulada (anfitrião). O convidado recebe a chama
 ```json
 {
   "paleta": {"principal": "5fc4ff", "nucleo": "ffffff"},
-  "variantes": {"beta": {"paleta": {"principal": "ff5a4a"}, "escala": 1.1}},
+  "variantes": {"beta": {"paleta": {"principal": "ff5a4a"}, "escala": 1.1, "a_mais": {"q1": {"acerto": [{"usa": "faiscas"}]}}}},
   "skills": {
     "q1": {
       "preparo": [
@@ -111,6 +111,8 @@ Todo fogo de skill usa o mesmo desenho: três tons com corte seco, feito na plac
 No chão não há círculo em volta. `aviso_chao` e `onda_chao` racham a pedra quando o arquivo do herói tem `"terra": 1`; sem o campo, correm como energia pelo chão. `fx.ring()` também vira onda no chão na partida 3D.
 
 Área que dura (`dur` maior que zero) ganha o chão sozinha em `arena3d/chao_vivo_3d.gd`: beira na cor do herói, vermelha se for do inimigo. Com receita (`efx`) ela desenha só a beira. Rastro de dash: dê às áreas o mesmo texto em `"trilha"` e a posição em `"ordem"`, e elas viram uma faixa única com labaredas (`"trilha_alto"` muda a altura do fogo). O aviso vermelho do golpe inimigo continua em `interface/indicadores.gd`.
+
+`penas` (campo `quantidade`) solta as penas em chamas da skin Arauto da Fênix, desenhadas em `arena3d/solenne_fenix_3d.gd`. `a_mais`, dentro da variante, acrescenta camadas a uma skill só naquela skin de herói.
 
 ## Juicy sem poluir
 
