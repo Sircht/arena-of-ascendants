@@ -1,0 +1,38 @@
+name: temp-cartas-ajuste
+on:
+  push:
+    branches: [cartas-arte-todas]
+    paths: ['.github/workflows/temp-cartas-ajuste.yml']
+permissions:
+  contents: write
+jobs:
+  ajustar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: cartas-arte-todas
+      - name: Ajustar referencias 512 para 384
+        shell: bash
+        run: |
+          set -euo pipefail
+          grep -rn '512' data/cartas_arte.json interface/cartas_arte.gd interface/ui_cards.gd ferramentas/testes/teste_cartas_arte.gd ferramentas/testes/teste_artes_padronizadas.gd || true
+          python3 - <<'PY'
+          import pathlib
+          files=['ferramentas/testes/teste_cartas_arte.gd','interface/cartas_arte.gd','interface/ui_cards.gd']
+          for f in files:
+              p=pathlib.Path(f)
+              s=p.read_text(encoding='utf-8')
+              n=s.count('512')
+              s=s.replace('512','384').replace('blocos 4','blocos 3').replace('4\u00d74','3\u00d73')
+              p.write_text(s,encoding='utf-8')
+              print(f,'512->384:',n)
+          PY
+          grep -rn '512' data/cartas_arte.json interface/cartas_arte.gd interface/ui_cards.gd ferramentas/testes/teste_cartas_arte.gd || true
+          rm -f .github/workflows/temp-cartas-ajuste.yml
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -A
+          git diff --cached --stat
+          git commit -m 'Cartas: referencias de entrega 384 (pacote otimizado)'
+          git push origin HEAD:cartas-arte-todas
