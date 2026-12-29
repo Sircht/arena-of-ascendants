@@ -35,7 +35,7 @@
    }
   },
   "brom": {
-   "nome": "Brom",
+   "nome": "Magnus",
    "icones": {
     "b": "res://assets/ui/icones_skill_pintados/brom/brom_basico.png",
     "q": "res://assets/ui/icones_skill_pintados/brom/brom_q.png",
@@ -90,7 +90,7 @@
    }
   },
   "vorana": {
-   "nome": "Vorana",
+   "nome": "Ember",
    "icones": {
     "b": "res://assets/ui/icones_skill_pintados/vorana/vorana_basico.png",
     "q": "res://assets/ui/icones_skill_pintados/vorana/vorana_q.png",
@@ -145,7 +145,7 @@
     }
   },
   "solenne": {
-    "nome": "Solenne",
+    "nome": "Selenne",
     "icones": {
       "b": "res://assets/ui/icones_skill_pintados/solenne/solenne_basico.png",
       "q": "res://assets/ui/icones_skill_pintados/solenne/solenne_q.png",
@@ -156,7 +156,7 @@
     }
   },
   "gravion": {
-   "nome": "Gravion",
+   "nome": "Gravithar",
    "icones": {
     "b": "res://assets/ui/icones_skill_pintados/gravion/gravion_basico.png",
     "q": "res://assets/ui/icones_skill_pintados/gravion/gravion_q.png",

@@ -19,7 +19,7 @@
   },
   "brom": {
    "terra": "Coroa Ígnea",
-   "resumo": "Brom desceu da Coroa Ígnea com barba, bigode e um martelo moldado de um pilar primordial. Quanto mais apanha, mais a fúria cresce, até o Colosso despertar. Quem ouve o rugido dele de perto já perdeu metade da luta. A habilidade suprema se chama Colosso de Fúria; entre os clãs, o nome popular é O Colosso do Fundamento."
+   "resumo": "Magnus desceu da Coroa Ígnea com barba, bigode e um martelo moldado de um pilar primordial. Quanto mais apanha, mais a fúria cresce, até o Colosso despertar. Quem ouve o rugido dele de perto já perdeu metade da luta. A habilidade suprema se chama Colosso de Fúria; entre os clãs, o nome popular é O Colosso do Fundamento."
   },
   "ves": {
    "terra": "Terraços Inferiores de Asterion",
@@ -31,7 +31,7 @@
   },
   "vorana": {
    "terra": "Coroa Ígnea; sem endereço fixo",
-   "resumo": "Vorana, a Faísca Errante, nunca dormiu duas noites no mesmo lugar. O fogo mora nos dedos dela: aponta como quem brinca, atira como quem não erra. Entrou na arena por curiosidade, ficou pela bagunça e só para de girar quando não sobra ninguém de pé."
+   "resumo": "Ember, a Faísca Errante, nunca dormiu duas noites no mesmo lugar. O fogo mora nos dedos dela: aponta como quem brinca, atira como quem não erra. Entrou na arena por curiosidade, ficou pela bagunça e só para de girar quando não sobra ninguém de pé."
   },
   "atlas": {
    "terra": "O Firmamento Partido",
@@ -51,7 +51,7 @@
   },
   "gravion": {
    "terra": "O penhasco onde nada cai",
-   "resumo": "Gravion cresceu num penhasco em que as pedras flutuam e aprendeu cedo que cair é uma escolha. Seis lâminas seguem as mãos dele como se tivessem saudade. Não corre atrás de ninguém: crava o caminho antes, deixa o outro achar que escapou e aparece na lâmina que já estava lá. A cicatriz no rosto é da única vez em que errou a conta."
+   "resumo": "Gravithar cresceu num penhasco em que as pedras flutuam e aprendeu cedo que cair é uma escolha. Seis lâminas seguem as mãos dele como se tivessem saudade. Não corre atrás de ninguém: crava o caminho antes, deixa o outro achar que escapou e aparece na lâmina que já estava lá. A cicatriz no rosto é da única vez em que errou a conta."
   },
   "anthares": {
     "terra": "O reino debaixo da estrela vermelha",
@@ -59,7 +59,7 @@
   },
   "solenne": {
     "terra": "O farol no fim da noite",
-    "resumo": "Solenne cuidava do farol mais alto da costa, onde o sol encosta primeiro. Quando a escuridão subiu, os remédios acabaram e só sobrou a luz: ela guardou o amanhecer em frascos de vidro, carregou a espingarda do avô com ele e atirou no primeiro ferido que viu. Funcionou. Desde então cura à distância, mira em quem está atrás e só fica brava com quem se abaixa."
+    "resumo": "Selenne cuidava do farol mais alto da costa, onde o sol encosta primeiro. Quando a escuridão subiu, os remédios acabaram e só sobrou a luz: ela guardou o amanhecer em frascos de vidro, carregou a espingarda do avô com ele e atirou no primeiro ferido que viu. Funcionou. Desde então cura à distância, mira em quem está atrás e só fica brava com quem se abaixa."
   }
  },
   "tekton": {

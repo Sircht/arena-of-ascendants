@@ -1,5 +1,5 @@
 {
-  "_LEIA": "Todos os números do jogo. Ordem do arquivo: 1) geral (movimento, visão, moitas, combate, rodadas), 2) zona, 3) pocao, 4) buffs, 5) ataque_andando, 6) rodada, 7) bots, 8) heróis: war Valeron, arc Lyra, mag Boreas, dk Nocthar, brom Brom, ves Vesper, aion Aion, atlas Atlas, daiken Daiken, vorana Vorana, mori Mori, aurelia Aurelia, gravion Gravion, anthares Anthares, solenne Solenne. Cada herói traz identidade, atributos e skills (b = botão esquerdo, q, e, r = ultimate, s = SHIFT). Dentro da skill: textos, tipo de dano e escalas, recarga, dano, alcance e o resto. Campo que começa com _ é só explicação, o jogo não usa. 24 px = 1 metro. Depois de mudar: F5 no jogo recarrega, e ferramentas/testar.bat confere.",
+  "_LEIA": "Todos os números do jogo. Ordem do arquivo: 1) geral (movimento, visão, moitas, combate, rodadas), 2) zona, 3) pocao, 4) buffs, 5) ataque_andando, 6) rodada, 7) bots, 8) heróis: war Valeron, arc Lyra, mag Boreas, dk Nocthar, brom Magnus, ves Vesper, aion Aion, atlas Atlas, daiken Daiken, vorana Ember, mori Mori, aurelia Aurelia, gravion Gravithar, anthares Anthares, solenne Selenne. Cada herói traz identidade, atributos e skills (b = botão esquerdo, q, e, r = ultimate, s = SHIFT). Dentro da skill: textos, tipo de dano e escalas, recarga, dano, alcance e o resto. Campo que começa com _ é só explicação, o jogo não usa. 24 px = 1 metro. Depois de mudar: F5 no jogo recarrega, e ferramentas/testar.bat confere.",
   "geral": {
     "_movimento": "Movimento estilo arena de cima (WASD nos eixos da tela, mira no mouse): aceleracao_s = segundos de parado ate a velocidade maxima (0,08 para 0,07 em 14/12/2026, resposta mais rapida); parada_s = de andando ate parar (virar para o lado oposto e 2x mais rapido). mouse_no_wasd = influencia padrao do mouse no angulo do WASD, 0 desde 16/12/2026, WASD puro e mouse so mira (1 = WASD em volta da mira; o jogador pode ligar no slider Mouse no WASD das Configuracoes, salvo neste PC). Config antiga no padrao velho de 0,5 migra uma vez para 0, valor escolhido diferente de 0,5 fica como esta. mouse_no_wasd_perto_px/longe_px = distancia do mouse ao heroi em que a influencia entra aos poucos (colado nao gira). Mirar para tras do movimento nao puxa, para nao quebrar a fuga atirando. Velocidades dos herois cortadas 15 por cento em 13/12/2026 (war 138 para 117, arc 182 para 155, mag 168 para 143, dk 176 para 150, brom 134 para 114, ves 160 para 136) para leitura mais pesada no estilo arena.",
     "aceleracao_s": 0.07,
@@ -669,7 +669,7 @@
   },
   "brom": {
     "nome": "Tanque",
-    "heroi": "Brom",
+    "heroi": "Magnus",
     "titulo": "o Coração da Montanha",
     "papel": "Tanque",
     "dificuldade": 1.0,
@@ -1265,7 +1265,7 @@
   },
   "vorana": {
     "nome": "Pistoleira",
-    "heroi": "Vorana",
+    "heroi": "Ember",
     "titulo": "a Faísca Errante",
     "papel": "Atiradora",
     "dificuldade": 2.0,
@@ -1626,7 +1626,7 @@
   },
   "gravion": {
     "nome": "Assassino",
-    "heroi": "Gravion",
+    "heroi": "Gravithar",
     "titulo": "o Gume Suspenso",
     "papel": "Assassino",
     "dificuldade": 3.0,
@@ -1842,7 +1842,7 @@
   },
   "solenne": {
     "nome": "Guardiã",
-    "heroi": "Solenne",
+    "heroi": "Selenne",
     "titulo": "a Guardiã do Sol Nascente",
     "papel": "Suporte",
     "dificuldade": 2.0,

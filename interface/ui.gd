@@ -1275,7 +1275,7 @@ static func status_tip(g, m, hover: Dictionary, agora: float) -> void:
 				col = Color(1.0, 0.42, 0.22)
 			"fúria":
 				titulo = "Fúria"
-				desc = "Durante a transformação Colosso, Brom fica mais veloz."
+				desc = "Durante a transformação Colosso, Magnus fica mais veloz."
 				col = Color(1.0, 0.5, 0.2)
 			"velocidade":
 				titulo = "Velocidade"
@@ -1338,16 +1338,16 @@ static func passiva_dados(g, m) -> Dictionary:
 				CONTA.pct(E.get("custo_salvar", 0.15)), num(B.get("chama_recarga", 90.0))]}
 		"vorana":
 			var Q: Dictionary = g.BAL.get("vorana", {}).get("skills", {}).get("q", {})
-			return {"nome": "Pavio Aceso", "desc": "Q aplica Brasa por %s s. O próximo tiro da Vorana no alvo consome a marca e explode, causando %s de dano em área de %s m." % [num(float(Q.get("marca_duracao", 4.0))), num(float(Q.get("dano_brasa", 80.0))), num(float(Q.get("raio_brasa", 54.0)) / 24.0)]}
+			return {"nome": "Pavio Aceso", "desc": "Q aplica Brasa por %s s. O próximo tiro da Ember no alvo consome a marca e explode, causando %s de dano em área de %s m." % [num(float(Q.get("marca_duracao", 4.0))), num(float(Q.get("dano_brasa", 80.0))), num(float(Q.get("raio_brasa", 54.0)) / 24.0)]}
 		"aurelia": return {"nome": "Luz da Aurora", "desc": "O terceiro golpe da maça, quando acerta, cura Aurelia em %s da vida máxima e o aliado mais ferido por perto em %s. Sem aliado ferido por perto, a cura dela aumenta %s." % [CONTA.pct(B.get("luz_cura", 0.02)), CONTA.pct(B.get("luz_aliado", 0.03)), CONTA.pct(float(B.get("luz_sozinha", 1.5)) - 1.0)]}
-		"gravion": return {"nome": "Seis Lâminas", "desc": "Passar por uma lâmina cravada deixa Gravion %s mais rápido por %s s e faz o próximo ataque básico causar %s a mais de dano. Cada lâmina vale uma vez. Cabem até %s no chão." % [CONTA.pct(float(g.buffs_cfg().get("velocidade", {}).get("bonus", 0.2))), num(float(g.BAL["gravion"].get("passiva_corrida", 1.5))), CONTA.pct(g.BAL["gravion"].get("passiva_dano", 0.4)), num(float(B.get("limite", 6.0)))]}
+		"gravion": return {"nome": "Seis Lâminas", "desc": "Passar por uma lâmina cravada deixa Gravithar %s mais rápido por %s s e faz o próximo ataque básico causar %s a mais de dano. Cada lâmina vale uma vez. Cabem até %s no chão." % [CONTA.pct(float(g.buffs_cfg().get("velocidade", {}).get("bonus", 0.2))), num(float(g.BAL["gravion"].get("passiva_corrida", 1.5))), CONTA.pct(g.BAL["gravion"].get("passiva_dano", 0.4)), num(float(B.get("limite", 6.0)))]}
 		"anthares": return {"nome": "Lâmina Acesa", "desc": "Cada golpe que acerta um herói acende mais a lâmina, até %s vezes, e cada vez o ataque básico alcança %s m a mais. Apaga depois de %s s sem acertar ninguém." % [num(float(g.BAL["anthares"].get("passiva_niveis", 3.0))), num(snappedf(float(g.BAL["anthares"].get("passiva_alcance", 10.0)) / 24.0, 0.1)), num(float(g.BAL["anthares"].get("passiva_duracao", 5.0)))]}
-		"solenne": return {"nome": "Luz Atravessada", "desc": "Fragmento do básico ou raio do Q que passa por um aliado ou pela luz do frasco causa %s a mais de dano e, se acertar um inimigo, cura Solenne em %s da vida máxima. Sem aliado por perto, a cura sobe para %s. Vale uma vez por tiro." % [CONTA.pct(g.BAL["solenne"].get("passiva_dano", 0.25)), CONTA.pct(g.BAL["solenne"].get("passiva_cura", 0.015)), CONTA.pct(g.BAL["solenne"].get("passiva_cura_sozinha", 0.025))]}
+		"solenne": return {"nome": "Luz Atravessada", "desc": "Fragmento do básico ou raio do Q que passa por um aliado ou pela luz do frasco causa %s a mais de dano e, se acertar um inimigo, cura Selenne em %s da vida máxima. Sem aliado por perto, a cura sobe para %s. Vale uma vez por tiro." % [CONTA.pct(g.BAL["solenne"].get("passiva_dano", 0.25)), CONTA.pct(g.BAL["solenne"].get("passiva_cura", 0.015)), CONTA.pct(g.BAL["solenne"].get("passiva_cura_sozinha", 0.025))]}
 		"tekton":
 			var T: Dictionary = g.BAL["tekton"]
 			return {"nome": "Geometria Viva", "desc": "Até %s obeliscos ficam de pé e uma linha de luz liga os que estão a até %s m um do outro. Inimigo que cruza a linha fica %s mais lento por %s s. Só ataque básico quebra um obelisco, em %s golpes. Quebrado, ou longe demais de você, devolve metade da recarga de uma carga." % [num(float(T.get("limite", 3.0))), num(float(T.get("liga", 240.0)) / 24.0), CONTA.pct(T.get("linha_lentidao", 0.2)), num(float(T.get("linha_lentidao_s", 1.0))), num(float(T.get("golpes", 5.0)))]}
 		"daiken": return {"nome": "Ressonância", "desc": "Usar Q, E, R ou SHIFT carrega a próxima palma básica com uma onda dourada e dano extra."}
-		"brom": return {"nome": "Fúria", "desc": "Causar e receber dano enche a barra da Fúria. O ganho base de Brom é 1,3× a taxa normal; modificadores de furia_ganho alteram esse multiplicador. Com a barra cheia, R o transforma no Colosso."}
+		"brom": return {"nome": "Fúria", "desc": "Causar e receber dano enche a barra da Fúria. O ganho base de Magnus é 1,3× a taxa normal; modificadores de furia_ganho alteram esse multiplicador. Com a barra cheia, R o transforma no Colosso."}
 		"war":
 			var war: Dictionary = g.BAL.get("war", {})
 			if war.has_all(["passiva", "impeto_max", "impeto_bonus"]):

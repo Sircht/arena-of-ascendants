@@ -48,7 +48,7 @@ const DADOS := {
 		"keys": ["Estilhaço", "Lança", "Muralha", "Zero Abs.", "Blink"]},
 	"dk": {"name": "Nocthar", "classe": "Feiticeiro", "titulo": "o Herdeiro do Eclipse", "hp": 900.0, "spd": 176.0, "q": 5.5, "e": 9.0, "s": 4.0,
 		"keys": ["Orbes", "Corrente", "Passo Sombrio", "Eclipse", "Névoa"]},
-	"brom": {"name": "Brom", "classe": "Tanque", "titulo": "o Coração da Montanha", "hp": 1700.0, "spd": 134.0, "q": 6.0, "e": 9.0, "s": 4.0,
+	"brom": {"name": "Magnus", "classe": "Tanque", "titulo": "o Coração da Montanha", "hp": 1700.0, "spd": 134.0, "q": 6.0, "e": 9.0, "s": 4.0,
 		"keys": ["Martelada", "Terremoto", "Rugido", "Colosso", "Avalanche"]},
 	"ves": {"name": "Vesper", "classe": "Assassina", "titulo": "a Lâmina entre Sombras", "hp": 1000.0, "spd": 160.0, "q": 6.0, "e": 10.0, "s": 8.0,
 		"keys": ["Corte Duplo", "Corte em X", "Marca da Morte", "Dança das Lâminas", "Passo Sombrio"]},
@@ -58,17 +58,17 @@ const DADOS := {
 		"keys": ["Socos", "Órbita", "Pilares", "Firmamento", "Marcha"]},
 	"daiken": {"name": "Daiken", "classe": "Lutador", "titulo": "o Monge das Ondas", "hp": 1150.0, "spd": 172.0, "q": 7.0, "e": 9.0, "s": 6.0,
 		"keys": ["Palmas", "Três Badaladas", "Toque que Para o Ar", "Grande Badalada", "Passo do Sino"]},
-	"vorana": {"name": "Vorana", "classe": "Pistoleira", "titulo": "a Faísca Errante", "hp": 900.0, "spd": 146.0, "q": 5.5, "e": 9.0, "s": 7.0,
+	"vorana": {"name": "Ember", "classe": "Pistoleira", "titulo": "a Faísca Errante", "hp": 900.0, "spd": 146.0, "q": 5.5, "e": 9.0, "s": 7.0,
 		"keys": ["Dedo no Gatilho", "Tiro Engatilhado", "Aro de Fogo", "Pião de Fogo", "Risca-Fósforo"]},
 	"mori": {"name": "Mori", "classe": "Coveiro", "titulo": "o Coveiro que Não Enterra Ninguém", "hp": 1650.0, "spd": 116.0, "q": 10.0, "e": 14.0, "s": 9.0,
 		"keys": ["Pá Fúnebre", "Jazigo de Lírios", "Elo da Lanterna", "Vigília Eterna", "Marcha Fúnebre"]},
 	"aurelia": {"name": "Aurelia", "classe": "Paladina", "titulo": "a Paladina da Aurora", "hp": 1500.0, "spd": 128.0, "q": 6.5, "e": 10.0, "s": 8.0,
 		"keys": ["Maça da Aurora", "Golpe Solar", "Égide da Aurora", "Ascensão Seráfica", "Queda do Julgamento"]},
-	"gravion": {"name": "Gravion", "classe": "Assassino", "titulo": "o Gume Suspenso", "hp": 950.0, "spd": 150.0, "q": 7.0, "e": 9.0, "s": 7.0,
+	"gravion": {"name": "Gravithar", "classe": "Assassino", "titulo": "o Gume Suspenso", "hp": 950.0, "spd": 150.0, "q": 7.0, "e": 9.0, "s": 7.0,
 		"keys": ["Lâmina Cravada", "Desvio", "Retorno", "Suspensão", "Atração"]},
 	"anthares": {"name": "Anthares", "classe": "Lutador", "titulo": "o Rei da Estrela Vermelha", "hp": 1550.0, "spd": 120.0, "q": 6.5, "e": 10.0, "s": 9.0,
 		"keys": ["Corte Real", "Maré de Fogo", "Exílio", "Duelo Real", "Marcha do Rei"]},
-	"solenne": {"name": "Solenne", "classe": "Guardiã", "titulo": "a Guardiã do Sol Nascente", "hp": 1050.0, "spd": 136.0, "q": 6.5, "e": 10.0, "s": 8.0,
+	"solenne": {"name": "Selenne", "classe": "Guardiã", "titulo": "a Guardiã do Sol Nascente", "hp": 1050.0, "spd": 136.0, "q": 6.5, "e": 10.0, "s": 8.0,
 		"keys": ["Fragmentos Solares", "Luz Concentrada", "Essência do Alvorecer", "Nascer do Sol", "Propulsão Solar"]},
 	"tekton": {"name": "Tekton", "classe": "Mago", "titulo": "o Arquiteto Astral", "hp": 950.0, "spd": 132.0, "q": 7.0, "e": 10.0, "s": 9.0,
 		"keys": ["Prisma", "Erguer Obelisco", "Fechar a Linha", "Pirâmide Celeste", "Trânsito Astral"]}
@@ -80,7 +80,7 @@ const DADOS := {
 # Opcionais: block (guarda), hurt (levando dano), up/down_run (andando de costas/de frente),
 # charge (carregando tiro), run_fps/walk_fps (velocidade da animação), soft (filtro suave).
 const QUADROS := {
-	# Valeron, Brom, Thalion e Nyxar (folhas no estilo do Nyxar, fundo tirado e pés alinhados):
+	# Valeron, Magnus, Thalion e Nyxar (folhas no estilo do Nyxar, fundo tirado e pés alinhados):
 	# pés na borda de baixo e corpo no meio da imagem. "dash" é lista: o quadro segue o progresso do shift.
 	"war": {"idle": ["idle", "idle2", "idle3", "idle4"], "run": ["run1", "run2", "run3", "run4"], "run_fps": 11.0,
 		"up": ["back1", "back2", "back3", "back4", "back5"], "down_run": ["front1", "front2", "front3", "front4", "front5"], "walk_fps": 8.0,
@@ -117,7 +117,7 @@ const QUADROS := {
 	# Daiken: modelo 3D (assets/daiken/3d/daiken.glb), sprite e a arte da selecao.
 	"daiken": {"idle": ["selecao"], "run": ["selecao"], "run_fps": 11.0,
 		"dash": "selecao", "stun": "selecao", "down": "selecao", "soft": true},
-	# Vorana: modelo 3D (assets/vorana/3d/vorana.glb), sprite e a arte da selecao.
+	# Ember: modelo 3D (assets/vorana/3d/vorana.glb), sprite e a arte da selecao.
 	"vorana": {"idle": ["selecao"], "run": ["selecao"], "run_fps": 11.0,
 		"dash": "selecao", "stun": "selecao", "down": "selecao", "soft": true},
 	# Mori: modelo 3D (assets/mori/3d/mori.glb), sprite e a arte da selecao.
@@ -126,13 +126,13 @@ const QUADROS := {
 	# Aurelia (em teste): modelo 3D (assets/aurelia/3d/aurelia.glb), sprite é a arte da seleção.
 	"aurelia": {"idle": ["selecao"], "run": ["selecao"], "run_fps": 10.0,
 		"dash": "selecao", "stun": "selecao", "down": "selecao", "soft": true},
-	# Gravion: modelo 3D (assets/gravion/3d/gravion.glb), sprite é a arte da seleção.
+	# Gravithar: modelo 3D (assets/gravion/3d/gravion.glb), sprite é a arte da seleção.
 	"gravion": {"idle": ["selecao"], "run": ["selecao"], "run_fps": 12.0,
 		"dash": "selecao", "stun": "selecao", "down": "selecao", "soft": true},
 	# Anthares: modelo 3D (assets/anthares/3d/anthares.glb), sprite é a arte da seleção.
 	"anthares": {"idle": ["selecao"], "run": ["selecao"], "run_fps": 10.0,
 		"dash": "selecao", "stun": "selecao", "down": "selecao", "soft": true},
-	# Solenne: modelo 3D (assets/solenne/3d/solenne.glb), sprite é a arte da seleção.
+	# Selenne: modelo 3D (assets/solenne/3d/solenne.glb), sprite é a arte da seleção.
 	"solenne": {"idle": ["selecao"], "run": ["selecao"], "run_fps": 11.0,
 		"dash": "selecao", "stun": "selecao", "down": "selecao", "soft": true},
 	# Tekton: modelo 3D (assets/tekton/3d/tekton.glb), sprite é a arte da seleção.

@@ -494,7 +494,7 @@
     "visivel": true
   },
   "artes_destaque": {
-    "explicacao": "Artes padronizadas de corpo inteiro (data/artes_padronizadas.json, splash 768x1152 igual para Lyra, Nocthar, Valeron, Brom, Boreas, Vesper e Aion nas duas formas) onde o herói aparece grande: seleção solo, seleção da sala, hub, escolha rápida e versus. Escala, brilho e descida iguais para todos os padronizados, sem ajuste por herói. Atlas segue com a arte atual, pendente de padronizar. contorno é a sombra atrás do corpo que separa do fundo. Mexeu aqui, muda em todas as telas. Boneco solto no fundo, sem quadrado, caixa ou moldura delimitando o PNG inteiro; destaque so por luz, escala e nome (ordem de Christopher, 16/12/2026).",
+    "explicacao": "Artes padronizadas de corpo inteiro (data/artes_padronizadas.json, splash 768x1152 igual para Lyra, Nocthar, Valeron, Magnus, Boreas, Vesper e Aion nas duas formas) onde o herói aparece grande: seleção solo, seleção da sala, hub, escolha rápida e versus. Escala, brilho e descida iguais para todos os padronizados, sem ajuste por herói. Atlas segue com a arte atual, pendente de padronizar. contorno é a sombra atrás do corpo que separa do fundo. Mexeu aqui, muda em todas as telas. Boneco solto no fundo, sem quadrado, caixa ou moldura delimitando o PNG inteiro; destaque so por luz, escala e nome (ordem de Christopher, 16/12/2026).",
     "padrao": {
       "escala": 0.92,
       "brilho": 1.0,

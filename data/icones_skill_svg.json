@@ -35,7 +35,7 @@
    }
   },
   "brom": {
-   "nome": "Brom",
+   "nome": "Magnus",
    "icones": {
     "p": "res://assets/ui/icones_skill/brom/brom_passiva.svg",
     "b": "res://assets/ui/icones_skill/brom/brom_basico.svg",
@@ -79,7 +79,7 @@
    }
   },
   "vorana": {
-   "nome": "Vorana",
+   "nome": "Ember",
    "icones": {
     "p": "res://assets/ui/icones_skill/vorana/vorana_passiva.svg",
     "b": "res://assets/ui/icones_skill/vorana/vorana_basico.svg",
