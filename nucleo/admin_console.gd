@@ -63,7 +63,7 @@ static func ajuda(cargo: String) -> Array:
 		l.append("gold <n> - define seu Gold (sem cobranca)")
 		l.append("item listar | item dar <id> - lista/da item da loja (sem cobranca)")
 		l.append("hub <acao> [heroi] - acoes do antigo painel do lobby (hub listar)")
-		l.append("obs <acao> - observador/balance da partida (obs listar)")
+		l.append("obs bots - partida local so de bots em fantasma (obs listar)")
 		l.append("balance listar | balance <campo> <valor> | balance salvar")
 	if cargo == "saint":
 		l.append("cargos listar | cargos adicionar <nome> <admin|moderador> | cargos remover <nome>")
@@ -164,8 +164,9 @@ static func executar(texto: String, nome: String, prof: Dictionary, ctx: Diction
 	var cargo := cargo_efetivo(nome, String(ctx.get("cargo", "")))
 	if cargo == "":
 		return {"ok": false, "linhas": ["Comando indisponivel."], "alterou": false}
-	if not bool(ctx.get("online", false)):
-		return {"ok": false, "linhas": ["Console admin exige login online."], "alterou": false}
+	var offline_local := bool(ctx.get("offline_local", false))
+	if not bool(ctx.get("online", false)) and not offline_local:
+		return {"ok": false, "linhas": ["Console admin exige login online ou Saint local offline."], "alterou": false}
 	var a := analisar(texto)
 	if not bool(a.get("ok", false)):
 		return {"ok": false, "linhas": [String(a.get("erro", "Comando desconhecido."))], "alterou": false}
@@ -178,7 +179,7 @@ static func executar(texto: String, nome: String, prof: Dictionary, ctx: Diction
 			return {"ok": true, "linhas": ajuda(cargo), "alterou": false}
 		"status":
 			var loja_txt := "aberta" if bool(ctx.get("loja_aberta", false)) else "fechada"
-			return {"ok": true, "alterou": false, "linhas": ["%s | cargo: %s | online: sim | Gold: %d | loja jogador: %s | amigos online: %d" % [nome, cargo, int(prof.get("gold", 0)), loja_txt, int(ctx.get("amigos", 0))]]}
+			return {"ok": true, "alterou": false, "linhas": ["%s | cargo: %s | online: %s | Gold: %d | loja jogador: %s | amigos online: %d" % [nome, cargo, "sim" if bool(ctx.get("online", false)) else "nao, painel local", int(prof.get("gold", 0)), loja_txt, int(ctx.get("amigos", 0))]]}
 		"loja", "item":
 			if cmd == "item" and not args.is_empty() and not String(args[0]).to_lower() in ["listar", "lista"]:
 				var id := String(args[1]) if String(args[0]).to_lower() == "dar" and args.size() > 1 else String(args[0])
