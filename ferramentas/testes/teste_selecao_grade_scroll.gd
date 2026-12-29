@@ -209,7 +209,7 @@ static func rodar(g) -> Array:
 	UIS.soltar_barra()
 	# teclado segue trocando heroi sem as setas
 	UIS.key(g, KEY_A)
-	if g.my_cls != "vorana":
+	if g.my_cls != "ves":
 		falhas.append("tecla A parou de trocar de heroi sem as setas")
 	UIS.key(g, KEY_D)
 	if g.my_cls != "aion":

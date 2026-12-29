@@ -502,14 +502,14 @@
     {
       "id": "brom_k_100",
       "titulo": "Punho de Pedra",
-      "desc": "100 abates com Brom",
+      "desc": "100 abates com Magnus",
       "stat": "heroi:brom:k",
       "meta": 100
     },
     {
       "id": "brom_w_50",
       "titulo": "Montanha que Anda",
-      "desc": "50 vitórias com Brom",
+      "desc": "50 vitórias com Magnus",
       "stat": "heroi:brom:w",
       "meta": 50
     },
@@ -530,14 +530,14 @@
     {
       "id": "vorana_k_100",
       "titulo": "Mãos ao Alto",
-      "desc": "100 abates com Vorana",
+      "desc": "100 abates com Ember",
       "stat": "heroi:vorana:k",
       "meta": 100
     },
     {
       "id": "vorana_w_50",
       "titulo": "Fogo sem Dono",
-      "desc": "50 vitórias com Vorana",
+      "desc": "50 vitórias com Ember",
       "stat": "heroi:vorana:w",
       "meta": 50
     },
@@ -572,14 +572,14 @@
     {
       "id": "gravion_k_100",
       "titulo": "Já Estava Cravada",
-      "desc": "100 abates com Gravion",
+      "desc": "100 abates com Gravithar",
       "stat": "heroi:gravion:k",
       "meta": 100
     },
     {
       "id": "gravion_w_50",
       "titulo": "Ninguém Toca o Chão",
-      "desc": "50 vitórias com Gravion",
+      "desc": "50 vitórias com Gravithar",
       "stat": "heroi:gravion:w",
       "meta": 50
     },
@@ -614,14 +614,14 @@
     {
       "id": "solenne_k_100",
       "titulo": "Efeito Colateral",
-      "desc": "100 abates com Solenne",
+      "desc": "100 abates com Selenne",
       "stat": "heroi:solenne:k",
       "meta": 100
     },
     {
       "id": "solenne_w_50",
       "titulo": "Amanheceu de Novo",
-      "desc": "50 vitórias com Solenne",
+      "desc": "50 vitórias com Selenne",
       "stat": "heroi:solenne:w",
       "meta": 50
     },
@@ -744,7 +744,7 @@
         "7": "O Fim de Tudo"
       },
       "brom": {
-        "2": "Aprendiz de Brom",
+        "2": "Aprendiz de Magnus",
         "3": "Punho de Bronze",
         "4": "Sangue Quente",
         "5": "Muralha Viva",
@@ -760,7 +760,7 @@
         "7": "A Última Sombra"
       },
       "vorana": {
-        "2": "Aprendiz de Vorana",
+        "2": "Aprendiz de Ember",
         "3": "Dedo Leve",
         "4": "Pavio Curto",
         "5": "Rastro de Brasa",
@@ -784,7 +784,7 @@
         "7": "Paladina da Aurora"
       },
       "gravion": {
-        "2": "Aprendiz de Gravion",
+        "2": "Aprendiz de Gravithar",
         "3": "Mão Leve",
         "4": "Seis de Seis",
         "5": "Dono do Chão",
@@ -800,7 +800,7 @@
         "7": "Estrela Vermelha"
       },
       "solenne": {
-        "2": "Aprendiz de Solenne",
+        "2": "Aprendiz de Selenne",
         "3": "Porta-Frascos",
         "4": "Pólvora Dourada",
         "5": "Mira Piedosa",

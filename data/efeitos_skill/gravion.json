@@ -1,5 +1,5 @@
 {
- "_leia": "GRAVION: azul e ouro, roxo só no fio da lâmina. Guia: docs/EFEITOS_SKILL.md. Lâminas no chão e no ar, esfera, onda e marca: arena3d/gravion_laminas_3d.gd. Sons próprios gravion_* (ferramentas/gravion/sons.py).",
+ "_leia": "GRAVITHAR: azul e ouro, roxo só no fio da lâmina. Guia: docs/EFEITOS_SKILL.md. Lâminas no chão e no ar, esfera, onda e marca: arena3d/gravion_laminas_3d.gd. Sons próprios gravion_* (ferramentas/gravion/sons.py).",
  "paleta": {
   "principal": "4f86ff",
   "nucleo": "f2f6ff",

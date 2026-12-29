@@ -64,7 +64,7 @@
   "brom": {
    "cor_predominante": "#FF7A1A",
    "cor_simbolo": "#FFF2E2",
-   "nome": "Brom",
+   "nome": "Magnus",
    "simbolos": {
     "b": "martelo",
     "e": "rugido",
@@ -124,7 +124,7 @@
   "vorana": {
    "cor_predominante": "#FF7A1C",
    "cor_simbolo": "#FFF3DC",
-   "nome": "Vorana",
+   "nome": "Ember",
    "simbolos": {}
   },
   "aurelia": {
@@ -148,13 +148,13 @@
   "solenne": {
     "cor_predominante": "#5CDBA8",
     "cor_simbolo": "#FFF3CF",
-    "nome": "Solenne",
+    "nome": "Selenne",
     "simbolos": {}
   },
   "gravion": {
    "cor_predominante": "#5C8CFF",
    "cor_simbolo": "#EAF0FF",
-   "nome": "Gravion",
+   "nome": "Gravithar",
    "simbolos": {}
   },
   "mori": {

@@ -1,5 +1,5 @@
 {
- "_leia": "SOLENNE: dourado = dano, verde-menta = cura, branco = impacto. Guia: docs/EFEITOS_SKILL.md. Escrito por ferramentas/solenne/receitas.py. Fragmentos, raio, frasco no ar, luz no chão e cone da ult: arena3d/solenne_3d.gd. Sons próprios solenne_* (ferramentas/solenne/sons.py).",
+ "_leia": "SELENNE: dourado = dano, verde-menta = cura, branco = impacto. Guia: docs/EFEITOS_SKILL.md. Escrito por ferramentas/solenne/receitas.py. Fragmentos, raio, frasco no ar, luz no chão e cone da ult: arena3d/solenne_3d.gd. Sons próprios solenne_* (ferramentas/solenne/sons.py).",
  "paleta": {
   "principal": "ffb930",
   "nucleo": "fffbe6",

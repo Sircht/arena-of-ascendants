@@ -116,7 +116,7 @@
     "dano_costas": {"rotulo": "Bônus de dano pelas costas", "tipo": "%"},
     "marca_dano": {"rotulo": "Dano extra no alvo marcado", "tipo": "%"},
     "coringa": {"rotulo": "Cartas surpresa", "tipo": "n"},
-    "cartuchos_extra": {"rotulo": "Cartucho extra da Solenne", "tipo": "n"}
+    "cartuchos_extra": {"rotulo": "Cartucho extra da Selenne", "tipo": "n"}
   },
   "familias": {
     "lamina": {"nome": "Lâmina", "cor": [1.0, 0.47, 0.36], "icone": "espada", "conjuntos": {"2": {"critico": 0.08}, "4": {"dano": 0.12, "executar": 0.15}}},
@@ -234,7 +234,7 @@
     {"id": "fortaleza_de_pedraluz", "nome": "Fortaleza de Pedraluz", "raridade": "rara", "icone": "escudo", "familia": "bastiao", "herois": ["mag"], "unica": true, "efeitos": {"muralha_extra": 2, "recarga_e": 0.25, "velocidade": -0.08}, "lore": "A cidade inteira cabe atrás da muralha dele. Quase."},
     {"id": "enxame_do_eclipse", "nome": "Orbe do Eclipse", "raridade": "rara", "icone": "lua", "familia": "arcano", "herois": ["dk"], "unica": true, "efeitos": {"perfura": 1, "dano_b": -0.25, "recarga_b": 0.15}, "lore": "Um orbe que atravessa a escuridão."},
     {"id": "porta_do_eclipse", "nome": "Porta do Eclipse", "raridade": "rara", "icone": "espiral", "familia": "caos", "herois": ["dk"], "unica": true, "efeitos": {"dano_e": 0.7, "recarga_e": 0.4, "vida": -0.1}, "lore": "Nocthar não volta pelo Passo Sombrio. Ele explode de volta."},
-    {"id": "sangue_de_vulcao", "nome": "Sangue de Vulcão", "raridade": "rara", "icone": "chama", "familia": "sangue", "herois": ["brom"], "unica": true, "efeitos": {"furia_ganho": 0.6, "resistencia": 0.09, "velocidade": -0.06}, "lore": "Cada pancada em Brom é lenha na fogueira."},
+    {"id": "sangue_de_vulcao", "nome": "Sangue de Vulcão", "raridade": "rara", "icone": "chama", "familia": "sangue", "herois": ["brom"], "unica": true, "efeitos": {"furia_ganho": 0.6, "resistencia": 0.09, "velocidade": -0.06}, "lore": "Cada pancada em Magnus é lenha na fogueira."},
     {"id": "inabalavel_eterno", "nome": "O Inabalável Eterno", "raridade": "lendaria", "icone": "martelo", "familia": "bastiao", "herois": ["brom"], "unica": true, "efeitos": {"colosso_duracao": 0.5, "dano_r": 0.2, "ult": -0.2}, "lore": "O Colosso demora mais para acordar. E muito mais para dormir."},
     {"id": "caca_sem_rosto", "nome": "Caça Sem Rosto", "raridade": "rara", "icone": "presa", "familia": "lamina", "herois": ["ves"], "unica": true, "efeitos": {"dano_costas": 0.4, "velocidade": 0.06, "vida": -0.1}, "lore": "Vesper não luta de frente. Ela colhe pelas costas."},
     {"id": "marca_sem_nome", "nome": "Marca Sem Nome", "raridade": "rara", "icone": "olho", "familia": "sangue", "herois": ["ves"], "unica": true, "efeitos": {"marca_dano": 0.25, "recarga_e": 0.35, "critico": 0.1}, "lore": "Quem ela marca já foi enterrado. Só falta cair."},
@@ -242,7 +242,7 @@
     {"id": "tita", "nome": "Titã", "raridade": "lendaria", "icone": "punho", "familia": "bastiao", "efeitos": {"corpo": 0.35, "alcance_perto": 0.25, "vida": 0.2, "velocidade": -0.12}, "efeitos_por_heroi": {"atlas": {"vida": 0}}, "herois": ["war", "atlas", "daiken", "ves"], "unica": true, "lore": "A arena ficou pequena."},
     {"id": "troca_de_destino", "nome": "Troca de Destino", "raridade": "lendaria", "icone": "espiral", "familia": "arcano", "efeitos": {"troca_q": 1}, "herois": ["arc", "mag"], "unica": true, "lore": "Agora o problema é seu."},
     {"id": "domino", "nome": "Dominó", "raridade": "lendaria", "icone": "caveira", "familia": "caos", "efeitos": {"domino": 1}, "herois": ["war", "arc", "mag", "dk", "ves", "aion", "atlas", "daiken", "vorana", "mori", "aurelia", "gravion", "anthares", "solenne", "tekton"], "unica": true, "lore": "Um cai. O resto é consequência."},
-    {"id": "terceiro_cartucho", "nome": "Terceiro Cartucho", "raridade": "rara", "icone": "seta", "familia": "artilharia", "herois": ["solenne"], "unica": true, "efeitos": {"cartuchos_extra": 1, "dano_b": -0.08}, "lore": "Dois canos, três cartuchos. A conta é da Solenne."},
+    {"id": "terceiro_cartucho", "nome": "Terceiro Cartucho", "raridade": "rara", "icone": "seta", "familia": "artilharia", "herois": ["solenne"], "unica": true, "efeitos": {"cartuchos_extra": 1, "dano_b": -0.08}, "lore": "Dois canos, três cartuchos. A conta é da Selenne."},
     {"id": "jardim_eterno_mori", "nome": "Jardim Eterno", "raridade": "rara", "icone": "gota", "familia": "sangue", "herois": ["mori"], "unica": true, "efeitos": {"regeneracao": 0.015, "vida": 0.1}, "lore": "Mori planta lírios onde os outros caem."},
     {"id": "egide_da_aurora", "nome": "Égide da Aurora", "raridade": "rara", "icone": "escudo", "familia": "bastiao", "herois": ["aurelia"], "unica": true, "efeitos": {"escudo_por_round": 0.2, "ult": 0.15}, "lore": "A primeira luz também sabe defender."},
     {"id": "orbita_de_laminas", "nome": "Órbita de Lâminas", "raridade": "rara", "icone": "espada", "familia": "lamina", "herois": ["gravion"], "unica": true, "efeitos": {"critico": 0.15, "velocidade": 0.06}, "lore": "Seis lâminas girando. Nenhuma erra o caminho."},

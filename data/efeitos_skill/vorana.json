@@ -1,5 +1,5 @@
 {
-  "_leia": "VORANA: fogo que sai do dedo. Guia: docs/EFEITOS_SKILL.md. Desenhos próprios em assets/vfx/vorana (ferramentas/vorana/pecas_2d.py) e sons próprios vorana_* (ferramentas/vorana/sons.py). O tiro em si é desenhado por nucleo/projeteis.gd. Ossos da ponta do dedo: indicador_2.R (mão do lado do fogo) e indicador_2.L.",
+  "_leia": "EMBER: fogo que sai do dedo. Guia: docs/EFEITOS_SKILL.md. Desenhos próprios em assets/vfx/vorana (ferramentas/vorana/pecas_2d.py) e sons próprios vorana_* (ferramentas/vorana/sons.py). O tiro em si é desenhado por nucleo/projeteis.gd. Ossos da ponta do dedo: indicador_2.R (mão do lado do fogo) e indicador_2.L.",
   "terra": 1,
   "paleta": {
     "principal": "ff7a1c",

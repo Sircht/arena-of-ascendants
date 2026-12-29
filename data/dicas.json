@@ -9,7 +9,7 @@
     "Lyra: toque para tiro rápido, segure para carregar um tiro forte que vai bem mais longe.",
     "Boreas: três acúmulos de Frio congelam. Estilhaço dá 1, Lança de Gelo dá 2.",
     "Nocthar: o Passo Sombrio marca um ponto. Aperte E de novo em até 4 s para voltar explodindo.",
-    "Brom: apanhar enche a Fúria. Com a Fúria no ápice, R te transforma no Colosso.",
+    "Magnus: apanhar enche a Fúria. Com a Fúria no ápice, R te transforma no Colosso.",
     "No 3x3 e no Todos contra Todos a zona fecha. Ficar fora dela machuca rápido.",
     "Pilares e muros barram tiros. Use as quinas para quebrar a linha de visão do atirador.",
     "Combo alto dá mais XP no fim da partida. O contador aparece em cima do minimapa.",
@@ -39,16 +39,16 @@
       "Os que enfrentam Nocthar juram que ele estava atrás deles o tempo todo."
     ],
     "brom": [
-      "Brom moldou seu martelo com o último fragmento de um pilar primordial. A raiva veio junto, de brinde.",
-      "Quando a Fúria de Brom transborda, até as pedras da arena saem da frente."
+      "Magnus moldou seu martelo com o último fragmento de um pilar primordial. A raiva veio junto, de brinde.",
+      "Quando a Fúria de Magnus transborda, até as pedras da arena saem da frente."
     ],
     "ves": [
       "Vesper usa máscara branca lisa, de uma única fenda vertical. Quem viu o rosto dela não voltou para contar.",
       "Nos Terraços Inferiores de Asterion, o nome de Vesper é dito em voz baixa."
     ],
     "vorana": [
-      "Vorana aprendeu a acender fogueira estalando os dedos. Depois aprendeu a mirar.",
-      "Ninguém sabe onde Vorana dorme. Só acham as cinzas, ainda quentes."
+      "Ember aprendeu a acender fogueira estalando os dedos. Depois aprendeu a mirar.",
+      "Ninguém sabe onde Ember dorme. Só acham as cinzas, ainda quentes."
     ],
     "mori": [
       "Mori cavou a primeira cova para um amigo. O amigo levantou. Desde então ele só cava por garantia.",
@@ -59,8 +59,8 @@
       "As asas de Aurelia só aparecem quando alguém perto dela está para cair."
     ],
     "gravion": [
-      "Gravion nunca perdeu uma lâmina. Só deixou algumas esperando.",
-      "Perguntaram a Gravion por que ele sorri antes da luta. Ele disse que já tinha terminado."
+      "Gravithar nunca perdeu uma lâmina. Só deixou algumas esperando.",
+      "Perguntaram a Gravithar por que ele sorri antes da luta. Ele disse que já tinha terminado."
     ],
     "tekton": [
       "Tekton nunca terminou uma casa. Ele diz que parede só serve para quem tenta sair.",
@@ -71,8 +71,8 @@
       "Dizem que a estrela de Anthares brilha mais forte quando ele perde a paciência."
     ],
     "solenne": [
-      "Solenne sempre avisa antes de atirar em um amigo. O aviso é o tiro.",
-      "Ninguém do time de Solenne reclama de fogo amigo. Reclamam da mira."
+      "Selenne sempre avisa antes de atirar em um amigo. O aviso é o tiro.",
+      "Ninguém do time de Selenne reclama de fogo amigo. Reclamam da mira."
     ],
     "aion": [
       "Aion foi o primeiro a ascender, antes dos céus. Ele conhece a última hora de todas as coisas.",

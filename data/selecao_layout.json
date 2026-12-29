@@ -40,17 +40,17 @@
       "atlas",
       "aurelia",
       "mag",
-      "brom",
       "daiken",
+      "vorana",
       "gravion",
       "arc",
+      "brom",
       "mori",
       "dk",
       "solenne",
       "tekton",
       "war",
-      "ves",
-      "vorana"
+      "ves"
     ],
     "nomes_em_breve": {
       "aion": "Aion"
@@ -494,14 +494,14 @@
     "visivel": true
   },
   "artes_destaque": {
-    "explicacao": "Artes padronizadas de corpo inteiro (data/artes_padronizadas.json, splash 768x1152 igual para Lyra, Nocthar, Valeron, Brom, Boreas, Vesper e Aion nas duas formas) onde o herói aparece grande: seleção solo, seleção da sala, hub, escolha rápida e versus. Escala, brilho e descida iguais para todos os padronizados, sem ajuste por herói. Atlas segue com a arte atual, pendente de padronizar. contorno é a sombra atrás do corpo que separa do fundo. Mexeu aqui, muda em todas as telas. Boneco solto no fundo, sem quadrado, caixa ou moldura delimitando o PNG inteiro; destaque so por luz, escala e nome (ordem de Christopher, 16/12/2026).",
+    "explicacao": "Artes padronizadas de corpo inteiro (data/artes_padronizadas.json, splash 768x1152 igual para Lyra, Nocthar, Valeron, Magnus, Boreas, Vesper e Aion nas duas formas) onde o herói aparece grande: seleção solo, seleção da sala, hub, escolha rápida e versus. Escala, brilho e descida iguais para todos os padronizados, sem ajuste por herói. Atlas segue com a arte atual, pendente de padronizar. contorno é a sombra atrás do corpo que separa do fundo. Mexeu aqui, muda em todas as telas. Boneco solto no fundo, sem quadrado, caixa ou moldura delimitando o PNG inteiro; destaque so por luz, escala e nome (ordem de Christopher, 16/12/2026).",
     "padrao": {
       "escala": 0.92,
       "brilho": 1.0,
       "desloca_y_fracao": 0.0,
       "contorno": 0.35
-  }
-},
+    }
+  },
   "selecao_solo": {
     "explicacao": "Números da seleção solo contra bots (interface/ui_select.gd), em pixels do quadro lógico 960x600, que escala igual para 720p e 1080p. Grade de cartas, painel COMO JOGAR e herói em destaque. O painel empilha o texto medido e corta com reticências no máximo de linhas, sem sobreposição. bloco_modo_bots desligado tira o bloco de modo e bots do topo direito, desenho, clique e tecla M juntos, porque modo e dificuldade já foram escolhidos antes de entrar na seleção. O subtítulo do modo continua como leitura.",
     "bloco_modo_bots": false,
@@ -510,7 +510,7 @@
       "x": 176,
       "y": 112,
       "colunas": 4,
-            "linhas_visiveis": 2,
+      "linhas_visiveis": 2,
       "largura_carta": 102,
       "altura_carta": 126,
       "espaco_x": 6,
