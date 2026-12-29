@@ -1,3 +1,7 @@
+## Próxima versão: herói que cai mantém a cor
+- O corpo de quem morre não fica mais branco no chão. O clarão do último golpe travava aceso até o corpo sumir; o gelo (azul e em pé) e a invisibilidade (ciano) travavam do mesmo jeito.
+- Nenhum número de luta mudou. Conserto em `combate/combate.gd` (`morte`), teste em `teste_visual_3d.gd`.
+
 ## Próxima versão: Duelo Real sem efeitos de fora
 - Quem está dentro do Duelo Real do Anthares não vê nem ouve mais as skills de quem ficou de fora: tiros, áreas, paredes, obeliscos, lâminas, lanterna, luz no chão, números e tremor. O que ainda estava no ar quando o duelo começa também some.
 - Para quem está de fora nada muda. Nenhum número de luta mudou.
