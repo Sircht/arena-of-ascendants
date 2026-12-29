@@ -1,3 +1,6 @@
+## Próxima versão: herói que cai mantém a cor
+- O corpo de quem morre não fica mais branco no chão. O clarão do último golpe travava aceso até o corpo sumir; o gelo (azul e em pé) e a invisibilidade (ciano) travavam do mesmo jeito.
+- Nenhum número de luta mudou. Conserto em `combate/combate.gd` (`morte`), teste em `teste_visual_3d.gd`.
 ## Próxima versão: básico da Solenne cura mais
 - O primeiro aliado que o tiro pega cura 3,5% da vida, no mínimo 70 (era 2,5%, no mínimo 50). O segundo aliado e a cura da passiva nela não mudaram.
 - Números em `data/balance.json`, bloco `solenne`, básico: `cura`, `cura_minima`, `cura_outros` e `cura_minima_outros`.
