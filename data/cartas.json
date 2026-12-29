@@ -115,7 +115,8 @@
     "colosso_duracao": {"rotulo": "Duração do Colosso", "tipo": "%"},
     "dano_costas": {"rotulo": "Bônus de dano pelas costas", "tipo": "%"},
     "marca_dano": {"rotulo": "Dano extra no alvo marcado", "tipo": "%"},
-    "coringa": {"rotulo": "Cartas surpresa", "tipo": "n"}
+    "coringa": {"rotulo": "Cartas surpresa", "tipo": "n"},
+    "cartuchos_extra": {"rotulo": "Cartucho extra da Solenne", "tipo": "n"}
   },
   "familias": {
     "lamina": {"nome": "Lâmina", "cor": [1.0, 0.47, 0.36], "icone": "espada", "conjuntos": {"2": {"critico": 0.08}, "4": {"dano": 0.12, "executar": 0.15}}},
@@ -220,14 +221,14 @@
     {"id": "sete_leguas", "nome": "Botas de Sete Léguas", "raridade": "rara", "icone": "bota", "familia": "vento", "efeitos": {"cargas_s": 2, "velocidade": -0.05}, "lore": "Três passos e você sumiu."},
     {"id": "pe_de_coelho", "nome": "Pé de Coelho", "raridade": "rara", "icone": "trevo", "familia": "vento", "efeitos": {"esquiva_chance": 0.15}, "lore": "Errou? Que pena."},
     {"id": "rancor", "nome": "Rancor", "raridade": "comum", "icone": "presa", "familia": "sangue", "efeitos": {"vinganca": 0.35}, "lore": "Ele vai lembrar de você."},
-    {"id": "ima_de_ouro", "nome": "Ímã de Ouro", "raridade": "rara", "icone": "trevo", "familia": "vento", "efeitos": {"bau_rapido": 1.0, "velocidade": 0.06}, "lore": "Todo baú tem um dono. É você."},
+    {"id": "ima_de_ouro", "nome": "Ímã de Ouro", "raridade": "rara", "icone": "trevo", "familia": "caos", "efeitos": {"bau_rapido": 1.0, "velocidade": 0.06}, "lore": "Todo baú tem um dono. É você."},
     {"id": "ferro_em_brasa", "nome": "Ferro em Brasa", "raridade": "rara", "icone": "coracao_partido", "familia": "lamina", "unica": true, "efeitos": {"ferida": 0.4}, "lore": "A ferida não fecha. O inimigo também não esquece."},
     {"id": "vontade_de_ferro", "nome": "Vontade de Ferro", "raridade": "rara", "icone": "punho", "familia": "foco", "efeitos": {"tenacidade": 0.33}, "lore": "Derrubaram o corpo. A vontade ficou em pé."},
     {"id": "pele_de_magma", "nome": "Pele de Magma", "raridade": "rara", "icone": "chama", "familia": "bastiao", "efeitos": {"resiste_ambiente": 0.5, "resistencia": 0.05}, "lore": "Meteoro? Já fui um."},
     {"id": "coringa", "nome": "Coringa", "raridade": "lendaria", "icone": "coringa", "familia": "caos", "efeitos": {"coringa": 2}, "lore": "Duas cartas surpresa. Nem ela sabe quais."},
     {"id": "juramento_da_brasa", "nome": "Juramento da Brasa", "raridade": "rara", "icone": "escudo", "familia": "bastiao", "herois": ["war"], "unica": true, "efeitos": {"janela_parry": 0.8, "recarga_e": 0.3, "dano_b": -0.1}, "lore": "Valeron não recua. Ele espera o golpe chegar."},
     {"id": "terceiro_ato", "nome": "Terceiro Ato", "raridade": "rara", "icone": "espada", "familia": "lamina", "herois": ["war"], "unica": true, "efeitos": {"dano_final_combo": 0.6, "recarga_b": -0.15}, "lore": "Os dois primeiros cortes são o aviso. O terceiro é a sentença."},
-    {"id": "skilled_sniper", "nome": "Skilled Sniper", "raridade": "rara", "icone": "seta", "familia": "artilharia", "herois": ["arc"], "unica": true, "efeitos": {"dano_tiro_carregado": 0.45, "alcance_tiro_carregado": 0.25, "precisao_tiro_carregado": 0.2}, "lore": "O tiro rápido continua. Carregar até o fim entrega o bônus total."},
+    {"id": "skilled_sniper", "nome": "Tiro Decisivo", "raridade": "rara", "icone": "seta", "familia": "artilharia", "herois": ["arc"], "unica": true, "efeitos": {"dano_tiro_carregado": 0.45, "alcance_tiro_carregado": 0.25, "precisao_tiro_carregado": 0.2}, "lore": "O tiro rápido continua. Carregar até o fim entrega o bônus total."},
     {"id": "jardim_de_espinhos", "nome": "Jardim de Espinhos", "raridade": "rara", "icone": "espinho", "familia": "vento", "herois": ["arc"], "unica": true, "efeitos": {"armadilhas_extra": 2, "dano_e": 0.3, "recarga_e": -0.2}, "lore": "Ela não guarda um caminho. Ela guarda todos."},
     {"id": "coracao_sem_degelo", "nome": "Coração Sem Degelo", "raridade": "rara", "icone": "estrela", "familia": "arcano", "herois": ["mag"], "unica": true, "efeitos": {"frio_extra": 1, "dano_b": -0.2, "recarga_b": -0.15}, "lore": "Boreas não machuca mais. Ele só apressa o inverno."},
     {"id": "fortaleza_de_pedraluz", "nome": "Fortaleza de Pedraluz", "raridade": "rara", "icone": "escudo", "familia": "bastiao", "herois": ["mag"], "unica": true, "efeitos": {"muralha_extra": 2, "recarga_e": 0.25, "velocidade": -0.08}, "lore": "A cidade inteira cabe atrás da muralha dele. Quase."},
@@ -240,6 +241,12 @@
     {"id": "rastro_de_polvora", "nome": "Rastro de Pólvora", "raridade": "rara", "icone": "bomba", "familia": "vento", "efeitos": {"polvora": 1}, "herois": ["war", "arc", "mag", "dk", "ves", "aion", "atlas", "daiken", "vorana", "mori", "aurelia", "gravion", "anthares", "solenne", "tekton"], "unica": true, "lore": "Quem corre atrás pisa no pavio."},
     {"id": "tita", "nome": "Titã", "raridade": "lendaria", "icone": "punho", "familia": "bastiao", "efeitos": {"corpo": 0.35, "alcance_perto": 0.25, "vida": 0.2, "velocidade": -0.12}, "efeitos_por_heroi": {"atlas": {"vida": 0}}, "herois": ["war", "atlas", "daiken", "ves"], "unica": true, "lore": "A arena ficou pequena."},
     {"id": "troca_de_destino", "nome": "Troca de Destino", "raridade": "lendaria", "icone": "espiral", "familia": "arcano", "efeitos": {"troca_q": 1}, "herois": ["arc", "mag"], "unica": true, "lore": "Agora o problema é seu."},
-    {"id": "domino", "nome": "Dominó", "raridade": "lendaria", "icone": "caveira", "familia": "caos", "efeitos": {"domino": 1}, "herois": ["war", "arc", "mag", "dk", "ves", "aion", "atlas", "daiken", "vorana", "mori", "aurelia", "gravion", "anthares", "solenne", "tekton"], "unica": true, "lore": "Um cai. O resto é consequência."}
+    {"id": "domino", "nome": "Dominó", "raridade": "lendaria", "icone": "caveira", "familia": "caos", "efeitos": {"domino": 1}, "herois": ["war", "arc", "mag", "dk", "ves", "aion", "atlas", "daiken", "vorana", "mori", "aurelia", "gravion", "anthares", "solenne", "tekton"], "unica": true, "lore": "Um cai. O resto é consequência."},
+    {"id": "terceiro_cartucho", "nome": "Terceiro Cartucho", "raridade": "rara", "icone": "seta", "familia": "artilharia", "herois": ["solenne"], "unica": true, "efeitos": {"cartuchos_extra": 1, "dano_b": -0.08}, "lore": "Dois canos, três cartuchos. A conta é da Solenne."},
+    {"id": "jardim_eterno_mori", "nome": "Jardim Eterno", "raridade": "rara", "icone": "gota", "familia": "sangue", "herois": ["mori"], "unica": true, "efeitos": {"regeneracao": 0.015, "vida": 0.1}, "lore": "Mori planta lírios onde os outros caem."},
+    {"id": "egide_da_aurora", "nome": "Égide da Aurora", "raridade": "rara", "icone": "escudo", "familia": "bastiao", "herois": ["aurelia"], "unica": true, "efeitos": {"escudo_por_round": 0.2, "ult": 0.15}, "lore": "A primeira luz também sabe defender."},
+    {"id": "orbita_de_laminas", "nome": "Órbita de Lâminas", "raridade": "rara", "icone": "espada", "familia": "lamina", "herois": ["gravion"], "unica": true, "efeitos": {"critico": 0.15, "velocidade": 0.06}, "lore": "Seis lâminas girando. Nenhuma erra o caminho."},
+    {"id": "duelo_real", "nome": "Duelo Real", "raridade": "rara", "icone": "espada", "familia": "lamina", "herois": ["anthares"], "unica": true, "efeitos": {"executar": 0.35, "dano": 0.08}, "lore": "Anthares não persegue. Ele sentencia."},
+    {"id": "piramide_celeste", "nome": "Pirâmide Celeste", "raridade": "rara", "icone": "estrela", "familia": "arcano", "herois": ["tekton"], "unica": true, "efeitos": {"recarga": 0.2, "ult_inicial": 0.2}, "lore": "Três obeliscos, uma sentença desenhada no céu."}
   ]
 }

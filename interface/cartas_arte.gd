@@ -1,9 +1,7 @@
 extends RefCounted
 # Regras e medidas da arte das cartas (assets/ui/cartas/<id>.png).
-# Especificação v1.1: PNG 512x512 que é uma grade lógica de 128x128 ampliada 4x
-# (cada pixel da grade = bloco 4x4 de uma cor só), pixel duro, no máximo 32 cores
-# visíveis, alfa só 0 ou 255 e cantos transparentes. A fração na paleta comum dos
-# 69 originais é só informativa e continua reportada, sem reprovar paleta própria.
+# Especificação v2 (29/12/2026): PNG 512x512 no estilo atual, fiel ao desenho da
+# pixel art original, objeto isolado sem fundo, alfa e cantos transparentes.
 # Quem usa: interface/ui_cards.gd (carregar em 128 e gerar a mini), o teste
 # ferramentas/testes/teste_cartas_arte.gd e a ferramenta ferramentas/auditar_cartas.gd.
 # Onde mudar os números: data/cartas_arte.json.
@@ -87,7 +85,7 @@ static func para_grade_rapido(img: Image) -> Image:
 	var e := int(cfg().get("lado_entrega", 512))
 	if img.get_width() == e and img.get_height() == e and e % g == 0:
 		var r := img.duplicate() as Image
-		r.resize(g, g, Image.INTERPOLATE_NEAREST)
+		r.resize(g, g, Image.INTERPOLATE_BILINEAR)
 		return r
 	return img
 

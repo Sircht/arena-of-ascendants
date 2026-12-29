@@ -74,6 +74,13 @@ static func rodar(sim) -> Array:
 	_andar(sim, float(S["b"]["recarga_parada"]) + 0.1)
 	ok.call(SL.canos(sim, a) == 2.0, "parada, não recarregou sozinha")
 
+	# carta Terceiro Cartucho: limite sobe de 2 para 3 e a faixa mostra 3
+	a.mods = {"cartuchos_extra": 1.0}
+	ok.call(SL.canos_max(sim, a) == 3.0, "carta não subiu o limite para 3 cartuchos")
+	a.chg_t["sl_canos"] = 3.0
+	ok.call(int(SL.municao(sim, a)["maximo"]) == 3, "faixa não mostrou 3 cartuchos")
+	a.mods = {}
+
 	# o tiro cura o aliado uma vez, passa por ele, sai mais forte e cura ela ao acertar
 	g = _grupo(sim, [Vector2.ZERO, Vector2(60, 0), Vector2(120, 0)], ["solenne", "war", "brom"], [0, 0, 1])
 	a = g[0]
