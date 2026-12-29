@@ -66,6 +66,7 @@ const UIE := preload("res://interface/ui_editor.gd")
 const UIPA := preload("res://interface/ui_pause.gd")
 const UIHA := preload("res://interface/ui_hub_adm.gd")
 const NET := preload("res://rede/net.gd")
+const PLACAR_PARTIDA := preload("res://nucleo/placar_partida.gd")
 const PONTOS := preload("res://nucleo/pontos_partida.gd")
 const RUNAS := preload("res://nucleo/modo_runas.gd")   # Disputa das Runas (5 x 5): regra do modo
 const HUD_RUNAS := preload("res://interface/hud_runas.gd")
@@ -1546,175 +1547,69 @@ func reiniciar_rerolls_do_round() -> void:
 	card_rolls = card_rolls_max
 
 
-# ---------------------------------------------------------------- meta de pontos
-# Eliminação, rodada vencido e objetivo somam para o time. Quem atingir a meta
-# entra em MATCHPOINT e só vence ganhando uma rodada que comece depois disso;
-# no limite de rodadas, mais pontos vence e igual empata.
-# Só a simulação local/anfitriã soma: o convidado recebe o placar no snapshot.
+# API usada pelos modos, rede e interface. Estado compartilhado com os snapshots.
 func pcfg(k: String, def: int) -> int:
-	return PONTOS.valor(k, def)
+	return PLACAR_PARTIDA.pcfg(self, k, def)
 
 
 func definir_meta_pontos(bruta) -> void:
-	meta_pontos_partida = PONTOS.meta_limpa(bruta)
+	PLACAR_PARTIDA.definir_meta_pontos(self, bruta)
 
 
 func somar_pontos_time(time: int, quantos: int, motivo := "") -> void:
-	if mode in ["treino", "runas"] or pontos_encerrada or quantos <= 0 or time < 0:
-		return
-	if net.is_client_match():
-		return
-	var r: Dictionary = PONTOS.somar(pontos_time, time, quantos, meta_pontos_partida)
-	pontos_time = r["pontos"]
-	# Popup acima das skills e SO do seu time: ponto de kill alheia (outro
-	# time no FFA, rival no 3x3) lia como se fosse seu. Rival le no placar
-	# e nos avisos de matchpoint (passo_matchpoint).
-	if motivo != "" and not P.is_empty() and fx != null and time == P[0].team:
-		fx.pontos("+%d %s" % [quantos, motivo], Color(1, 0.85, 0.3))   # acima das skills, nao no meio da tela
+	PLACAR_PARTIDA.somar_pontos_time(self, time, quantos, motivo)
 
 
-# times que já bateram a meta pelo placar (matchpoint pendente ou armado)
 func times_em_matchpoint() -> Array:
-	return PONTOS.times_em_matchpoint(pontos_time, meta_pontos_partida)
+	return PLACAR_PARTIDA.times_em_matchpoint(self)
 
 
 func em_matchpoint(time: int) -> bool:
-	return time in times_em_matchpoint()
+	return PLACAR_PARTIDA.em_matchpoint(self, time)
 
 
-# foto do começo da rodada: quem já estava na meta joga esta rodada pelo título.
-# Quem bater a meta no meio da rodada só entra na rodada seguinte.
 func armar_matchpoint_do_round() -> void:
-	pontos_matchpoint = times_em_matchpoint()
+	PLACAR_PARTIDA.armar_matchpoint_do_round(self)
 
 
-# Avisos de matchpoint, olhando só o placar que cada PC já tem (o convidado
-# recebe pelo snapshot). Assim cada jogador lê do ponto de vista dele: "vença"
-# para quem está em matchpoint, "não deixe fechar" para os outros.
 func passo_matchpoint() -> void:
-	if mode == "runas":
-		HUD_RUNAS.avisar(self)
-		return
-	if state != "play" or mode == "treino" or P.is_empty() or fx == null or pontos_vencedor != -1:
-		return
-	var na_meta := times_em_matchpoint()
-	# rodada decisiva começou (cartas já escolhidas): avisa uma vez por rodada
-	if not card_open and round_end_t < 0.0 and not pontos_matchpoint.is_empty():
-		var chave := [rodada, score.duplicate(), pontos_matchpoint.duplicate()]
-		if chave != matchpoint_rodada_avisada:
-			matchpoint_rodada_avisada = chave
-			matchpoint_avisados = na_meta.duplicate()
-			var meu: bool = P[0].team in pontos_matchpoint
-			_aviso_local(matchpoint_texto() + (" · VENÇA O ROUND E FECHE!" if meu else " RIVAL · NÃO DEIXE FECHAR!"),
-				Color(1.0, 0.85, 0.3) if meu else Color(1.0, 0.5, 0.4), 40, "match_point")
-			narracao_anunciar("matchpoint_jogador" if meu else "matchpoint_rival")
-			return
-	# alguém acabou de bater a meta: a próxima rodada é a decisiva
-	var novos := na_meta.filter(func(t): return not t in matchpoint_avisados)
-	if not novos.is_empty():
-		matchpoint_avisados = na_meta.duplicate()
-		var eu: bool = P[0].team in novos
-		_aviso_local("MATCHPOINT! VENÇA O PRÓXIMO ROUND" if eu else "MATCHPOINT RIVAL NO PRÓXIMO ROUND",
-			Color(1.0, 0.85, 0.3) if eu else Color(1.0, 0.5, 0.4), 40, "round_final")
-		return
-	# quase lá: só o seu time, uma vez por partida
-	var meus := pontos_do_time(P[0].team)
-	var limiar := int(ceil(float(meta_pontos_partida) * float(pcfg("matchpoint_pct", 90)) / 100.0))
-	if not quase_avisado and meus >= limiar and meus < meta_pontos_partida:
-		quase_avisado = true
-		_aviso_local("QUASE LÁ · FALTAM %d PONTOS PARA O MATCHPOINT" % (meta_pontos_partida - meus), Color(1.0, 0.85, 0.3), 30)
+	PLACAR_PARTIDA.passo_matchpoint(self)
 
 
-# aviso e som só deste PC: não vai para os convidados, que montam o deles
 func _aviso_local(texto: String, cor: Color, tamanho: int, som := "") -> void:
-	var gravando = fx.rec
-	fx.rec = null
-	fx.banner(texto, cor, tamanho, 2.0, 220.0)
-	fx.rec = gravando
-	if som != "":
-		var gravando_som = sfx.rec
-		sfx.rec = null
-		sfx.play(som, -2.0)
-		sfx.rec = gravando_som
+	PLACAR_PARTIDA._aviso_local(self, texto, cor, tamanho, som)
 
 
-# fim de rodada: fecha a partida só se o vencedor da rodada começou em
-# matchpoint. Perdeu a rodada, continua em matchpoint no próximo.
 func fechar_matchpoint(vencedor_do_round: int) -> bool:
-	var v := PONTOS.vencedor_matchpoint(pontos_matchpoint, vencedor_do_round)
-	if v == -1:
-		return false
-	pontos_vencedor = v
-	return true
+	return PLACAR_PARTIDA.fechar_matchpoint(self, vencedor_do_round)
 
 
-# teto de rodadas (maximo_rounds em data/pontos_partida.json): é só uma trava
-# para a partida não ficar sem fim. Se alguém já bateu a meta, mesmo que na
-# última rodada, o teto espera a rodada decisiva (rounds_extra_matchpoint).
 func limite_de_rounds(rounds_jogados: int, teto: int) -> bool:
-	if rounds_jogados < teto:
-		return false
-	if times_em_matchpoint().is_empty():
-		return true
-	return rounds_jogados >= teto + pcfg("rounds_extra_matchpoint", 6)
+	return PLACAR_PARTIDA.limite_de_rounds(self, rounds_jogados, teto)
 
 
 func matchpoint_texto() -> String:
-	var n := times_em_matchpoint().size()
-	if n == 0:
-		return ""
-	return "MATCHPOINT" if n == 1 else ("MATCHPOINT DUPLO" if n == 2 else "MATCHPOINT MÚLTIPLO")
+	return PLACAR_PARTIDA.matchpoint_texto(self)
 
 
 func pontos_do_time(time: int) -> int:
-	return int(pontos_time[time]) if time >= 0 and time < pontos_time.size() else 0
+	return PLACAR_PARTIDA.pontos_do_time(self, time)
 
 
 func placar_pontos_texto() -> String:
-	# formato livre por cor: só as cores em jogo, na ordem das cores
-	var cores: Array = equipes_partida.duplicate()
-	if cores.is_empty() and mode == "ffa":
-		for m in P:
-			if not m.team in cores:
-				cores.append(m.team)
-		cores.sort()
-	if not cores.is_empty():
-		return " x ".join(cores.map(func(c): return _pontos_marcados(int(c))))
-	if pontos_time.size() == 2:
-		return "%s x %s" % [_pontos_marcados(0), _pontos_marcados(1)]
-	var partes: Array = []
-	for i in range(pontos_time.size()):
-		partes.append(_pontos_marcados(i))
-	return " x ".join(partes)
+	return PLACAR_PARTIDA.placar_pontos_texto(self)
 
 
-# placar marca quem está em matchpoint com estrela: 1350★ x 900
 func _pontos_marcados(time: int) -> String:
-	return str(pontos_do_time(time)) + ("★" if em_matchpoint(time) else "")
+	return PLACAR_PARTIDA._pontos_marcados(self, time)
 
 
-# Nome do formato pelo tamanho das equipes: todos contra todos, duplas ou equipes.
 func ffa_rotulo_formato() -> String:
-	var tamanhos := {}
-	for m in P:
-		tamanhos[m.team] = int(tamanhos.get(m.team, 0)) + 1
-	if tamanhos.is_empty():
-		return "TODOS CONTRA TODOS"
-	var maior := 0
-	for cor in tamanhos:
-		maior = maxi(maior, int(tamanhos[cor]))
-	if maior == 1:
-		return "TODOS CONTRA TODOS"
-	if maior == 2 and tamanhos.size() > 2:
-		return "DUPLAS"
-	return "EQUIPES POR COR"
+	return PLACAR_PARTIDA.ffa_rotulo_formato(self)
 
 
-# vencedor final: quem fechou o matchpoint, senão mais pontos no limite (-2 empate)
 func vencedor_pontos_final() -> int:
-	if pontos_vencedor != -1:
-		return pontos_vencedor
-	return PONTOS.vencedor_por_pontos(pontos_time)
+	return PLACAR_PARTIDA.vencedor_pontos_final(self)
 
 
 # bônus de carta do lutador (cartas + conjuntos) somado ao evento da rodada, que vale para todos
