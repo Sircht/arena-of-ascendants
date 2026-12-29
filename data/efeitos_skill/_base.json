@@ -7,7 +7,6 @@
     "luzes_max": 4,
     "alcance_m": 32.0,
     "alcance_enfeite_m": 18.0,
-    "opacidade_outros": 0.8,
     "tremor_max": 9.0,
     "pausa_max_s": 0.07,
     "som_outros_db": -3.0,

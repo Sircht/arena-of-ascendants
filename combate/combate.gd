@@ -24,7 +24,7 @@ const STATUS := preload("res://interface/status_personagem.gd")   # efeitos espe
 
 # acumula frio; com 3 cargas o alvo congela
 static func frio(g, t, n: float, origem = null) -> void:
-	if t.na_base or g.gtime < t.congelar_cd_ate:
+	if t.na_base or g.gtime < t.congelar_cd_ate or g.gtime < float(t.get_meta("rugido_ate", 0.0)):
 		return  # mesmo alvo em cooldown: frio nao acumula (dano segue normal)
 	t.cold += n
 	g.sfx.play("mag_frio", -8.0, 0.9 + t.cold * 0.12)
@@ -40,8 +40,8 @@ static func controle(g, t, tipo: String, duracao: float, origem = null) -> void:
 		return
 	duracao *= CARTAS.fator_menos(g.modv(t, "tenacidade"))   # carta Vontade de Ferro: controle dura menos
 	g.boletim.somar(g, origem, "cc")
-	t.set(tipo, maxf(t.get(tipo), duracao))
 	STATUS.registrar(t, tipo, duracao)
+	t.set(tipo, maxf(t.get(tipo), duracao))
 	if tipo == "frz":  # arma o cooldown por alvo so quando o congelamento entra
 		t.congelar_cd_ate = g.gtime + float(g.BAL.get("mag", {}).get("cooldown_congelar_mesmo_alvo_s", 6.0))
 	t.imm = duracao + 1.3
@@ -387,8 +387,6 @@ static func dano(g, alvo, valor: float, atacante, opcoes: Dictionary = {}) -> Di
 		if t.escudo <= 0.0:
 			t.escudo_t = 0.0
 			g.sfx.play("escudo_quebra", -4.0)
-		if n <= 0.0:
-			g.ft(t, "ESCUDO!", Color(0.45, 0.75, 1.0), 14, 0.7)
 	n = MORI.limitar(g, t, n, hsrc)   # Vigília Eterna: ninguém passa do piso de vida lá dentro
 	n = MORI.dividir(g, t, n, hsrc)   # Elo da Lanterna: os ligados dividem o golpe
 	var real := minf(n, t.hp)
@@ -481,6 +479,11 @@ static func dano(g, alvo, valor: float, atacante, opcoes: Dictionary = {}) -> Di
 static func morte(g, alvo, atacante) -> void:
 	var t = alvo
 	var s = atacante
+	if t.has_meta("rugido_ate"):
+		if g.gtime < float(t.get_meta("rugido_ate")):
+			t.imm = 0.0
+			t.armor = 0.0
+		t.remove_meta("rugido_ate")
 	# morrer limpa os buffs de mapa e o escudo da poção
 	t.escudo = 0.0
 	t.escudo_t = 0.0
@@ -488,6 +491,11 @@ static func morte(g, alvo, atacante) -> void:
 	t.buff_vel_t = 0.0
 	t.regen = 0.0
 	t.regen_t = 0.0
+	# o relógio de quem caiu para de andar: sem zerar aqui, o corpo ficava no chão branco do último
+	# golpe, azul e em pé se morreu congelado, ou ciano se morreu invisível
+	t.flash = 0.0
+	t.frz = 0.0
+	t.invis_t = 0.0
 	t.deaths += 1
 	var killer = s if (s != null and s.team != t.team) else null
 	if killer == null:

@@ -49,6 +49,12 @@ var _escala_base := 1.0   # escala do ajuste de altura (formas do Aion multiplic
 var ap: AnimationPlayer
 var esqueleto: Skeleton3D
 var malhas: Array = []           # MeshInstance3D do modelo (piscar, transparência)
+const STATUS := preload("res://interface/status_personagem.gd")
+const SINAIS := ["stun", "frz", "root", "slow", "ferida", "fraqueza"]
+static var _pecas_status: Array = []
+static var _contornos: Array = []
+var _sinal: MeshInstance3D
+var _camada_status: Material
 var _brilho: StandardMaterial3D  # camada branca do "piscar ao levar dano"
 var clipe := ""                  # animação tocando agora
 var estado := ""                 # nome lógico (idle, run, golpe:atk1...) — usado nos testes
@@ -207,6 +213,13 @@ func configurar(c: String, caminho := "", skin_id := "") -> bool:
 		(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	clipe = ""
 	estado = ""
+	aquecer_status()
+	if not is_instance_valid(_sinal):
+		_sinal = MeshInstance3D.new()
+		_sinal.mesh = _pecas_status[0]   # malha válida mesmo antes de aparecer o primeiro efeito
+		_sinal.visible = false
+		_sinal.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(_sinal)
 	_medir_topo(p)
 	_tocar("idle", _nome_clipe("idle"), true, 1.0, 0.0)
 	if cls == "atlas":
@@ -341,6 +354,9 @@ func definir_modo_debug(m: int) -> void:
 
 
 func _limpar() -> void:
+	_camada_status = null
+	if is_instance_valid(_sinal):
+		_sinal.visible = false
 	if _aura != null and is_instance_valid(_aura):
 		_aura.queue_free()
 	_aura = null
@@ -926,6 +942,60 @@ func _risco_investida(ativo: bool) -> void:
 		risco.visible = ativo and bool(cfg.get("fx_investida", true))
 
 
+static func aquecer_status() -> void:
+	if not _pecas_status.is_empty():
+		return
+	for i in SINAIS.size():
+		var material := ShaderMaterial.new()
+		material.shader = preload("res://shaders/sinal_status.gdshader")
+		material.set_shader_parameter("sinal", i)
+		material.set_shader_parameter("tom", STATUS.cor_familia(STATUS.definicao(SINAIS[i]).familia))
+		var placa := QuadMesh.new()
+		placa.material = material
+		_pecas_status.append(placa)
+	for forca in [0.2, 1.25]:
+		var ouro := ShaderMaterial.new()
+		ouro.shader = preload("res://shaders/contorno_status.gdshader")
+		ouro.set_shader_parameter("forca", forca)
+		_contornos.append(ouro)
+
+
+func _sinais(m, sim) -> void:
+	if holograma:
+		return
+	var indice := -1
+	var camada: Material = _brilho
+	if sim != null and (m.stun > 0 or m.frz > 0 or m.root > 0 or m.slow > 0 or m.ferida_t > 0 or m.luz_fraco_t > 0 or m.armor > 0 or m.imm > 0) and STATUS.visivel(sim, m):
+		var lista := STATUS.quadro(m)
+		if not lista.is_empty():
+			indice = SINAIS.find(lista[0].id)
+		if (m.armor > 0 or (m.imm > 0 and m.stun <= 0 and m.frz <= 0 and m.root <= 0 and m.slow <= 0)) and m.flash <= 0 and m.frz <= 0:
+			camada = _contornos[1 if m.armor > 0 else 0]
+	if camada != _camada_status:
+		_camada_status = camada
+		for mi: MeshInstance3D in malhas:
+			mi.material_overlay = camada
+	_sinal.visible = indice >= 0
+	if indice < 0:
+		return
+	if _sinal.mesh != _pecas_status[indice]:
+		_sinal.mesh = _pecas_status[indice]
+	var alto := _altura_placa_atual
+	var cam := get_viewport().get_camera_3d()
+	var topo := topo_cabeca_global(cam) if cam != null else Vector3.INF
+	if topo.is_finite():
+		alto = topo.y - global_position.y
+	var base := global_position
+	if indice == 0 and topo.is_finite():
+		base = topo - cam.global_basis.y * alto * 0.04
+	elif indice in [4, 5]:
+		base.y += alto * 0.62
+	else:
+		base.y += alto * 0.08
+	_sinal.global_position = base
+	_sinal.scale = Vector3.ONE * alto * (0.28 if indice == 4 else 0.83)
+
+
 func sincronizar(m, sim, dt: float) -> void:
 	if ap == null:
 		return
@@ -1115,6 +1185,7 @@ func sincronizar(m, sim, dt: float) -> void:
 		_passo_obeliscos(dt, m)
 	if cls == "anthares" and sim != null:
 		_passo_lamina_acesa(dt, SkAnthares.nivel(sim, m) if m.hp > 0.0 else 0)
+	_sinais(m, sim)
 	_passo_vulto(sim != null and m.duelo_com != null and sim.visao_quem() != null and not m.no_plano(sim.visao_quem()))
 	for mi in malhas:
 		(mi as MeshInstance3D).transparency = 0.0 if holograma else transp

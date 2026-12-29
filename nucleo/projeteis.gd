@@ -63,11 +63,11 @@ static func pele(classe: String, src: String) -> String:
 	return classe if classe in ["arc", "mag", "dk", "war", "ves", "aion", "atlas", "vorana", "gravion", "anthares", "solenne", "tekton"] else "atlas"
 
 
-# Guardamos só o estado visual, não o lutador ou a lista de acertos.
+# Guardamos só o estado visual e de quem é, não a lista de acertos.
 static func amostra(p: Dictionary) -> Dictionary:
 	return {"id": p["id"], "x": p["x"], "y": p["y"], "vx": p["vx"], "vy": p["vy"],
 		"r": p["r"], "tam_carta": p.get("tam_carta", 1.0), "src": p.get("src", ""), "pele": p.get("pele", "atlas"),
-		"time": p.get("time", -1), "dist": p.get("dist", 0.0), "rng": p.get("rng", 0.0)}
+		"time": p.get("time", -1), "dono": p.get("o"), "dist": p.get("dist", 0.0), "rng": p.get("rng", 0.0)}
 
 
 func encerrar(p: Dictionary) -> void:

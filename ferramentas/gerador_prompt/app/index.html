@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Arena of Ascendants · Gerador de Prompt</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root{--fundo:#15121f;--painel:#1f1b2e;--campo:#120f1b;--borda:#3a3350;--ouro:#e8b84a;--texto:#ece8f5;--fraco:#a69fbd}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(120% 90% at 50% -10%,#2c2246,var(--fundo) 60%);min-height:100vh;color:var(--texto);font:14px/1.45 "Segoe UI",system-ui,sans-serif}
+header{padding:18px 24px 6px;font-family:Georgia,serif}
+h1{margin:0;font-size:22px;color:var(--ouro);letter-spacing:.04em}
+header p{margin:2px 0 0;color:var(--fraco);font-family:"Segoe UI",system-ui,sans-serif}
+main{display:grid;grid-template-columns:minmax(320px,440px) minmax(0,1fr);gap:18px;padding:12px 24px 24px}
+@media(max-width:780px){main{grid-template-columns:minmax(0,1fr)}}
+section{background:var(--painel);border:1px solid var(--borda);border-radius:10px;padding:16px}
+label{display:block;margin:12px 0 4px;color:var(--fraco);font-size:12px;text-transform:uppercase;letter-spacing:.06em}
+label:first-child{margin-top:0}
+select,textarea,input{width:100%;background:var(--campo);color:var(--texto);border:1px solid var(--borda);border-radius:6px;padding:8px;font:inherit}
+textarea{resize:vertical}
+:focus-visible{outline:2px solid var(--ouro);outline-offset:1px}
+.duas{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+button{background:var(--campo);color:var(--texto);border:1px solid var(--borda);border-radius:6px;padding:9px 14px;font:inherit;cursor:pointer}
+button.principal{background:var(--ouro);border-color:var(--ouro);color:#1c1405;font-weight:600}
+.botoes{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+#saida{min-height:340px;font:13px/1.55 Consolas,monospace}
+#dica{color:var(--fraco);margin:10px 0 0}
+#historico button{display:block;width:100%;text-align:left;margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.some{display:none}
+</style>
+</head>
+<body>
+<header><h1>ARENA OF ASCENDANTS</h1><p>Gerador de prompt para as artes do jogo</p></header>
+<main>
+<section>
+  <label for="tipo">O que você quer criar</label><select id="tipo"></select>
+  <label for="heroi">Herói</label><select id="heroi"></select>
+  <div id="caixaSlot"><label for="slot">Skill</label><select id="slot"></select></div>
+  <label for="sujeito" id="rotuloSujeito">Descrição (em inglês, pode editar)</label><textarea id="sujeito" rows="5"></textarea>
+  <label for="acao">Ação ou pose (opcional)</label><input id="acao" placeholder="ex.: leaping forward, hammer raised overhead">
+  <label for="elemento">Cores e elemento</label><input id="elemento">
+  <div class="duas">
+    <div id="caixaAmbiente"><label for="ambiente">Cenário</label><select id="ambiente"></select></div>
+    <div><label for="clima">Clima</label><select id="clima"></select></div>
+  </div>
+  <label for="extra">Detalhes extras (opcional)</label><textarea id="extra" rows="2"></textarea>
+  <label for="formato">Onde você vai colar</label>
+  <select id="formato">
+    <option value="chatgpt">ChatGPT, Gemini, ForgeGUI (texto corrido)</option>
+    <option value="midjourney">Midjourney</option>
+    <option value="sd">Stable Diffusion, Leonardo (com prompt negativo)</option>
+  </select>
+</section>
+<section>
+  <label for="saida">Prompt pronto</label><textarea id="saida" spellcheck="false"></textarea>
+  <div class="botoes">
+    <button class="principal" id="copiar">Copiar prompt</button>
+    <button id="kit">Gerar as 6 skills do herói</button>
+    <button id="restaurar">Restaurar descrição</button>
+  </div>
+  <p id="dica"></p>
+  <label>Últimos copiados</label><div id="historico"></div>
+</section>
+</main>
+<script src="dados.js"></script>
+<script src="prompt.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const guardar = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+const ler = (k, p) => { try { return JSON.parse(localStorage.getItem(k)) ?? p; } catch (e) { return p; } };
+const opcoes = (el, pares) => pares.forEach(([v, t]) => el.add(new Option(t, v)));
+
+opcoes($("tipo"), Object.entries(TIPOS).map(([k, t]) => [k, t.nome]));
+opcoes($("heroi"), Object.entries(HEROIS).map(([k, h]) => [k, h.nome]).concat([["", "Outro (escrever do zero)"]]));
+opcoes($("slot"), Object.entries(SLOTS));
+opcoes($("ambiente"), Object.keys(AMBIENTES).map(k => [k, k || "Livre"]));
+opcoes($("clima"), Object.keys(CLIMAS).map(k => [k, k || "Livre"]));
+
+const chave = () => [$("heroi").value, $("tipo").value, $("tipo").value === "skill" ? $("slot").value : ""].join("/");
+const edicoes = ler("edicoes", {});
+
+function carregarSujeito() {
+  const h = HEROIS[$("heroi").value], tipo = $("tipo").value;
+  $("sujeito").value = edicoes[chave()] ?? sujeitoDoHeroi($("heroi").value, tipo, $("slot").value);
+  $("elemento").value = h ? h.elemento : "";
+  $("caixaSlot").classList.toggle("some", tipo !== "skill" || !h);
+  $("kit").classList.toggle("some", tipo !== "skill" || !h);
+  $("caixaAmbiente").classList.toggle("some", tipo !== "splash");
+  if (h) [...$("slot").options].forEach(o => o.text = SLOTS[o.value] + " · " + h.skills[o.value][0]);
+  atualizar();
+}
+
+const estado = () => Object.fromEntries(["tipo","sujeito","acao","elemento","ambiente","clima","extra","formato"].map(k => [k, $(k).value]));
+
+function atualizar() {
+  $("saida").value = montarPrompt(estado());
+  const h = HEROIS[$("heroi").value];
+  let anexo = TIPOS[$("tipo").value].anexar;
+  if (h) anexo = anexo.replace("<id>", $("heroi").value).replace("<nome>", h.pasta);
+  $("dica").textContent = "Para manter a consistência, anexe no gerador " + anexo + ".";
+}
+
+function historico() {
+  $("historico").replaceChildren(...ler("historico", []).map(t => {
+    const b = document.createElement("button");
+    b.textContent = t.replace(/\s+/g, " ");
+    b.onclick = () => $("saida").value = t;
+    return b;
+  }));
+}
+
+async function copiar() {
+  const texto = $("saida").value;
+  try { await navigator.clipboard.writeText(texto); }
+  catch (e) { $("saida").select(); document.execCommand("copy"); }
+  guardar("historico", [texto, ...ler("historico", []).filter(t => t !== texto)].slice(0, 8));
+  historico();
+  $("copiar").textContent = "Copiado";
+  setTimeout(() => $("copiar").textContent = "Copiar prompt", 1200);
+}
+
+["tipo","heroi","slot"].forEach(id => $(id).onchange = carregarSujeito);
+["acao","elemento","ambiente","clima","extra","formato"].forEach(id => $(id).oninput = atualizar);
+$("sujeito").oninput = () => { edicoes[chave()] = $("sujeito").value; guardar("edicoes", edicoes); atualizar(); };
+$("restaurar").onclick = () => { delete edicoes[chave()]; guardar("edicoes", edicoes); carregarSujeito(); };
+$("copiar").onclick = copiar;
+$("kit").onclick = () => {
+  const id = $("heroi").value;
+  $("saida").value = Object.keys(SLOTS).map(s =>
+    "===== " + SLOTS[s] + " · " + HEROIS[id].skills[s][0] + " =====\n" +
+    montarPrompt({ ...estado(), sujeito: edicoes[[id, "skill", s].join("/")] ?? sujeitoDoHeroi(id, "skill", s), acao: "" })
+  ).join("\n\n");
+};
+
+carregarSujeito();
+historico();
+</script>
+</body>
+</html>

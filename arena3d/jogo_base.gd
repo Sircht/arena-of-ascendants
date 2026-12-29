@@ -1398,6 +1398,10 @@ func _trocar_plano() -> void:
 		if no is Node3D:
 			no.visible = not agora
 	_fog_particulas_atualizar(sim.modo_sem_nevoa())
+	if agora:   # na volta não: o golpe que acabou com o duelo termina de aparecer
+		sim.fx.trocar_plano()
+		_vfx_piloto.trocar_plano()
+		vfx_camadas.trocar_plano(sim)
 
 
 # um boneco por lutador: 12 já prontos e o resto criado quando a fila é maior (até 60)
@@ -1559,7 +1563,7 @@ func _sincronizar_corpo(corpo: Node3D, m, dt: float) -> void:
 
 # parede de gelo do Boreas (assets/mag/efeitos/muralha_gelo.gd) e pilares do Atlas
 func _sincronizar_gelo() -> void:
-	var paredes: Array = sim.walls
+	var paredes: Array = sim.paredes_na_tela()
 	var gelos: Array = []
 	var pilares: Array = []
 	for parede in paredes:
@@ -1644,7 +1648,7 @@ func _passos(dt: float) -> void:
 	var eu = sim.visao_quem()
 	for i in range(sim.P.size()):
 		var f = sim.P[i]
-		if f.hp <= 0.0:
+		if f.hp <= 0.0 or sim.fora_da_tela(f):
 			continue
 		if _passo_no_pe(f):   # herói com passo próprio (data/herois_3d.json, locomocao.passo_efeito)
 			_passo_pos[i] = Vector2(f.x, f.y)
@@ -1795,7 +1799,7 @@ func atualizar_cena(dt: float) -> void:
 		mapa.atualizar_dojo(sim, dt)   # carga suprema acesa ou recarregando
 	_sincronizar_gelo()
 	if _chao_rachado != null:
-		_chao_rachado.call("sincronizar", sim.walls, Callable(self, "_mundo"))
+		_chao_rachado.call("sincronizar", sim.paredes_na_tela(), Callable(self, "_mundo"))
 	_sincronizar_hologramas_aion(dt)
 	_sincronizar_lanternas(dt)
 	_sincronizar_drenos(dt)
@@ -1964,7 +1968,7 @@ func _sincronizar_hologramas_aion(dt: float) -> void:
 			continue
 		var m = sim.P[i]
 		var mostrar: bool = herois_3d and m.cls == "aion" and m.aion_marcador_ativo > 0 \
-			and not (sim.adm_fantasma and i == 0) \
+			and not (sim.adm_fantasma and i == 0) and not sim.fora_da_tela(m) \
 			and m.hp > 0.0 and (m.team == sim.visao_time() or sim.seen_by(sim.visao_time(), m))
 		holo.visible = mostrar
 		if not mostrar:
@@ -2255,7 +2259,7 @@ func _pintar_firmamento(no: Node3D, pele: String) -> void:
 
 func _sincronizar_firmamento() -> void:
 	var ults: Array = []
-	for area in sim.areas:
+	for area in sim.na_tela(sim.areas):
 		if area.get("firmamento", false) and not area.get("dead", false) \
 				and (area["o"] == null or area["o"].team == sim.visao_time() \
 				or sim.ponto_visto_por(sim.visao_time(), float(area["x"]), float(area["y"]))):

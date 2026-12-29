@@ -96,6 +96,21 @@ static func rodar(sim) -> Array:
 	LUTA._andar(sim, 0.9)
 	ok.call(a.tekton_obes.size() == 3 and not a.tekton_obes.any(func(o): return o[2] == velho), "o quarto obelisco não tomou o lugar do mais antigo")
 
+	# Q acumula 3 cargas: três usos seguidos, depois recarrega uma de cada vez
+	ok.call(int(S["q"]["cargas"]) == 3, "o Q não guarda 3 cargas: %s" % S["q"]["cargas"])
+	d = _dupla(sim, 120.0)
+	a = d[0]
+	b = d[1]
+	for i in 3:
+		a.ax = sim.CENTER.x + 90.0 + 40.0 * i
+		a.ay = sim.CENTER.y + (60.0 if i == 1 else -30.0)
+		a.pq = true
+		LUTA._andar(sim, 0.35)
+	ok.call(a.tekton_obes.size() == 3, "não ergueu 3 obeliscos seguidos: %s" % a.tekton_obes.size())
+	ok.call(int(a.chg.get("q", -1)) == 0 and float(a.cd["q"]) > 0.0, "gastou as 3 cargas mas não entrou em recarga: %s cd %s" % [a.chg, a.cd["q"]])
+	LUTA._andar(sim, float(S["q"]["recarga"]) + 0.4)
+	ok.call(int(a.chg.get("q", -1)) == 1, "a recarga não devolveu uma carga por vez: %s" % a.chg)
+
 	# linhas: ligam perto, não ligam longe; apagada atrasa; longe demais volta e devolve carga
 	d = _dupla(sim, 100.0)
 	a = d[0]
@@ -133,7 +148,7 @@ static func rodar(sim) -> Array:
 	var hp: float = b.hp
 	ok.call(hp < b.maxhp, "a linha acesa não feriu")
 	LUTA._andar(sim, 1.2)
-	ok.call(b.hp == hp, "a linha feriu duas vezes")
+	ok.call(b.hp < hp, "a linha acesa não feriu por ticks enquanto o E estava ativo")
 	LUTA._andar(sim, 1.0)
 	ok.call(a.tekton_linha.is_empty(), "a linha não apagou")
 

@@ -1,0 +1,11 @@
+{
+	"explicacao": "Mini barra de vida das coisas que dá para quebrar na luta, pedido de Christopher em 28/12/2026. Só aparece depois do primeiro golpe. Desenho em interface/barra_quebravel.gd. largura e altura_m por tipo: obelisco do Tekton (cada casa é um golpe de básico que falta), lanterna do Mori, bloco da muralha do Boreas e pilar do Atlas. altura_m é a que distância do chão a barra fica. A cor da vida vem de data/cores_leitura.json (verde sua, azul aliada, vermelha inimiga); cor_neutra vale para muralha e pilar, que os dois times quebram. Moldura, fundo e tiques são os de barra_vida em data/nome_jogador.json.",
+	"altura_px": 5,
+	"cor_neutra": "ffa63d",
+	"tipos": {
+		"obelisco": {"largura": 40, "altura_m": 2.75},
+		"lanterna": {"largura": 34, "altura_m": 1.35},
+		"gelo": {"largura": 20, "altura_m": 2.7},
+		"pilar": {"largura": 34, "altura_m": 2.6}
+	}
+}

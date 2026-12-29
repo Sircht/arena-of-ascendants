@@ -52,6 +52,7 @@ const IMPACTO := preload("res://combate/impacto.gd")   # efeitos de cura/golpe (
 const FEEDBACK := preload("res://combate/feedback.gd")
 const CONTAS := preload("res://nucleo/contas.gd")   # contas em C++, quando a biblioteca abre
 const BARRA_VIDA := preload("res://interface/barra_vida.gd")   # barra fina + faixa da passiva, data/nome_jogador.json
+const BARRA_QUEBRAVEL := preload("res://interface/barra_quebravel.gd")   # mini barra do que dá para quebrar, data/quebraveis.json
 const STATUS := preload("res://interface/status_personagem.gd")
 const CORES := preload("res://interface/cores_leitura.gd")   # nome branco, relacao so barra, anel e seta   # status no personagem, data/status_personagem.json   # mira, marca, tracer, ult legivel, data/feedback_combate.json
 const BOARD := preload("res://interface/ui_board.gd")
@@ -561,6 +562,7 @@ func _tela_inicial_logo() -> void:
 	get_tree().create_timer(1.6).timeout.connect(camada.queue_free); _prova_visual()
 
 func _ready() -> void:
+	STATUS.cfg()
 	# guarda este código na memória entre o menu e a partida: sem isto o Godot joga fora e compila
 	# tudo de novo a cada troca de cena (era a maior espera do loading)
 	# (fica num nó da raiz, que some junto com o jogo; guardado no Engine, o jogo caía ao fechar)
@@ -585,8 +587,7 @@ func _ready() -> void:
 	net.name = "Net"
 	net.g = self
 	add_child(net)
-	fx = FX.new()
-	fx.skills.pele = _skin_de
+	novo_fx()
 	setup_cursors()
 	if not render3d:
 		# Ascension 3D não usa fundo, chão, céu nem props do 2D. Recarregar
@@ -977,8 +978,7 @@ func start_training() -> void:
 	crown = null
 	card_open = false
 	snap_cam()
-	fx = FX.new()
-	fx.skills.pele = _skin_de
+	novo_fx()
 	DOJO.montar(self)   # dummies e herói do simulador
 	proj.clear()
 	proj_visual.limpar()
@@ -2154,8 +2154,9 @@ func aplicar_buff(m: Fighter, tipo: String) -> void:
 			m.buff_dano_t = maxf(m.buff_dano_t, float(BC.get("dano", {}).get("duracao", 12.0)))
 			_aviso_buff(m, "DANO +%d%%", float(BC.get("dano", {}).get("bonus", 0.25)), Color(1, 0.55, 0.25))
 		"vel":
-			m.buff_vel_t = maxf(m.buff_vel_t, float(BC.get("velocidade", {}).get("duracao", 12.0)))
-			STATUS.registrar(m, "aceleracao", m.buff_vel_t)
+			var tempo_vel := float(BC.get("velocidade", {}).get("duracao", 12.0))
+			STATUS.registrar(m, "aceleracao", tempo_vel)
+			m.buff_vel_t = maxf(m.buff_vel_t, tempo_vel)
 			_aviso_buff(m, "VELOCIDADE +%d%%", float(BC.get("velocidade", {}).get("bonus", 0.20)), Color(0.35, 0.9, 1.0))
 		"regen":
 			m.regen_t = maxf(m.regen_t, float(BC.get("regeneracao", {}).get("duracao", 10.0)))
@@ -4334,8 +4335,8 @@ func escudar(m: Fighter, valor: float) -> void:
 
 # `forca` = fração da velocidade que some (a mais forte vale enquanto houver lentidão)
 func lentidao(t: Fighter, duracao: float, origem, forca: float = 0.5) -> void:
-	if t.na_base:
-		return   # Disputa das Runas: a própria base protege
+	if t.na_base or gtime < float(t.get_meta("rugido_ate", 0.0)):
+		return
 	if origem is Fighter and not t.no_plano(origem) or gtime < t.anthares_marcha_ate:
 		return   # em outro plano (Duelo Real) ou na Marcha do Rei
 	duracao *= CARTAS.fator_menos(modv(t, "tenacidade"))   # carta Vontade de Ferro
@@ -4344,10 +4345,8 @@ func lentidao(t: Fighter, duracao: float, origem, forca: float = 0.5) -> void:
 		boletim.somar(self, origem, "cc")
 	if duracao > 0.0:
 		t.slow_forca = maxf(t.slow_forca, forca) if t.slow > 0.0 else forca
-	t.slow = maxf(t.slow, duracao)
 	STATUS.registrar(t, "slow", duracao)
-	if novo:
-		ft(t, "LENTIDÃO!", STATUS.cor_familia("lentidao"), 19, 0.95)
+	t.slow = maxf(t.slow, duracao)
 
 func add_cold(t: Fighter, n: float, origem = null) -> void:
 	COMBATE.frio(self, t, n, origem)
@@ -4600,7 +4599,7 @@ func do_shift(m: Fighter) -> void:
 	m.cd["s"] = CLS[m.cls]["s"] + (1.5 if cancel else 0.0)
 	# dash cancela a acao em curso: mira aberta, carga, sequencia e trava saem
 	m.lock = 0.0
-	m.armor = 0.0
+	m.armor = maxf(0.0, float(m.get_meta("rugido_ate", 0.0)) - gtime)
 	m.blk = false
 	m.ch = 0.0
 	m.tiro_carregado_buf = 0.0
@@ -4757,6 +4756,7 @@ func area_ambient(a: Dictionary) -> void:
 
 # ---------------------------------------------------------------- update de um lutador
 func upd(m: Fighter, dt: float) -> void:
+	vez_de(m)
 	if m.duelo_com == null:
 		if m.has_meta("an_volta"):
 			SK["anthares"].voltar_ao_mapa(self, m)
@@ -5096,6 +5096,43 @@ func andar(m: Fighter, dt: float) -> void:
 	m.sy = sv.y
 	m.x += m.sx * sp * dt
 	m.y += m.sy * sp * dt
+
+
+func novo_fx() -> void:
+	fx = FX.new()
+	fx.skills.pele = _skin_de   # sem isto os golpes saem na cor normal da skin
+	fx.fora = fora_da_tela
+	fx.skills.fora = fora_da_tela
+	sfx.fora = fora_da_tela
+
+
+## De quem é a vez na simulação: os efeitos e sons soltos daqui em diante são dele. null = do mapa.
+func vez_de(m) -> void:
+	fx.autor = m
+	sfx.autor = m
+
+
+## Duelo Real: quem está nele não vê nem ouve o que é de fora. `m` = dono do efeito; null = coisa do mapa.
+## Para quem está fora do duelo nada muda.
+func fora_da_tela(m) -> bool:
+	if adm_fantasma:
+		return false
+	var eu = visao_quem()
+	return eu != null and eu.duelo_com != null and eu.hp > 0.0 and (m == null or not m.no_plano(eu))
+
+
+## Áreas, tiros e armadilhas que esta tela mostra. Quem desenha lê daqui, nunca da lista da luta.
+func na_tela(lista: Array) -> Array:
+	if not fora_da_tela(null):
+		return lista
+	return lista.filter(func(a): return a is Dictionary and not fora_da_tela(a.get("o")))
+
+
+func paredes_na_tela() -> Array:
+	if not fora_da_tela(null):
+		return walls
+	var plano := plano_de(visao_quem())
+	return walls.filter(func(w): return int(w.get("plano", -1)) == plano)
 
 
 # de qual Duelo Real é este lutador: a vaga de quem chamou, ou -1 no plano de todo mundo
@@ -5713,6 +5750,9 @@ func spawn_fix(m: Fighter) -> void:
 
 
 func start_round() -> void:
+	for m in P:
+		if m.has_meta("rugido_ate"):
+			m.remove_meta("rugido_ate")
 	armar_matchpoint_do_round()
 	in_buf.clear()
 	spect_idx = -1   # rodada novo: câmera volta para você
@@ -5775,8 +5815,7 @@ func start_round() -> void:
 	P[0].adorno_eq = str(COL.visual(prof).get("adorno", "")) if prof is Dictionary else ""
 	P[0].bot = auto_play
 	snap_cam()
-	fx = FX.new()
-	fx.skills.pele = _skin_de
+	novo_fx()
 	sfx.play("fight")
 	proj.clear()
 	proj_visual.limpar()
@@ -5879,7 +5918,6 @@ func use_pocao(m: Fighter) -> void:
 		escudar(m, m.maxhp * float(PC.get("escudo_pct", 0.25)))
 		m.escudo_t = float(PC.get("escudo_duracao", 4.0))
 		m.cd["p"] = rec
-		ft(m, "ESCUDO!", Color(0.45, 0.75, 1.0), 15, 0.8)
 		fx.ring(m.x, m.y + 12.0, 44.0, Color(0.45, 0.75, 1.0), 0.7, 3.0)
 		sfx.play("pocao_escudo", -6.0 + dist_db(m.x, m.y), 1.0)
 		if helmy_pocao:
@@ -6465,6 +6503,9 @@ func _input(event: InputEvent) -> void:
 		if mb.button_index == MOUSE_BUTTON_LEFT and (painel_chat.grow(8).has_point(mp_chat) or chat_config_open) and UICHAT.clique(self, painel_chat, mp_chat):
 			get_viewport().set_input_as_handled()
 			return
+	if mb != null and mb.pressed and pick_open and state == "play" and mb.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
+		UIP.wheel(self, 1 if mb.button_index == MOUSE_BUTTON_WHEEL_DOWN else -1, get_canvas_transform().affine_inverse() * mb.position)
+		return
 	if mb != null and mb.pressed and state in ["play", "over"] and mb.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
 		# rodinha em cima do minimapa: zoom dele. No resto da tela: câmera, para cima aproxima, para baixo afasta (destravada no observador ADM)
 		var giro := 1 if mb.button_index == MOUSE_BUTTON_WHEEL_UP else -1
@@ -7104,6 +7145,7 @@ func step() -> void:
 			if combo_left <= 0.0:
 				combo_n = 0
 		for m in P:
+			vez_de(m)
 			if m.hp <= 0.0:
 				# caído: escorrega com o impacto e renasce no 3x3
 				if m.cls in ["mori", "aurelia", "gravion", "anthares", "solenne", "tekton"] or m.duelo_com != null:
@@ -7162,6 +7204,7 @@ func step() -> void:
 					sfx.play("ultready")
 			elif m.ult < 100.0:
 				m.ult_ready = false
+		vez_de(null)
 		if adm.get("nocd", false) or (mode == "treino" and tr_nocd):
 			for k in P[0].cd:
 				P[0].cd[k] = 0.0
@@ -7183,6 +7226,7 @@ func step() -> void:
 		for w in walls:
 			w["t"] -= DT
 		for w in walls:
+			vez_de(P[int(w["plano"])] if int(w.get("plano", -1)) in range(P.size()) else null)
 			if w.get("gelo", false) and (w["hp"] <= 0.0 or w["t"] <= 0.0):
 				# parede do Boreas: cacos 3D ao quebrar, névoa ao derreter (data/efeitos_skill/mag.json)
 				fx.skill("mag/e_quebra" if w["hp"] <= 0.0 else "mag/e_some", null, {"x": w["x"], "y": w["y"], "raio_px": w["r"]})
@@ -7193,6 +7237,7 @@ func step() -> void:
 				sfx.play("shatter", -4.0 + dist_db(w["x"], w["y"]))
 			elif w["t"] <= 0.0:
 				fx.burst(w["x"], w["y"] - 10.0, Color(0.8, 0.95, 1.0), 5, 60.0, 0.5, 2.0, 100.0)
+		vez_de(null)
 		walls = walls.filter(func(w): return w["t"] > 0.0 and w["hp"] > 0.0)
 		check_end()
 	acerto_x_t = maxf(0.0, acerto_x_t - DT)
@@ -7362,6 +7407,7 @@ func check_end() -> void:
 
 func step_traps() -> void:
 	for tr in traps:
+		vez_de(tr["o"])
 		tr["t"] += DT
 		if tr["t"] <= tr.get("arm", 0.6):
 			continue
@@ -7374,11 +7420,13 @@ func step_traps() -> void:
 				fx.burst(tr["x"], tr["y"], Color(0.7, 0.9, 0.4), 12, 200.0, 0.4, 2.5)
 				tr["dead"] = true
 				break
+	vez_de(null)
 	traps = traps.filter(func(t): return not t["dead"])
 
 
 func step_areas() -> void:
 	for a in areas:
+		vez_de(a["o"])
 		a["t"] += DT
 		if a["t"] < a["delay"]:
 			continue
@@ -7438,6 +7486,7 @@ func step_areas() -> void:
 						w["hp"] = float(w["hp"]) - float(a["dmg"]) if a.get("dano_muralha", false) else 0.0
 			if a["t"] > a["delay"] + 0.15:
 				a["dead"] = true
+	vez_de(null)
 	areas = areas.filter(func(a): return not a["dead"])
 
 
@@ -7520,6 +7569,7 @@ static func distancia_segmento(px: float, py: float, ax: float, ay: float, bx: f
 
 func step_proj() -> void:
 	for p in proj:
+		vez_de(p["o"])
 		# Fim das Eras (Aion): projétil inimigo parado na área volta a voar ao sair dela
 		if p.has("aion_congelado_ate") and gtime >= float(p["aion_congelado_ate"]):
 			p["vx"] = p.get("aion_vx", p["vx"])
@@ -7660,19 +7710,23 @@ func step_proj() -> void:
 	# ele apaga os projéteis do time inimigo que tocar e segue inteiro. Repetido aqui no fim para pegar
 	# os tiros que já tinham andado antes de a parede se mexer neste quadro.
 	for q in proj:
+		vez_de(q["o"])
 		if not q["dead"]:
 			blocked_by_wind(q)
 	# E do Ponteiro que morreu sem acertar ninguém (alcance, parede, vento):
 	# erro com recarga menor, sem teleporte
 	for q in proj:
+		vez_de(q["o"])
 		if q["dead"] and q.get("aion_e_ponteiro", false) and q["hit"].is_empty() and not q.get("aion_e_erro", false):
 			q["aion_e_erro"] = true
 			SK["aion"].errou_e_ponteiro(self, q["o"])
 	for p in proj:
+		vez_de(p["o"])
 		if p["dead"]:
 			proj_visual.encerrar(p)
 			if p.get("gravion", false):
 				SK["gravion"].projetil_acabou(self, p)   # a lâmina crava, a esfera estoura, a onda ergue
+	vez_de(null)
 	proj = proj.filter(func(p): return not p["dead"])
 
 
@@ -8028,8 +8082,8 @@ func draw_fighter_marks(m: Fighter, is_player: bool, dead: bool) -> void:
 	if render3d and not is_player and not screen_rect().grow(FOLGA_FORA_DA_TELA).has_point(ancora_vida(m)):
 		return   # barra, nome e marcas cairiam todos fora da tela
 	var centro := centro_visual(m)
-	if not dead:
-		STATUS.desenhar_anel(self, m, centro)   # anel nos pes na cor do status
+	if not dead and not STATUS.visivel(self, m):
+		return
 	if is_player and state == "play" and not dead:
 		if render3d:
 			# 3D: seta curta colada no anel do pé, centrada no personagem e projetada
@@ -8078,7 +8132,7 @@ func draw_fighter_marks(m: Fighter, is_player: bool, dead: bool) -> void:
 		# (antes ficava no chão). Arte modular em assets/ui/marca_morte.png,
 		# trocar o arquivo troca o símbolo; skin com "marca" usa o dela. O arco mostra o tempo que resta.
 		var flutua := sin(gtime * 6.0) * 2.5
-		var cc2 := Vector2(a.x, by - 36.0 + flutua)
+		var cc2 := Vector2(a.x, by - 82.0 + flutua)
 		var total_marca := maxf(0.1, float(BAL.get("ves", {}).get("skills", {}).get("e", {}).get("duracao", 4.0)))
 		var skin_marca: Dictionary = SKINS_HEROI.dados("ves", m.ves_marca_skin)
 		var tex_marca: Texture2D = UI.tex_suave(str(skin_marca.get("marca", "res://assets/ui/marca_morte.png")))
@@ -8092,7 +8146,7 @@ func draw_fighter_marks(m: Fighter, is_player: bool, dead: bool) -> void:
 	if m.lyra_marca_t > 0.0:
 		# marca da Q da Lyra: losango verde com arco do tempo que resta
 		var cm := FEEDBACK.cor("q_marca_cor", "b6ff5e")
-		var cc3 := Vector2(a.x, by - 34.0 + sin(gtime * 6.0) * 2.0)
+		var cc3 := Vector2(a.x, by - (136.0 if m.ves_marcado_t > 0.0 else 72.0) + sin(gtime * 6.0) * 2.0)
 		draw_colored_polygon(PackedVector2Array([cc3 + Vector2(0, -11), cc3 + Vector2(8, 0),
 			cc3 + Vector2(0, 11), cc3 + Vector2(-8, 0)]), Color(cm.r, cm.g, cm.b, 0.92))
 		draw_circle(cc3, 3.0, Color(0.05, 0.08, 0.03, 0.95))
@@ -8107,12 +8161,12 @@ func draw_fighter_marks(m: Fighter, is_player: bool, dead: bool) -> void:
 		var pulso := 0.65 + 0.35 * sin(gtime * 10.0)
 		draw_arc(a + Vector2(0, 16), 26.0, 0, TAU, 40, Color(0.32, 0.94, 1.0, pulso), 3.0)
 		var total_inv := maxf(0.1, float(sk(m, "s").get("invis_duracao", 1.5)))
-		draw_rect(Rect2(a.x - 30.0, by - 16.0, 60.0, 5.0), Color(0.05, 0.06, 0.12, 0.9))
-		draw_rect(Rect2(a.x - 30.0, by - 16.0, 60.0 * clampf(m.invis_t / total_inv, 0.0, 1.0), 5.0), Color(0.32, 0.94, 1.0))
+		draw_rect(Rect2(a.x - 30.0, by - 51.0, 60.0, 5.0), Color(0.05, 0.06, 0.12, 0.9))
+		draw_rect(Rect2(a.x - 30.0, by - 51.0, 60.0 * clampf(m.invis_t / total_inv, 0.0, 1.0), 5.0), Color(0.32, 0.94, 1.0))
 		if is_player:
-			UI.text(self, "INVISÍVEL %.1fs" % m.invis_t, Vector2(a.x - 70.0, by - 34.0), 15, Color(0.32, 0.94, 1.0), HORIZONTAL_ALIGNMENT_CENTER, 140.0, true)
+			UI.text(self, "INVISÍVEL %.1fs" % m.invis_t, Vector2(a.x - 70.0, by - 58.0), 15, Color(0.32, 0.94, 1.0), HORIZONTAL_ALIGNMENT_CENTER, 140.0, true)
 	STATUS.desenhar(self, m, a, bw, by)   # chips acima do nome, barra acima da vida
-	UI.name_tag(self, m, is_player, a)
+	UI.name_tag(self, m, is_player, a - Vector2(0, 5))
 	if m.dummy:
 		DOJO.desenhar_medidor(self, m, a, bw)
 	if m == crown and mode == "ffa":
@@ -8616,13 +8670,13 @@ func _desenhar_tela() -> void:
 
 
 func _desenhar_luta() -> void:
-	for pg in pegadas:
+	for pg in (pegadas if not fora_da_tela(null) else []):   # pegadas são do chão do mapa
 		var kp: float = 1.0 - pg["t"] / pg["life"]
 		var cp := FEEDBACK.cor("pegada_cor", "8a5a33")
 		draw_set_transform(Vector2(pg["x"], pg["y"]), pg["a"], Vector2(1.0, 0.45))
 		draw_circle(Vector2.ZERO, 6.0, Color(cp.r, cp.g, cp.b, 0.42 * kp))
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-	for t in traps:
+	for t in na_tela(traps):
 		var armed: bool = t["t"] > float(t.get("arm", 0.6))
 		var minha: bool = t["o"].team == visao_time()
 		if minha and armed:
@@ -8641,7 +8695,7 @@ func _desenhar_luta() -> void:
 		if not render3d:
 			UIC.draw_bau(self)   # na partida 3D o baú é malha (arena3d/bau_3d.gd)
 			UIC.draw_meteoros(self, true)   # aviso no chão (no 3D quem desenha é arena3d/meteoro_3d.gd)
-	for a in areas:
+	for a in na_tela(areas):
 		# Ascensão 3D: cada área é desenhada com a perspetiva linearizada no SEU centro
 		# (exata ali), não perto do herói; longe dele a aproximação única desviava ~60 px.
 		if render3d and proj3d.is_valid() and not a.has("cb"):
@@ -8665,10 +8719,12 @@ func _desenhar_luta() -> void:
 			if ob.get("plano", false):
 				draw_obstacle(ob)
 	for mk in P:
-		if mk.mark_t > 0.0 and (mk.team == visao_time() or ponto_visto_por(visao_time(), mk.mark_x, mk.mark_y)):
+		if mk.mark_t > 0.0 and not fora_da_tela(mk) and (mk.team == visao_time() or ponto_visto_por(visao_time(), mk.mark_x, mk.mark_y)):
 			draw_mark(mk)
 		draw_aion_marcador(mk)
 	fx.draw_under(self)
+	if state == "play":
+		BARRA_QUEBRAVEL.desenhar(self)   # antes dos heróis: a barra deles fica por cima
 	var order: Array = P.filter(func(o): return body_visible(o) and not (adm_fantasma and o == P[0]) and (P.is_empty() or seen_by(visao_time(), o)))
 	order.sort_custom(func(a, b): return a.y < b.y)
 	# personagens e obstáculos desenhados de trás para frente (quem está mais abaixo na tela fica na frente)
@@ -8697,6 +8753,8 @@ func _desenhar_luta() -> void:
 	for m in order:
 		draw_bubble(m, m == visao_quem())
 	for p in proj_visual.visuais():
+		if fora_da_tela(p.get("dono")):
+			continue
 		if int(p["time"]) != visao_time() and not ponto_visto_por(visao_time(), float(p["x"]), float(p["y"])):
 			continue   # tiro inimigo ainda dentro da fog do espectado não aparece
 		if render3d and proj3d.is_valid() and altura_tiro_m > 0.0:
@@ -8730,7 +8788,7 @@ func _desenhar_luta() -> void:
 		var base_gy: float = tx.get("gy", tx["y"] + 50.0)
 		var dono = tx.get("dono_ref", null)
 		if dono != null:
-			if not is_instance_valid(dono) or not (dono in P):
+			if not is_instance_valid(dono) or not (dono in P) or fora_da_tela(dono):
 				continue   # dono de rodada/partida anterior: texto velho, fora
 			if dono.hp > 0.0:
 				if dono.team != visao_time() and not seen_by(visao_time(), dono):

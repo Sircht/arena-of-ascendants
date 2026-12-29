@@ -60,10 +60,14 @@ static func rodar(sim) -> Array:
 	a.fire = true
 	_andar(sim, 0.02)
 	ok.call(sim.proj.size() == int(S["b"]["quantidade"]) and SL.canos(sim, a) == 1.0, "o primeiro cano não soltou os fragmentos: %d" % sim.proj.size())
+	ok.call(int(SL.municao(sim, a)["atual"]) == 1, "a faixa não mostrou um cartucho depois do primeiro tiro")
 	_andar(sim, float(S["b"]["recarga"]) + 0.02)
 	ok.call(SL.canos(sim, a) == 2.0 and a.cd["b"] > 0.9, "o segundo cano não pediu recarga: %.2f" % a.cd["b"])
+	var vazia: Dictionary = SL.municao(sim, a)
+	ok.call(int(vazia["atual"]) == 0 and float(vazia["enchendo"]) < 0.2, "na recarga, a faixa tinha de aparecer vazia: %s" % vazia)
 	a.fire = false
 	_andar(sim, 1.1)
+	ok.call(int(SL.municao(sim, a)["atual"]) == 2, "a faixa não encheu no fim da recarga")
 	a.fire = true
 	_andar(sim, 0.02)
 	a.fire = false
@@ -77,8 +81,8 @@ static func rodar(sim) -> Array:
 	_andar(sim, 0.02)
 	a.fire = false
 	_andar(sim, 0.4)
-	ok.call(absf(g[1].hp - 5150.0) < 1.0, "o aliado não curou 1,5%% uma vez só: %.0f" % (g[1].hp - 5000.0))
-	ok.call(absf(a.hp - 5150.0) < 1.0, "a passiva não curou ela uma vez: %.0f" % (a.hp - 5000.0))
+	ok.call(absf(g[1].hp - 5000.0 - maxf(10000.0 * float(S["b"]["cura"]), float(S["b"]["cura_minima"]))) < 1.0, "o aliado não curou uma vez só: %.0f" % (g[1].hp - 5000.0))
+	ok.call(absf(a.hp - 5000.0 - maxf(10000.0 * float(B["passiva_cura"]), float(S["b"]["cura_minima_outros"]))) < 1.0, "a passiva não curou ela uma vez: %.0f" % (a.hp - 5000.0))
 	var com: float = 5000.0 - g[2].hp
 	g = _grupo(sim, [Vector2.ZERO, Vector2(0, 300), Vector2(120, 0)], ["solenne", "war", "brom"], [0, 0, 1])
 	g[0].fire = true
@@ -89,11 +93,27 @@ static func rodar(sim) -> Array:
 	ok.call(sem > 0.0 and com > sem * 1.15, "o aliado no caminho não fortaleceu o tiro: %.0f contra %.0f" % [com, sem])
 	ok.call(g[0].hp == 5000.0, "tiro comum curou ela")
 
-	# Q: primeiro aliado 8%, os outros 4%, e atravessa inimigos
+	# básico: o primeiro aliado cura mais que o segundo, o terceiro não cura, e o mínimo vale para quem tem pouca vida
+	g = _grupo(sim, [Vector2.ZERO, Vector2(50, 0), Vector2(90, 0), Vector2(130, 0)], ["solenne", "war", "arc", "mag"], [0, 0, 0, 0])
+	for vida in [10000.0, 1000.0]:
+		for o in g:
+			o.maxhp = vida
+			o.hp = vida * 0.5
+		g[0].cd["b"] = 0.0
+		g[0].fire = true
+		_andar(sim, 0.02)
+		g[0].fire = false
+		_andar(sim, 0.4)
+		var b: Dictionary = S["b"]
+		ok.call(absf(g[1].hp - vida * 0.5 - maxf(vida * float(b["cura"]), float(b["cura_minima"]))) < 1.0
+			and absf(g[2].hp - vida * 0.5 - maxf(vida * float(b["cura_outros"]), float(b["cura_minima_outros"]))) < 1.0
+			and g[3].hp == vida * 0.5, "básico com dois aliados curou errado: %.0f, %.0f e %.0f" % [g[1].hp - vida * 0.5, g[2].hp - vida * 0.5, g[3].hp - vida * 0.5])
+
+	# Q: o primeiro aliado cura mais que os outros, e atravessa inimigos
 	g = _grupo(sim, [Vector2.ZERO, Vector2(60, 0), Vector2(120, 0), Vector2(180, 0), Vector2(260, 0)], ["solenne", "war", "brom", "arc", "mag"], [0, 0, 1, 0, 1])
 	g[0].pq = true
 	_andar(sim, 0.7)
-	ok.call(absf(g[1].hp - 5800.0) < 1.0 and absf(g[3].hp - 5400.0) < 1.0, "Q curou errado: %.0f e %.0f" % [g[1].hp - 5000.0, g[3].hp - 5000.0])
+	ok.call(absf(g[1].hp - 5000.0 - 10000.0 * float(S["q"]["cura"])) < 1.0 and absf(g[3].hp - 5000.0 - 10000.0 * float(S["q"]["cura_outros"])) < 1.0, "Q curou errado: %.0f e %.0f" % [g[1].hp - 5000.0, g[3].hp - 5000.0])
 	ok.call(g[2].hp < 5000.0 and g[4].hp < 5000.0, "Q não atravessou os dois inimigos")
 
 	# E: cura aos poucos e muda a cura recebida e o dano causado, só dentro da luz
@@ -107,10 +127,10 @@ static func rodar(sim) -> Array:
 	ok.call(g[3].ferida_t <= 0.0 and g[2].luz_cura_t <= 0.0, "a luz pegou quem não devia")
 	var v: float = g[1].hp
 	sim.curar(g[1], 100.0)
-	ok.call(absf(g[1].hp - v - 125.0) < 0.5, "aliado na luz não recebeu 25%% a mais: %.1f" % (g[1].hp - v))
+	ok.call(absf(g[1].hp - v - 100.0 * (1.0 + float(S["e"]["cura_extra"]))) < 0.5, "aliado na luz não recebeu a cura a mais: %.1f" % (g[1].hp - v))
 	v = g[2].hp
 	sim.curar(g[2], 100.0)
-	ok.call(absf(g[2].hp - v - 65.0) < 0.5, "inimigo na luz não recebeu 35%% a menos: %.1f" % (g[2].hp - v))
+	ok.call(absf(g[2].hp - v - 100.0 * (1.0 - float(S["e"]["corta_cura"]))) < 0.5, "inimigo na luz não sofreu a anticura do balance: %.1f" % (g[2].hp - v))
 	v = g[3].hp
 	var d1: float = sim.dmg(g[0], 100.0, g[2], {"src": "dojo"})["aplicado"]
 	var d2: float = sim.dmg(g[0], 100.0, g[3], {"src": "dojo"})["aplicado"]

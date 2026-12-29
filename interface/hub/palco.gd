@@ -15,7 +15,13 @@ const PE_NO_CHAO := 9.0      # os recortes têm uma folga embaixo: desce para o 
 # herói no palco. Arte recortada fica em pé no círculo; arte deitada (cena inteira) cobre o
 # fundo até "fim", sem moldura, com sombra dos lados para os textos e painéis.
 static func heroi(g, cls: String, pe: Vector2, altura: float, raio: float, fim: float, t: float, forma := "") -> void:
-	var tex := MINI.inteira(SPL.caminho_arte_rework(g, cls, forma))
+	var caminho := SPL.caminho_arte_rework(g, cls, forma)
+	# Personagens pede a forma explicitamente. Preserve skins e formas sem cena própria.
+	if forma == "original" or (cls == "aion" and forma == "tecelao"):
+		var fundo := "res://assets/%s/cena.webp" % cls
+		if ResourceLoader.exists(fundo):
+			caminho = fundo
+	var tex := MINI.inteira(caminho)
 	if tex != null and tex.get_width() > tex.get_height():
 		var tela := Rect2(-g.scr_off.x, 62.0, g.scr_size.x, fim - 62.0)
 		cena(g, tex, tela, pe.x, SPL.ease_out(t / 0.25))

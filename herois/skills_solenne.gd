@@ -1,6 +1,7 @@
 extends RefCounted
 # SOLENNE, a Guardiã do Sol Nascente. Suporte de espingarda: o mesmo tiro fere o inimigo e cura o aliado no caminho.
-# Os números vêm de data/balance.json -> "solenne". Toda cura é fração da vida MÁXIMA de quem recebe.
+# Os números vêm de data/balance.json -> "solenne". Toda cura é fração da vida MÁXIMA de quem recebe,
+# com piso fixo por cartucho no básico (cura_minima no primeiro aliado; cura_minima_outros no segundo e nela).
 #
 # Passiva, Luz Atravessada: fragmento ou raio que passa por um aliado ou pela luz do frasco causa mais dano e, ao
 #    acertar um inimigo, cura ela. Uma cura por tiro.
@@ -42,6 +43,21 @@ static func canos_max(g, m) -> float:
 ## Tiros que ainda saem antes da recarga.
 static func canos(g, m) -> float:
 	return clampf(float(m.chg_t.get("sl_canos", canos_max(g, m))), 0.0, canos_max(g, m))
+
+
+# O que a faixa embaixo da barra de vida mostra (interface/barra_vida.gd): canos prontos, limite e quanto falta para
+# encher os vazios (0 a 1). Depois do último tiro os canos já valem cheios nas contas, mas ela só atira no fim da
+# recarga: até lá aparecem vazios, enchendo.
+static func municao(g, m) -> Dictionary:
+	var S: Dictionary = g.sk(m, "b")
+	var maximo := int(canos_max(g, m))
+	var tem := int(canos(g, m))
+	if tem < maximo:
+		return {"atual": tem, "maximo": maximo, "enchendo": clampf(tempo(m, "sl_ocio") / maxf(0.05, float(S.get("recarga_parada", 1.6))), 0.0, 1.0)}
+	var falta := float(m.cd.get("b", 0.0))
+	if falta <= 0.0:
+		return {"atual": maximo, "maximo": maximo, "enchendo": 0.0}
+	return {"atual": 0, "maximo": maximo, "enchendo": clampf(1.0 - falta / maxf(0.05, float(S.get("recarga_canos", 1.0))), 0.0, 1.0)}
 
 
 static func aliados(g, m) -> Array:
@@ -157,9 +173,10 @@ static func no_voo(g, p: Dictionary, ox: float, oy: float) -> void:
 		if curados.has(o) or curados.size() >= int(S.get("aliados_max", 2.0)):
 			continue
 		var cura := float(S.get("cura", 0.015) if curados.is_empty() else S.get("cura_outros", S.get("cura", 0.015)))
+		var piso := float(S.get("cura_minima" if curados.is_empty() else "cura_minima_outros", 0.0))
 		curados[o] = true
-		_curar(g, m, o, o.maxhp * cura)
-		g.fx.skill("solenne/cura", o)
+		_curar(g, m, o, maxf(o.maxhp * cura, piso))
+		g.fx.skill("solenne/cura", o, {"variante": "nota_" + src})
 	if tempo(m, "sl_luz") > 0.0 and g.distancia_segmento(tempo(m, "sl_x"), tempo(m, "sl_y"), ox, oy, p["x"], p["y"]) <= float(g.sk(m, "e").get("raio", 84.0)):
 		_atravessou(g, p)
 
@@ -178,8 +195,8 @@ static func acertou(g, m, alvo, p: Dictionary, golpe: Dictionary) -> void:
 		return
 	m.set_meta("sl_curou", int(p["sl_id"]))
 	var B: Dictionary = g.BAL["solenne"]
-	_curar(g, m, m, m.maxhp * float(B.get("passiva_cura_sozinha", 0.025) if sozinha(g, m) else B.get("passiva_cura", 0.015)))
-	g.fx.skill("solenne/cura", m)
+	_curar(g, m, m, maxf(m.maxhp * float(B.get("passiva_cura_sozinha", 0.025) if sozinha(g, m) else B.get("passiva_cura", 0.015)), float(g.sk(m, "b").get("cura_minima_outros", 0.0))))
+	g.fx.skill("solenne/cura", m, {"variante": "nota_" + str(p["src"])})
 
 
 # ---- Q: Luz Concentrada
@@ -245,18 +262,18 @@ static func _pulso_da_luz(g, m, S: Dictionary, tick: float) -> void:
 		if not na_luz(g, m, o.x, o.y, g.corpo(o)):
 			continue
 		o.luz_cura = maxf(float(S.get("cura_extra", 0.25)), o.luz_cura if o.luz_cura_t > 0.0 else 0.0)
-		o.luz_cura_t = maxf(o.luz_cura_t, segura)
 		STATUS.registrar(o, "luz", segura)
+		o.luz_cura_t = maxf(o.luz_cura_t, segura)
 		_curar(g, m, o, o.maxhp * tick * float(S.get("cura_sozinha", 0.02) if o == m and sozinha(g, m) else S.get("cura", 0.01)))
 	for o in g.enemies(m):
 		if o.na_base or not na_luz(g, m, o.x, o.y, g.corpo(o)):
 			continue
 		o.ferida = maxf(float(S.get("corta_cura", 0.35)), o.ferida if o.ferida_t > 0.0 else 0.0)
-		o.ferida_t = maxf(o.ferida_t, segura)
 		STATUS.registrar(o, "ferida", segura)
+		o.ferida_t = maxf(o.ferida_t, segura)
 		o.luz_fraco = maxf(float(S.get("corta_dano", 0.15)), o.luz_fraco if o.luz_fraco_t > 0.0 else 0.0)
-		o.luz_fraco_t = maxf(o.luz_fraco_t, segura)
 		STATUS.registrar(o, "fraqueza", segura)
+		o.luz_fraco_t = maxf(o.luz_fraco_t, segura)
 
 
 # ---- SHIFT: Propulsão Solar (atira na mira, voa para o lado contrário)
