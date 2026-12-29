@@ -519,7 +519,7 @@ static func _encerrar_vigilia(g, m, completa: bool) -> void:
 	for o in aliados(g, m):
 		if na_vigilia(g, m, o):
 			_curar(g, m, o, o.maxhp * float(S.get("cura_final", 0.15)))
-			g.fx.skill("mori/petala", o)
+			g.fx.skill("mori/petala", o, {"variante": "nota_r"})
 
 
 # menor vida a que um golpe leva `t` agora: o piso da Vigília em que ele está, de qualquer time, ou 0
@@ -549,7 +549,7 @@ static func limitar(g, t, n: float, src: String) -> float:
 			if not salvos.has(t):   # a vela acende uma vez em cada um que ela segura
 				salvos.append(t)
 				m.set_meta("mori_salvos", salvos)
-				g.fx.skill("mori/salvo", t)
+				g.fx.skill("mori/salvo", t, {"variante": "nota_r"})
 			break
 	return cabe
 
@@ -612,7 +612,7 @@ static func segurar(g, t, src: String) -> bool:
 			_escudo(g, t, m.maxhp * float(E.get("escudo", 0.08)), E.get("escudo_duracao", 2.0))
 			m.hp = maxf(1.0, m.hp * (1.0 - float(E.get("custo_salvar", 0.15))))
 			_apagar_lanterna(g, m)
-			g.fx.skill("mori/salvo", t)
+			g.fx.skill("mori/salvo", t, {"variante": "nota_e"})
 			g.ft(t, "HOJE NÃO!", COL, 18, 0.9)
 			return true
 	if chama_pronta(g, t):

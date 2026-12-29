@@ -3,8 +3,8 @@
 	"cor_aliado": "2f7bff",
 	"cor_contorno": "05070d",
 	"cor_inimigo": "ff2f45",
-	"cor_proprio": "2ee66b",
-	"explicacao": "Nome sobre o personagem: Noto Sans ExtraBold reta, larga e legivel de longe, escolhida em 15/12/2026. Inclinada reprovada por Christopher, anterior Barlow Condensed era estreita. Licenca OFL em assets/fontes/OFL_NotoSans.txt. Troque fonte, tamanho, contorno e barra aqui. Nome sempre branco na partida. Cores de leitura em data/cores_leitura.json valem so para barra, anel e seta: verde voce, azul aliado, vermelho inimigo.",
+	"cor_proprio": "ffd21f",
+	"explicacao": "Nome sobre o personagem: Noto Sans ExtraBold reta, larga e legivel de longe, escolhida em 15/12/2026. Inclinada reprovada por Christopher, anterior Barlow Condensed era estreita. Licenca OFL em assets/fontes/OFL_NotoSans.txt. Troque fonte, tamanho, contorno e barra aqui. Nome sempre branco na partida. Cores de leitura em data/cores_leitura.json valem so para barra, anel e seta: amarelo voce na barra de vida, azul aliado, vermelho inimigo. A cor da sua barra fica em barra_vida.cor_jogador.",
 	"fonte": "res://assets/fontes/NotoSans-ExtraBold.ttf",
 	"altura_placa": {
 		"explicacao": "Desde 23/12/2026 a altura da barra é medida sozinha no modelo (arena3d/topo_heroi.gd), em qualquer tamanho, forma ou skin. alturas_m e respiro_m são só reserva para modelo sem osso de cabeça. Para subir (positivo) ou descer (negativo) a barra de um herói, ponha o número dele em ajuste_px, exemplo: \"atlas\": 4. Chaves: arc Lyra, dk Nocthar, war Valeron, brom Brom, mag Boreas, ves Vesper, aion Aion, atlas Atlas, daiken Daiken, vorana Vorana.",
@@ -46,7 +46,7 @@
 		"placa_alpha": 0.6
 	},
 	"barra_vida": {
-		"explicacao": "Barra de vida fina com moldura clara, pedido de Christopher em 23/12/2026. Desenho em interface/barra_vida.gd. passivas = heróis com passiva que enche, mostrada na faixa de baixo: campo é o contador em nucleo/lutador.gd e maximo é o nome do limite no básico do herói em data/balance.json. respiro_px é a folga entre a barra e a cabeça.",
+		"explicacao": "Barra de vida fina com moldura clara, pedido de Christopher em 23/12/2026. Desenho em interface/barra_vida.gd. passivas = heróis com passiva que enche, mostrada na faixa de baixo: campo é o contador em nucleo/lutador.gd e maximo é o nome do limite no básico do herói em data/balance.json. municao = heróis que atiram e recarregam, um cartucho por tiro na mesma faixa; a conta fica na função municao da skill do herói. respiro_px é a folga entre a barra e a cabeça. cor_jogador é a cor da barra de vida só do jogador local, pedido de Christopher em 28/12/2026: amarelo. Aliado e inimigo seguem em data/cores_leitura.json.",
 		"largura": 72,
 		"altura": 7,
 		"moldura_px": 1,
@@ -60,6 +60,7 @@
 		"cor_tique": "0b0d12cc",
 		"cor_perda": "fff4dc",
 		"cor_escudo": "bfe6ff",
+		"cor_jogador": "ffd21f",
 		"passivas": {
 			"aion": {
 				"campo": "aion_areia",
@@ -75,6 +76,15 @@
 				"campo": "atlas_placas",
 				"maximo": "placas_max",
 				"cor": "d9a86a"
+			}
+		},
+		"municao": {
+			"solenne": {
+				"altura": 6,
+				"vao_px": 3,
+				"cor": "f7c948",
+				"cor_base": "a8641c",
+				"cor_vazio": "3a3222"
 			}
 		}
 	}

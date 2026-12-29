@@ -40,6 +40,49 @@ static func _andar(sim, t: float) -> void:
 		sim.step_proj()
 
 
+# Quem está no duelo não vê efeito, tiro, área nem parede de quem ficou de fora, com nenhum herói; e nada do que o
+# próprio rival faz some. `rec` guarda tudo o que foi pedido, com o dono.
+static func _planos(sim, ok: Callable) -> void:
+	var salvo := [sim.fx, sim.render3d, sim.walls]
+	for cls in sim.HEROIS.LISTA:
+		for dentro in [false, true]:
+			var g := _grupo(sim, [Vector2.ZERO, Vector2(70, 0), Vector2(30, 40), Vector2(90, 50)], ["anthares", cls if dentro else "brom", "war" if dentro else cls, "war"])
+			sim.walls = []
+			sim.novo_fx()
+			sim.fx.rec = []
+			SA.comecar_duelo(sim, g[0], g[1])
+			var quem = g[1] if dentro else g[2]
+			var alvo = g[0] if dentro else g[3]
+			var vistos := 0
+			for tecla in ["pq", "pe", "ps", "pr", "fire"]:
+				quem.ax = alvo.x
+				quem.ay = alvo.y
+				quem.ult = 100.0
+				quem.set(tecla, true)
+				for i in 12:
+					_andar(sim, 0.05)
+					sim.fx.skills.passo(sim, 0.05)
+					vistos += sim.na_tela(sim.areas).size() + sim.na_tela(sim.proj).size() + sim.paredes_na_tela().size()
+				quem.fire = false
+			if dentro:
+				# nas receitas (skill...) vale o lutador que vem no pedido; nos efeitos soltos, quem estava na vez
+				var somem: Array = sim.fx.rec.filter(func(e): return sim.fora_da_tela(e[1][1] if str(e[0]).begins_with("skill") and e[1][1] is Object else e[2]))
+				ok.call(somem.is_empty(), "%s: no duelo some efeito do próprio rival: %s" % [cls, somem.map(func(e): return e[0])])
+				continue
+			var soltos := 0
+			for l in ["rings", "slashes", "tracers", "rastros", "sprs", "anims", "lights", "vfx3d_fila"]:
+				soltos += sim.fx.get(l).size()
+			soltos += sim.fx.skills.fila_visual.filter(func(e): return not e.has("cancelar") and e["m"] != g[0] and e["m"] != g[1]).size()
+			ok.call(vistos == 0 and soltos == 0, "%s de fora aparece no duelo: %d na luta, %d efeitos" % [cls, vistos, soltos])
+			ok.call(not sim.fx.rec.is_empty(), "%s de fora não usou nada no teste" % cls)
+			# quem está de fora continua vendo tudo
+			sim.P = [g[3], g[0], g[1], g[2]]
+			ok.call(not sim.fora_da_tela(null) and not sim.fora_da_tela(g[0]), "a tela de quem está fora mudou")
+	sim.fx = salvo[0]
+	sim.render3d = salvo[1]
+	sim.walls = salvo[2]
+
+
 static func rodar(sim) -> Array:
 	var p: Array = []
 	var ok := func(c: bool, txt: String) -> void:
@@ -210,6 +253,8 @@ static func rodar(sim) -> Array:
 	g[0].pr = true
 	_andar(sim, 1.0)
 	ok.call(g[0].duelo_com == null and g[0].ult >= 100.0, "sem alvo a ult foi gasta: %.0f" % g[0].ult)
+
+	_planos(sim, ok)
 
 	sim.P = salvo[0]
 	sim.mode = salvo[1]

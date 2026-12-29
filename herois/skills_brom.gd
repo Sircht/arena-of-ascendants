@@ -74,7 +74,14 @@ static func e_roar(g, m) -> void:
 	g.fx.atlas_skill("brom_e", m.x, m.y, m.f, m)  # atlas no heroi (rugido em volta)
 	var S: Dictionary = g.sk(m, "e")
 	m.cd["e"] = S.get("recarga", 9.0)
-	m.armor = maxf(m.armor, S.get("duracao", 2.0))
+	var dur := float(S["duracao"])
+	m.set_meta("rugido_ate", g.gtime + dur)
+	m.armor = maxf(m.armor, dur)
+	m.imm = maxf(m.imm, dur)
+	m.slow = 0.0
+	m.root = 0.0
+	m.cold = 0.0
+	m.cold_t = 0.0
 	g.curar(m, g.formula_cura(m, "e"))
 	m.ult = minf(100.0, m.ult + S.get("furia", 15.0))
 	var rr: float = S.get("raio", 160.0)

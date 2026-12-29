@@ -114,7 +114,7 @@ No chão não há círculo em volta. `aviso_chao` e `onda_chao` racham a pedra q
 
 ## Juicy sem poluir
 
-Os tetos ficam em `limites`, no `_base.json`. Quando a tela enche, `enfeite` some primeiro e `essencial` por último. Efeitos de outros lutadores aparecem a 80% e tocam 3 dB mais baixo; som repetido perde volume. Marque como `essencial` só o que o jogador precisa ler para reagir.
+Os tetos ficam em `limites`, no `_base.json`. Quando a tela enche, as notas menores perdem espaço primeiro dentro de cada categoria. Avisos e essenciais mantêm o teto completo. Em `data/notas_skill.json`, ajuste a tecla de cada receita, as notas e a opacidade. Efeitos próprios ou que acertam você ficam em 100%. O som dos demais continua 3 dB mais baixo, e som repetido perde volume.
 
 ## Conferir
 

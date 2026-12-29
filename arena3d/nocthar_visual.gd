@@ -231,7 +231,7 @@ func _desenhar(c: Dictionary, a: Vector3, b: Vector3, t: float, sumindo: float) 
 # ------------------------------------------------------------------ R: o eclipse
 func _passo_eclipses(sim, mundo: Callable, dt: float) -> void:
 	var vistos := {}
-	for a in sim.areas:
+	for a in sim.na_tela(sim.areas):
 		if not (a is Dictionary) or str(a.get("src", "")) != "r" or a.get("o") == null or str(a["o"].cls) != "dk":
 			continue
 		var chave := "%d:%d:%d" % [sim.P.find(a["o"]), roundi(float(a["x"])), roundi(float(a["y"]))]

@@ -170,7 +170,7 @@ static func _beira() -> GradientTexture2D:
 func atualizar(sim, mundo: Callable, ve: Callable, dt: float) -> void:
 	var n := 0
 	for m in sim.P:
-		if m.cls != "mori":
+		if m.cls != "mori" or sim.fora_da_tela(m):
 			continue
 		if n >= _conjuntos.size():
 			_conjuntos.append(_montar())

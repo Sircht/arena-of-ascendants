@@ -202,7 +202,7 @@ static func _sol_cai(g, a: Dictionary) -> void:
 	for o in aliados(g, m) + [m]:
 		if g.in_shape(a, o.x, o.y, g.corpo(o)):
 			_curar(g, m, o, o.maxhp * float(S.get("cura", 0.06) if o == m else S.get("cura_aliado", 0.08)))
-			g.fx.skill("aurelia/cura", o)
+			g.fx.skill("aurelia/cura", o, {"variante": "nota_q"})
 
 
 # ---- E: Égide da Aurora
@@ -254,7 +254,7 @@ static func _fim_egide(g, m) -> void:
 			continue
 		o.escudo -= sobra
 		_curar(g, m, o, sobra * float(g.sk(m, "e").get("sobra_vira_cura", 0.6)))
-		g.fx.skill("aurelia/cura", o)
+		g.fx.skill("aurelia/cura", o, {"variante": "nota_e"})
 
 
 # ---- SHIFT: Queda do Julgamento
@@ -363,4 +363,4 @@ static func _soltar_ult(g, m) -> void:
 	_curar(g, m, m, m.maxhp * cura)
 	for o in aliados_na_ult(g, m):
 		_curar(g, m, o, o.maxhp * cura)
-		g.fx.skill("aurelia/cura", o)
+		g.fx.skill("aurelia/cura", o, {"variante": "nota_r"})

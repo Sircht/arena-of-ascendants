@@ -46,12 +46,12 @@ static func fracao(g, m) -> float:
 	return clampf((m.anthares_ate - g.gtime) / _p(g, "passiva_duracao", 5.0), 0.0, 1.0)
 
 
-static func acender(g, m) -> void:
+static func acender(g, m, tecla := "") -> void:
 	var antes := nivel(g, m)
 	m.anthares_nivel = mini(antes + 1, int(_p(g, "passiva_niveis", 3.0)))
 	m.anthares_ate = g.gtime + _p(g, "passiva_duracao", 5.0)
 	if m.anthares_nivel > antes:
-		g.fx.skill("anthares/passiva", m)
+		g.fx.skill("anthares/passiva", m, {"variante": "nota_" + tecla})
 
 
 ## Bate em `t` e acende a lâmina se o golpe entrou.
@@ -159,7 +159,7 @@ static func _corta(g, a: Dictionary) -> void:
 			g.fx.skill_acerto(str(a["efx"]), m, t)
 	_paredes(g, a)
 	if pegou:
-		acender(g, m)
+		acender(g, m, "b")
 
 
 # ---- Q: Maré de Fogo
@@ -182,7 +182,7 @@ static func _solta_mare(g, a: Dictionary) -> void:
 static func onda_acertou(g, m, t, golpe: Dictionary) -> void:
 	g.fx.skill_acerto("anthares/q", m, t)
 	if float(golpe.get("aplicado", 0.0)) > 0.0:
-		acender(g, m)
+		acender(g, m, "q")
 
 
 # ---- E: Exílio
@@ -219,7 +219,7 @@ static func _espeta(g, a: Dictionary) -> void:
 	g.fx.skill_acerto("anthares/e", m, alvo)
 	if not _golpe(g, m, alvo, a["dmg"], {"src": "e", "snd": ""}):
 		return
-	acender(g, m)
+	acender(g, m, "e")
 	if alvo.hp <= 0.0 or alvo.armor > 0.0 or alvo.z > 0.0 or m.stun > 0.0 or m.frz > 0.0:
 		return   # imparável não sai do lugar
 	var segura: float = S.get("segura", 0.18)
@@ -419,7 +419,7 @@ static func _passo_sentenca(g, m) -> void:
 		return
 	g.fx.skill_acerto("anthares/sentenca", m, t)
 	if _golpe(g, m, t, float(g.sk(m, "r").get("dano", 200.0)), {"src": "r", "snd": "", "kb": 260.0, "ka": m.f}):
-		acender(g, m)
+		acender(g, m, "r")
 	encerrar_duelo(g, m)
 
 

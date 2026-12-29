@@ -164,7 +164,7 @@ func atualizar(sim, mundo: Callable, ve: Callable) -> void:
 	var eu = sim.P[0] if not sim.P.is_empty() else null
 	var meu: int = sim.visao_time()
 	for m in sim.P:
-		if m.cls != "gravion" or m.gravion_laminas.is_empty():
+		if m.cls != "gravion" or m.gravion_laminas.is_empty() or sim.fora_da_tela(m):
 			continue
 		var mira: Array = SG.lamina_do_shift(sim, m) if m == eu else []
 		for l in m.gravion_laminas:
@@ -197,7 +197,7 @@ func atualizar(sim, mundo: Callable, ve: Callable) -> void:
 				cor = Color(1.0, 0.84, 0.36, 0.95)
 			_luz_no_chao(pe, Color(cor, cor.a * some * k), 1.25 if destaque else 0.85)
 	var e := 0
-	for p in sim.proj:
+	for p in sim.na_tela(sim.proj):
 		if not p is Dictionary or p.get("o") == null or p["o"].cls != "gravion":
 			continue
 		if p["o"].team != meu and not sim.ponto_visto_por(meu, p["x"], p["y"]):
@@ -214,7 +214,7 @@ func atualizar(sim, mundo: Callable, ve: Callable) -> void:
 				var tam := (1.05 if str(p["src"]) == "q" else 1.9) * float(p.get("tam_carta", 1.0))
 				no.position = onde + Vector3(0, 1.0, 0)
 				no.scale = Vector3(tam, tam * (1.0 if str(p["src"]) == "q" else 0.7), tam)
-	for a in sim.areas:
+	for a in sim.na_tela(sim.areas):
 		if a.get("o") != null and str(a.get("efx", "")) == "gravion/r_queda" and not bool(a.get("done", false)):
 			_cair(a, mundo, ve)
 	var q := 0
