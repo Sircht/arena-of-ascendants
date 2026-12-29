@@ -226,6 +226,8 @@ func _criar(c: Dictionary, p: Dictionary, meu: bool) -> Dictionary:
 			e["no"] = cena.instantiate()
 			if e["no"].has_method("inimigo"):   # cena com cor de perigo quando o dono é do outro time
 				e["no"].inimigo(p["m"] != null and p["m"].team != _cena.sim.visao_time())
+			if e["no"].has_method("tingir") and c.has("cor"):   # cor da paleta da skin chega na cena
+				e["no"].tingir(c["cor"], c.get("nucleo", c["cor"]))
 			add_child(e["no"])
 			e["ativa"] = float(p.get("ativa", 0.0))
 		_:

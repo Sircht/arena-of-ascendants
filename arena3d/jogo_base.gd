@@ -1820,7 +1820,7 @@ func atualizar_cena(dt: float) -> void:
 			var f = sim.P[i]
 			var ve: bool = i < corpos.size() and corpos[i].visible
 			pes.append(_mundo(f.x, f.y) if ve else Vector3(INF, INF, INF))
-		juice.acompanhar(sim.P, pes, dt)
+		juice.acompanhar(sim.P, pes, dt, sim)
 		synty.atualizar(sim)
 	mapa.atualizar_fade(Vector2((sim.adm_obs_pos.x - CENTRO.x) / PPM, (sim.adm_obs_pos.y - CENTRO.y) / PPM) \
 		if sim.adm_fantasma else _metros(_quem_segue()), dt)

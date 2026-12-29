@@ -1,5 +1,5 @@
 {
- "_leia": "AURELIA (em teste): ouro da aurora e luz branca. Guia: docs/EFEITOS_SKILL.md. Círculo e fios da ult: arena3d/aurelia_ult_3d.gd. Asas e auréola: no próprio modelo.",
+ "_leia": "AURELIA (em teste): ouro da aurora e luz branca. Guia: docs/EFEITOS_SKILL.md. Círculo e fios da ult: arena3d/aurelia_ult_3d.gd. Asas e auréola: no próprio modelo. Variante lunar: paleta azul prata e cenas trocadas, o Q desenha a lua crescente do cajado no lugar do sol.",
  "paleta": {
   "principal": "ffc93c",
   "nucleo": "fff6d8",
@@ -17,6 +17,9 @@
     "poeira": "a9b4d6",
     "cura": "b9ffb0",
     "brasa": "b4d4ff"
+   },
+   "cenas": {
+    "res://assets/aurelia/efeitos/golpe_solar.tscn": "res://assets/aurelia/efeitos/golpe_lunar.tscn"
    }
   }
  },
@@ -245,7 +248,7 @@
      "ancora": "ponto",
      "tamanho_m": 4.2
     },
-    {"tipo": "cena", "cena": "res://assets/aurelia/efeitos/golpe_solar.tscn", "ancora": "ponto", "vida": 0.65, "tamanho_raios": 0.5, "importancia": "essencial"},
+    {"tipo": "cena", "cena": "res://assets/aurelia/efeitos/golpe_solar.tscn", "ancora": "ponto", "vida": 0.65, "tamanho_raios": 0.5, "importancia": "essencial", "cor": "@principal", "nucleo": "@nucleo"},
     {
      "usa": "luz_golpe",
      "ancora": "ponto",

@@ -1,10 +1,11 @@
 {
-  "_LEIA": "Skins da Aurelia (nucleo/skins_heroi.gd). modelo = mesmo esqueleto e mesmas poses da normal, com outra armadura, escudo e a lâmina de lua no lugar da maça (ferramentas/aurelia/gerar.py --lunar). Cor dos efeitos: data/efeitos_skill/aurelia.json, variantes. ult_cor, ult_nucleo e ult_fio = círculo no chão e fio do inimigo até ela na ult (arena3d/aurelia_ult_3d.gd); o fio de cura continua verde. brilhos = aura das asas e da auréola na ult, no lugar da dourada de data/herois_3d.json; os de osso head são a luz que vaza dos olhos e da fenda do elmo, e os de osso maca e escudo são o brilho das pedras do cetro e do escudo, sempre acesos. item = id em data/colecao.json. splash = cena inteira (hub e carregamento), recorte = personagem sem fundo (seleção e versus).",
+  "_LEIA": "Skins da Aurelia (nucleo/skins_heroi.gd). modelo = mesmo esqueleto e mesmas poses da normal, com outra armadura, escudo e a lâmina de lua no lugar da maça (ferramentas/aurelia/gerar.py --lunar). Cor dos efeitos: data/efeitos_skill/aurelia.json, variantes. escudo_cor = bolha da Égide (arena3d/efeitos_juice.gd), azul prata na lunar e ouro na normal. ult_cor, ult_nucleo e ult_fio = círculo no chão e fio do inimigo até ela na ult (arena3d/aurelia_ult_3d.gd); o fio de cura continua verde. brilhos = aura das asas e da auréola na ult, no lugar da dourada de data/herois_3d.json; os de osso head são a luz que vaza dos olhos e da fenda do elmo, e os de osso maca e escudo são o brilho das pedras do cetro e do escudo, sempre acesos. item = id em data/colecao.json. splash = cena inteira (hub e carregamento), recorte = personagem sem fundo (seleção e versus).",
   "skins": {
     "lunar": {
       "nome": "Guardiã Lunar",
       "item": "skin_aurelia_lunar",
       "efeito": "7FB4FF",
+      "escudo_cor": "A9CCFF",
       "splash": "res://assets/aurelia/arte_aurelia_lunar.webp",
       "recorte": "res://assets/aurelia/splash_aurelia_lunar.webp",
       "modelo": "res://assets/aurelia/3d/aurelia_lunar.glb",

@@ -11,6 +11,7 @@ extends Node3D
 # Tudo é só visual: lê o estado dos lutadores (escudo, vida, buffs) e não mexe na regra.
 
 const AURELIA := preload("res://herois/skills_aurelia.gd")
+const Skins := preload("res://nucleo/skins_heroi.gd")
 const CRISP := "res://addons/crisp_juice_fx/fx3d/"
 const CRISP_CENAS := {"fogo": "elements/fire_3d.tscn", "acerto": "combat/hit_impact_3d.tscn",
 	"fumaca": "elements/smoke_puff_3d.tscn", "brilhos": "magic/magic_sparkles_3d.tscn"}
@@ -128,7 +129,7 @@ func acender_lava(mapa) -> void:
 
 # ------------------------------------------------------------------ acompanhar os lutadores
 # chamado a cada quadro pelo jogo 3D: lutadores da simulação e a posição 3D do pé de cada um
-func acompanhar(lutadores: Array, pes: Array, dt: float) -> void:
+func acompanhar(lutadores: Array, pes: Array, dt: float, sim = null) -> void:
 	var vivos := {}
 	for i in range(lutadores.size()):
 		var m = lutadores[i]
@@ -152,7 +153,7 @@ func acompanhar(lutadores: Array, pes: Array, dt: float) -> void:
 		# ESCUDO: bolha enquanto houver escudo; estala quando acaba
 		var esc := float(m.escudo)
 		if esc > 0.5 and e["bolha"] == null:
-			e["cor_bolha"] = _cor_da_bolha(m, lutadores)
+			e["cor_bolha"] = _cor_da_bolha(m, lutadores, sim)
 			e["bolha"] = _bolha(pe, e["cor_bolha"])
 		elif esc <= 0.5 and e["bolha"] != null:
 			_tirar_bolha(e, true)
@@ -203,12 +204,14 @@ func acompanhar(lutadores: Array, pes: Array, dt: float) -> void:
 
 
 # ------------------------------------------------------------------ ESCUDO (próprio)
-# a barreira da Aurelia é de ouro, nela e no aliado que ela protegeu; as outras seguem azuis
-func _cor_da_bolha(m, lutadores: Array) -> Color:
+# a barreira da Aurelia é de ouro, nela e no aliado que ela protegeu; as outras seguem azuis.
+# Com skin, vale o escudo_cor dela (Guardiã Lunar: azul prata), lido de data/skins_aurelia.json.
+func _cor_da_bolha(m, lutadores: Array, sim = null) -> Color:
 	for a in lutadores:
 		if a.cls == "aurelia" and a.team == m.team and AURELIA.com_egide(a) \
 				and (a == m or int(AURELIA.tempo(a, "au_eg_n")) == int(m.slot) + 1):
-			return AURELIA.COL
+			var pele: Dictionary = Skins.dados("aurelia", Skins.na_luta(sim, a) if sim != null else str(a.skin_eq))
+			return Color(str(pele["escudo_cor"])) if pele.has("escudo_cor") else AURELIA.COL
 	return COR_ESCUDO
 
 

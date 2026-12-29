@@ -85,6 +85,9 @@ static func receita(chave: String, variante := "") -> Dictionary:
 			var camadas: Array = []
 			for c in crua.get(fase, []):
 				for pronta in _expandir(c, modelos, 0):
+					# variante pode trocar a cena desenhada (skin com outro símbolo, ex.: lua no lugar do sol)
+					if str(pronta.get("tipo", "")) == "cena":
+						pronta["cena"] = str((v.get("cenas", {}) as Dictionary).get(str(pronta.get("cena", "")), pronta.get("cena", "")))
 					if str(pronta.get("tipo", "")) == "anel" and not pronta.has("terra"):
 						pronta["terra"] = float(arq.get("terra", 0.0))   # 1 = as ondas deste herói racham o chão; 0 = energia rasteira
 					camadas.append(_colorir(pronta, paleta))

@@ -92,7 +92,7 @@ Campos comuns: `atraso` (s), `vida` (s), `cor`, `nucleo`, `cor_fim`, `intensidad
 | `rastro` | fita que segue a arma ou a mão | `osso`, `base`, `ponta` (metros no osso), `cauda_s` |
 | `particulas` | faísca, fumaça, pedra, cristal | `forma`, `quantidade` ou `por_segundo`, `velocidade`, `direcao`, `abertura_graus`, `gravidade`, `freio`, `tamanhos_m`, `cresce`, `espalha_m`, `puxa` |
 | `luz` | clarão no cenário | `energia`, `alcance_m` |
-| `cena` | uma cena `.tscn` ou `.glb` própria. Se o script dela tiver `andar(t, vida, ativa)`, é chamado a cada quadro no tempo da luta (exemplo: `assets/mag/efeitos/zero_absoluto.gd`) | `cena` |
+| `cena` | uma cena `.tscn` ou `.glb` própria. Se o script dela tiver `andar(t, vida, ativa)`, é chamado a cada quadro no tempo da luta (exemplo: `assets/mag/efeitos/zero_absoluto.gd`). Com `cor` e `nucleo`, a cena recebe `tingir(cor, nucleo)` com a paleta da variante. A variante pode trocar a cena desenhada com `"cenas": {"cena_da_normal": "cena_da_skin"}` (exemplo: o Q da Aurelia Guardiã Lunar desenha a lua crescente no lugar do sol) | `cena` |
 | `som` | arquivo de `assets/sfx` | `som`, `vol_db`, `tom`, `tom_varia`, `so_dono`, `cansa`, `intervalo_s` (só no `continuo`) |
 | `tremor` | câmera e pausa curta | `forca`, `alcance_m`, `pausa_s` |
 

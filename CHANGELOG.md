@@ -1,3 +1,9 @@
+## Próxima versão: Q e Égide da Guardiã Lunar em lua
+- O Q da Aurelia com a skin Guardiã Lunar desenha a lua crescente do cajado no chão, em azul prata, no lugar do sol dourado. A coluna de luz e a beira da área acompanham a cor. A Aurelia normal continua com o sol.
+- A bolha da Égide da Guardiã Lunar, nela e no aliado protegido, virou azul prata no lugar do ouro. A Aurelia normal continua dourada e os outros escudos não mudam.
+- Só visual: dano, cura, recarga e alcance não mudam.
+- Onde mexer: variante `lunar` e campo `cenas` em `data/efeitos_skill/aurelia.json`, desenho em `assets/aurelia/efeitos/golpe_lunar.tscn` e `shaders/aurelia_sol.gdshader`, cor da bolha em `escudo_cor`, `data/skins_aurelia.json`. Teste: `teste_aurelia_lunar.gd`.
+
 ## Próxima versão: Guardiã Lunar remodelada
 - Elmo, escudo e cetro da Guardiã Lunar refeitos do zero, peça por peça. No elmo, os olhos e a fenda são aberturas de verdade e a luz vaza de dentro. O escudo virou a gota comprida de prata com lua, cristal e estrelas. O cetro é a lua larga e facetada, com cristais acesos.
 - O modelo ficou mais leve: de 22.688 para 20.980 triângulos. Golpes, tempos e alcances não mudam.

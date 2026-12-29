@@ -19,6 +19,7 @@ extends RefCounted
 #   pulso), au_r_uso (tempo de ult já usado), au_r_so (tempo sem ninguém por perto).
 
 const COL := Color(1.0, 0.84, 0.42)          # ouro da aurora
+const Skins := preload("res://nucleo/skins_heroi.gd")
 const LUZ := Color(1.0, 0.96, 0.85)
 
 
@@ -186,7 +187,13 @@ static func q_golpe_solar(g, m) -> void:
 	g.set_sp(m, ["q"], 0.5)
 	var p: Vector2 = g.cur(m, S.get("alcance", 260.0))
 	g.add_area({"o": m, "src": "q", "k": "c", "x": p.x, "y": p.y, "r": S.get("raio", 95.0), "delay": atraso,
-		"dmg": S.get("dano", 115.0), "col": COL, "efx": "aurelia/q", "cb": _sol_cai})
+		"dmg": S.get("dano", 115.0), "col": _cor_q(g, m), "efx": "aurelia/q", "cb": _sol_cai})
+
+
+## Cor da beira do Q: ouro na normal, azul prata na Guardiã Lunar (efeito em data/skins_aurelia.json).
+static func _cor_q(g, m) -> Color:
+	var pele: Dictionary = Skins.dados("aurelia", Skins.na_luta(g, m))
+	return Color(str(pele["efeito"])) if pele.has("efeito") else COL
 
 
 static func _sol_cai(g, a: Dictionary) -> void:
