@@ -2,7 +2,7 @@ extends RefCounted
 # Mira de combate simples: ponto central, 4 arcos curtos nos cantos e
 # estados por cor, tudo modular em data/cursor.json.
 
-static func rodar(_sim) -> Array:
+static func rodar(sim) -> Array:
 	var problemas: Array = []
 	if not FileAccess.file_exists("res://data/cursor.json"):
 		return ["Cursor mira: falta data/cursor.json"]
@@ -18,11 +18,27 @@ static func rodar(_sim) -> Array:
 		problemas.append("Cursor mira: estado neutro precisa ser branco")
 	var inimigo := Color.html(str(cfg.get("cor_inimigo", "")))
 	var aliado := Color.html(str(cfg.get("cor_aliado", "")))
-	var fora := Color.html(str(cfg.get("cor_fora_alcance", "")))
 	if inimigo.r <= inimigo.g or inimigo.r <= inimigo.b:
 		problemas.append("Cursor mira: inimigo precisa ler carmesim")
 	if aliado.b <= aliado.r or aliado.b <= aliado.g:
 		problemas.append("Cursor mira: aliado precisa ler azul")
-	if absf(fora.r - fora.g) > 0.12 or absf(fora.g - fora.b) > 0.12:
-		problemas.append("Cursor mira: fora de alcance precisa ler cinza")
+	problemas.append_array(_longe_continua_branca(sim, neutra))
+	return problemas
+
+
+# A mira não pode apagar quando sai do alcance do básico: o jogador perde ela de vista.
+static func _longe_continua_branca(sim, neutra: Color) -> Array:
+	var antes: Array = sim.P
+	var eu = sim.Fighter.new()
+	eu.cls = "ves"
+	eu.hp = 100.0
+	sim.P = [eu]
+	var problemas: Array = []
+	for d in [0.0, 200.0, 400.0, 2000.0]:
+		eu.ax = eu.x + d
+		eu.ay = eu.y
+		var cor: Color = sim.mira_cor()
+		if not Color(cor, 1.0).is_equal_approx(neutra) or cor.a < 0.9:
+			problemas.append("Cursor mira: a %d do herói a mira ficou %s, devia seguir branca e opaca" % [int(d), cor.to_html()])
+	sim.P = antes
 	return problemas
