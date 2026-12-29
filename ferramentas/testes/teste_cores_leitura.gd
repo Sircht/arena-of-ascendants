@@ -1,6 +1,7 @@
 extends RefCounted
 # Cores de leitura: nome sempre branco na partida, relacao so na barra, anel
-# e seta (verde voce, azul aliado, vermelho inimigo), sem forma ao lado
+# e seta (azul aliado, vermelho inimigo), barra do jogador local amarela
+# em data/nome_jogador.json, sem forma ao lado
 # da barra de vida,
 # tudo em data/cores_leitura.json.
 
@@ -9,11 +10,12 @@ const CORES := preload("res://interface/cores_leitura.gd")
 
 static func rodar(_sim) -> Array:
 	var problemas: Array = []
-	var verde := CORES.cor_relacao("proprio")
+	var nome_cfg: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/nome_jogador.json"))
+	var amarelo := Color.html(str(nome_cfg.get("barra_vida", {}).get("cor_jogador", "")))
 	var azul := CORES.cor_relacao("aliado")
 	var vermelho := CORES.cor_relacao("inimigo")
-	if verde.g <= verde.r or verde.g <= verde.b:
-		problemas.append("Cores leitura: proprio precisa ler verde")
+	if amarelo.r < 0.9 or amarelo.g < 0.7 or amarelo.b > 0.35:
+		problemas.append("Cores leitura: barra do jogador precisa ler amarelo")
 	if azul.b <= azul.r or azul.b <= azul.g:
 		problemas.append("Cores leitura: aliado precisa ler azul")
 	if vermelho.r <= vermelho.g or vermelho.r <= vermelho.b:

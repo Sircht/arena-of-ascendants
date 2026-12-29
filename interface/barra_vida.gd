@@ -3,8 +3,9 @@ extends RefCounted
 ## escuros e, colada embaixo, uma segunda faixa. O jogo não tem
 ## mana, então ela mostra a passiva que enche (Areia do Aion, Ritmo Glacial do Boreas, Placas do Atlas).
 ## Tamanho, cores e passivas: data/nome_jogador.json, bloco barra_vida. Passiva nova que enche =
-## uma linha em barra_vida.passivas. Herói que atira e recarrega (bloco municao) mostra ali um cartucho por tiro. Cor da vida: data/cores_leitura.json (verde você, azul aliado,
-## vermelho inimigo).
+## uma linha em barra_vida.passivas. Herói que atira e recarrega (bloco municao) mostra ali um cartucho por tiro. Cor da vida: data/cores_leitura.json (azul aliado,
+## vermelho inimigo). A barra do jogador local é amarela, cor em
+## data/nome_jogador.json, barra_vida.cor_jogador, pedido de Christopher em 28/12/2026.
 
 const CORES := preload("res://interface/cores_leitura.gd")
 
@@ -78,6 +79,14 @@ static func desenhar_painel(g, m, is_player: bool, r: Rect2, c: Dictionary, espe
 	_vida(g, m, is_player, r, c, espelhada)
 
 
+## Só a barra do jogador local muda de cor, amarela por padrão. Aliado azul e inimigo
+## vermelho seguem em data/cores_leitura.json, anel e seta não mudam.
+static func _cor_vida(g, m, is_player: bool, c: Dictionary) -> Color:
+	if CORES.relacao(g, m, is_player) == "proprio":
+		return _cor(c, "cor_jogador", "ffd21f")
+	return CORES.cor(g, m, is_player)
+
+
 static func _vida(g, m, is_player: bool, r: Rect2, c: Dictionary, espelhada := false) -> void:
 	var total := maxf(1.0, m.maxhp)
 	var pct := clampf(m.hp / total, 0.0, 1.0)
@@ -86,7 +95,7 @@ static func _vida(g, m, is_player: bool, r: Rect2, c: Dictionary, espelhada := f
 	# pedaço que acabou de perder: claro, some devagar
 	if fantasma > pct:
 		g.draw_rect(_fatia(r, pct, fantasma, espelhada), _cor(c, "cor_perda", "fff4dc"))
-	_faixa(g, _fatia(r, 0.0, pct, espelhada), CORES.cor(g, m, is_player), c)
+	_faixa(g, _fatia(r, 0.0, pct, espelhada), _cor_vida(g, m, is_player, c), c)
 	if escudo_pct > 0.0:
 		# escudo segue depois da vida; com a vida cheia, cobre o fim da barra para nunca sumir
 		var ini := minf(pct, 1.0 - escudo_pct)
