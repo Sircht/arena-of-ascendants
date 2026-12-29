@@ -488,6 +488,11 @@ static func morte(g, alvo, atacante) -> void:
 	t.buff_vel_t = 0.0
 	t.regen = 0.0
 	t.regen_t = 0.0
+	# o relógio de quem caiu para de andar: sem zerar aqui, o corpo ficava no chão branco do último
+	# golpe, azul e em pé se morreu congelado, ou ciano se morreu invisível
+	t.flash = 0.0
+	t.frz = 0.0
+	t.invis_t = 0.0
 	t.deaths += 1
 	var killer = s if (s != null and s.team != t.team) else null
 	if killer == null:
