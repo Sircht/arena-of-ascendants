@@ -3,6 +3,7 @@
 - O modelo ficou mais leve: de 22.688 para 20.980 triângulos. Golpes, tempos e alcances não mudam.
 - Onde mexer: `ferramentas/aurelia/lunar_elmo.py`, `lunar_escudo.py` e `lunar_cetro.py`; tamanho e cor do brilho dos olhos em `brilhos`, `data/skins_aurelia.json`.
 - As pedras do cetro e do escudo brilham com um halo azul, sempre aceso.
+- O Q desenha uma lua crescente com estrelas no chão, no lugar do sol, e a barreira do E fica azul de luar, nela e no aliado protegido. A Aurelia normal continua dourada.
 
 ## Próxima versão: skin Arauto da Fênix da Solenne
 - Skin nova da Solenne: casaca vermelha, plumas de fogo na cabeça, nos ombros, na capa e nas grevas, frascos em brasa e espingarda de aço com ouro lavrado. Vem com modelo, arte e ícone de perfil próprios, e tiros em laranja de fogo. Golpes, tempos e alcance não mudam.

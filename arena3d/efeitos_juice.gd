@@ -11,6 +11,7 @@ extends Node3D
 # Tudo é só visual: lê o estado dos lutadores (escudo, vida, buffs) e não mexe na regra.
 
 const AURELIA := preload("res://herois/skills_aurelia.gd")
+const Skins := preload("res://nucleo/skins_heroi.gd")
 const CRISP := "res://addons/crisp_juice_fx/fx3d/"
 const CRISP_CENAS := {"fogo": "elements/fire_3d.tscn", "acerto": "combat/hit_impact_3d.tscn",
 	"fumaca": "elements/smoke_puff_3d.tscn", "brilhos": "magic/magic_sparkles_3d.tscn"}
@@ -20,6 +21,7 @@ const COR_CURA := Color(0.45, 1.0, 0.55)
 
 var crisp := {}          # nome -> PackedScene (vazio = pack ausente)
 var _estado := {}        # lutador (id do objeto) -> {hp, escudo, buffs, bolha, aura, regen_t}
+var pele := Callable()   # lutador -> skin que este PC mostra (jogo_base.gd)
 var _sh_escudo: Shader
 var _sh_runa: Shader
 var _sh_coluna: Shader
@@ -203,12 +205,14 @@ func acompanhar(lutadores: Array, pes: Array, dt: float) -> void:
 
 
 # ------------------------------------------------------------------ ESCUDO (próprio)
-# a barreira da Aurelia é de ouro, nela e no aliado que ela protegeu; as outras seguem azuis
+# a barreira da Aurelia é de ouro, nela e no aliado que ela protegeu; as outras seguem azuis.
+# A skin dela pode ter outra cor: "escudo_cor" em data/skins_aurelia.json
 func _cor_da_bolha(m, lutadores: Array) -> Color:
 	for a in lutadores:
 		if a.cls == "aurelia" and a.team == m.team and AURELIA.com_egide(a) \
 				and (a == m or int(AURELIA.tempo(a, "au_eg_n")) == int(m.slot) + 1):
-			return AURELIA.COL
+			var d: Dictionary = Skins.dados("aurelia", str(pele.call(a))) if pele.is_valid() else {}
+			return Color(str(d["escudo_cor"])) if d.has("escudo_cor") else AURELIA.COL
 	return COR_ESCUDO
 
 

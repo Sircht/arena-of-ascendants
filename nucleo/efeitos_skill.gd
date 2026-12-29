@@ -87,6 +87,9 @@ static func receita(chave: String, variante := "") -> Dictionary:
 				for pronta in _expandir(c, modelos, 0):
 					if str(pronta.get("tipo", "")) == "anel" and not pronta.has("terra"):
 						pronta["terra"] = float(arq.get("terra", 0.0))   # 1 = as ondas deste herói racham o chão; 0 = energia rasteira
+					for troca in v.get("cenas", []):   # a skin troca a cena inteira: {"de": a do herói, "cena": a da skin}
+						if str(pronta.get("cena", "")) == str(troca["de"]):
+							pronta["cena"] = troca["cena"]
 					camadas.append(_colorir(pronta, paleta))
 			r[fase] = camadas
 	_prontas[id] = r
