@@ -94,7 +94,14 @@ jobs:
         run: |
           ~/godot/godot --headless --import --path launcher/app || true
           ~/godot/godot --headless --path launcher/app -s res://testes/testar_launcher.gd | tee /tmp/teste_launcher.log
-          grep -q "LAUNCHER OK" /tmp/teste_launcher.log; sudo apt-get update -qq && sudo apt-get install -y -qq xvfb python3-pil > /tmp/apt.log 2>&1; xvfb-run -a ~/godot/godot --path launcher/app --rendering-driver opengl3 -- --captura=/tmp/launcher-render.png > /tmp/launcher-render.log 2>&1 || true; cat /tmp/launcher-render.log; python3 -c "from PIL import Image; im=Image.open('/tmp/launcher-render.png').convert('RGB'); c=im.getcolors(maxcolors=10000000); print('RENDER LAUNCHER', im.size, 'cores', len(c)); assert len(c)>200, 'launcher monocromatico: tela cinza'"
+          grep -q "LAUNCHER OK" /tmp/teste_launcher.log
+          if ! command -v xvfb-run || ! command -v xauth || ! python3 -c "from PIL import Image"; then
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq xvfb xauth python3-pil
+          fi
+          xvfb-run -a ~/godot/godot --path launcher/app --rendering-driver opengl3 -- --captura=/tmp/launcher-render.png > /tmp/launcher-render.log 2>&1 || true
+          cat /tmp/launcher-render.log
+          python3 -c "from PIL import Image; im=Image.open('/tmp/launcher-render.png').convert('RGB'); c=im.getcolors(maxcolors=10000000); print('RENDER LAUNCHER', im.size, 'cores', len(c)); assert len(c)>200, 'launcher monocromatico: tela cinza'"
           V=$(git rev-parse HEAD:launcher/app)
           echo "{\"launcher\": \"$V\"}" > launcher/app/config/build.json
           mkdir -p build/launcher
@@ -108,11 +115,11 @@ jobs:
       # o .exe sai sem assinatura, como antes. Passo a passo: instalador/LEIA-ME.md.
       - name: Prova visual do launcher (print inteiro + GIF abrindo)
         run: |
-          sudo apt-get update -qq && sudo apt-get install -y -qq xvfb python3-pil
-          for t in 0.5 1.5 3; do xvfb-run -a ~/godot/godot --path launcher/app --rendering-driver opengl3 -- --captura=/tmp/launcher-$t.png --captura_em=$t; done
+          for t in 0.5 1.5 3; do timeout -k 10s 60s xvfb-run -a ~/godot/godot --path launcher/app --rendering-driver opengl3 -- --captura=/tmp/launcher-$t.png --captura_em=$t; done
           cp /tmp/launcher-3.png /tmp/launcher.png
           python3 -c "from PIL import Image; frames=[Image.open('/tmp/launcher-%s.png' % t) for t in ('0.5','1.5','3')]; frames[0].save('/tmp/launcher-abrindo.gif', save_all=True, append_images=frames[1:], duration=700, loop=0)"
-          xvfb-run -a ~/godot/godot --path . --rendering-driver opengl3 -s res://ferramentas/prova_fluxo.gd; timeout 240 xvfb-run -a ~/godot/godot --path . --rendering-driver opengl3 -s res://ferramentas/prova_atlas_dojo.gd; python3 ferramentas/gerar_gif_atlas.py; timeout 240 xvfb-run -a ~/godot/godot --path . --resolution 960x540 --rendering-driver opengl3 -s res://ferramentas/print_aion_formas.gd -- /tmp/prova-aion rapido; python3 -c "from PIL import Image; im=Image.open('/tmp/launcher.png'); im.crop((0,0,300,im.height)).resize((600,im.height*2)).save('/tmp/launcher-barra-zoom.png'); frames=[Image.open(p) for p in ('/tmp/prova-boot.png','/tmp/prova-login.png','/tmp/prova-loading.png','/tmp/prova-loading-ffa.png')]; frames[0].save('/tmp/jogo-abrindo.gif',save_all=True,append_images=frames[1:],duration=900,loop=0)"; test -s /tmp/launcher.png && test -s /tmp/launcher-abrindo.gif && test -s /tmp/launcher-barra-zoom.png && test -s /tmp/prova-boot.png && test -s /tmp/prova-login.png && test -s /tmp/prova-loading.png && test -s /tmp/prova-loading-ffa.png && python3 -c "from PIL import Image; f=[Image.open('/tmp/prova-daiken-%d.png'%i) for i in range(8)]; f[0].save('/tmp/prova-daiken.gif',save_all=True,append_images=f[1:],duration=250,loop=0)" && python3 ferramentas/validar_provas.py /tmp/prova-boot.png /tmp/prova-login.png /tmp/prova-menu.png /tmp/prova-selecao.png /tmp/prova-selecao-2.png /tmp/prova-loading.png /tmp/prova-versus.png /tmp/prova-partida.png /tmp/prova-evento.png /tmp/prova-daiken-0.png /tmp/prova-aion/01_aion_tecelao_atirando_longe.png /tmp/prova-aion/02_aion_ponteiro_do_ocaso.png /tmp/prova-manifesto.json
+          timeout -k 10s 360s xvfb-run -a ~/godot/godot --path . --rendering-driver opengl3 -s res://ferramentas/prova_fluxo.gd
+          timeout 240 xvfb-run -a ~/godot/godot --path . --rendering-driver opengl3 -s res://ferramentas/prova_atlas_dojo.gd; python3 ferramentas/gerar_gif_atlas.py; timeout 240 xvfb-run -a ~/godot/godot --path . --resolution 960x540 --rendering-driver opengl3 -s res://ferramentas/print_aion_formas.gd -- /tmp/prova-aion rapido; python3 -c "from PIL import Image; im=Image.open('/tmp/launcher.png'); im.crop((0,0,300,im.height)).resize((600,im.height*2)).save('/tmp/launcher-barra-zoom.png'); frames=[Image.open(p) for p in ('/tmp/prova-boot.png','/tmp/prova-login.png','/tmp/prova-loading.png','/tmp/prova-loading-ffa.png')]; frames[0].save('/tmp/jogo-abrindo.gif',save_all=True,append_images=frames[1:],duration=900,loop=0)"; test -s /tmp/launcher.png && test -s /tmp/launcher-abrindo.gif && test -s /tmp/launcher-barra-zoom.png && test -s /tmp/prova-boot.png && test -s /tmp/prova-login.png && test -s /tmp/prova-loading.png && test -s /tmp/prova-loading-ffa.png && python3 -c "from PIL import Image; f=[Image.open('/tmp/prova-daiken-%d.png'%i) for i in range(8)]; f[0].save('/tmp/prova-daiken.gif',save_all=True,append_images=f[1:],duration=250,loop=0)" && python3 ferramentas/validar_provas.py /tmp/prova-boot.png /tmp/prova-login.png /tmp/prova-menu.png /tmp/prova-selecao.png /tmp/prova-selecao-2.png /tmp/prova-loading.png /tmp/prova-versus.png /tmp/prova-partida.png /tmp/prova-evento.png /tmp/prova-daiken-0.png /tmp/prova-aion/01_aion_tecelao_atirando_longe.png /tmp/prova-aion/02_aion_ponteiro_do_ocaso.png /tmp/prova-manifesto.json
             test -s /tmp/prova-menu.png && test -s /tmp/prova-selecao.png && test -s /tmp/prova-evento.png && test -s /tmp/prova-daiken.gif && test -s /tmp/jogo-abrindo.gif && python3 -c "from PIL import Image; nomes=['launcher','prova-boot','prova-login','prova-menu','prova-selecao','prova-loading','prova-loading-ffa','prova-versus','prova-partida']; fs=[Image.open('/tmp/'+n+'.png').convert('RGB').resize((960,540)) for n in nomes]; fs[0].save('/tmp/fluxo-completo.gif',save_all=True,append_images=fs[1:],duration=900,loop=0); im=Image.open('/tmp/launcher.png'); im.crop((340,0,940,300)).resize((1200,600)).save('/tmp/launcher-logo-zoom.png'); print('fluxo ok')" && test -s /tmp/fluxo-completo.gif && test -s /tmp/launcher-logo-zoom.png
 
       - name: Guardar prova visual do launcher
@@ -200,26 +207,21 @@ jobs:
           cp build/windows/manifesto.json build/manifesto.json
           # launcher simples em PowerShell continua no zip para quem já usa o .bat
           cp launcher/arena_launcher.ps1 "launcher/Iniciar Arena of Ascendants.bat" build/windows/
-          (cd build/windows && zip -9 ../ArenaOfAscendants-windows.zip "Arena of Ascendants.exe" "Arena of Ascendants.pck" contas.windows.x86_64.dll versao.txt manifesto.json arena_launcher.ps1 "Iniciar Arena of Ascendants.bat")
+          (cd build/windows && zip -1 ../ArenaOfAscendants-windows.zip "Arena of Ascendants.exe" "Arena of Ascendants.pck" contas.windows.x86_64.dll versao.txt manifesto.json arena_launcher.ps1 "Iniciar Arena of Ascendants.bat")
           pwsh -NoProfile -Command '$e=$null; [System.Management.Automation.Language.Parser]::ParseFile("launcher/arena_launcher.ps1", [ref]$null, [ref]$e) | Out-Null; if ($e.Count) { $e; exit 1 }'
           # Launcher portátil (alternativa ao instalador): o launcher numa pasta qualquer
           # instala, atualiza, verifica e abre o jogo. O próprio launcher se atualiza por este zip.
           # O nome do zip ficou o antigo para não quebrar o link fixo já divulgado.
           cp launcher/LEIA-ME.md build/launcher/LEIA-ME.txt
-          (cd build/launcher && zip -9 ../ArenaLauncher-portatil.zip "Arena of Ascendants Launcher.exe" LEIA-ME.txt)
+          (cd build/launcher && zip -1 ../ArenaLauncher-portatil.zip "Arena of Ascendants Launcher.exe" LEIA-ME.txt)
           grep -m1 'config/version=' project.godot | cut -d'"' -f2 > build/versao_projeto.txt
 
       - name: Guardar o build para as próximas etapas
         uses: actions/upload-artifact@v4
         with:
+          compression-level: 0
           name: build
           path: |
-            build/windows/Arena of Ascendants.exe
-            build/windows/Arena of Ascendants.pck
-            build/windows/contas.windows.x86_64.dll
-            build/windows/versao.txt
-            build/windows/manifesto.json
-            build/launcher/Arena of Ascendants Launcher.exe
             build/ArenaOfAscendants-windows.zip
             build/ArenaLauncher-portatil.zip
             build/ArenaOfAscendants-Launcher-versao.txt
@@ -234,6 +236,10 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            instalador
+            assets/logo
 
       - uses: actions/download-artifact@v4
         with:
@@ -243,6 +249,12 @@ jobs:
       - name: Gerar o ArenaOfAscendants-Setup.exe
         shell: pwsh
         run: |
+          foreach ($item in @("windows", "launcher")) {
+            $zip = if ($item -eq "windows") { "ArenaOfAscendants-windows.zip" } else { "ArenaLauncher-portatil.zip" }
+            New-Item -ItemType Directory -Force "build/$item" | Out-Null
+            tar.exe -xf "build/$zip" -C "build/$item"
+            if ($LASTEXITCODE -ne 0) { throw "Falha ao extrair $zip" }
+          }
           $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
           if (-not (Test-Path $iscc)) {
             choco install innosetup -y --no-progress | Out-Null
@@ -255,6 +267,7 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
+          compression-level: 0
           name: instalador
           path: instalador/saida/ArenaOfAscendants-Setup.exe
           retention-days: 3
@@ -305,7 +318,8 @@ jobs:
           echo "{\"build\": \"$TAG\"}" > build/atualizacao.json
           # O .pck solto deixa o launcher baixar só os pedaços que mudaram (launcher/app/nucleo/delta.gd).
           # O zip continua: instalação nova, reparo, launcher antigo e plano B da atualização parcial.
-          mv "build/windows/Arena of Ascendants.pck" build/ArenaOfAscendants.pck
+          unzip -p build/ArenaOfAscendants-windows.zip "Arena of Ascendants.pck" > build/ArenaOfAscendants.pck
+          test -s build/ArenaOfAscendants.pck
           if gh release view atualizacao -R "${{ github.repository }}" > /dev/null 2>&1; then
             gh release upload atualizacao -R "${{ github.repository }}" --clobber \
               build/ArenaOfAscendants-windows.zip build/ArenaOfAscendants.pck build/ArenaLauncher-portatil.zip \
