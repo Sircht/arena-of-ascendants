@@ -2732,7 +2732,11 @@ func alive(m) -> bool:
 
 func enemies(m) -> Array:
 	# observador fantasma não é alvo de ninguém: sem personagem nenhum
-	return P.filter(func(o): return o.team != m.team and o.hp > 0.0 and not (adm_fantasma and o == P[0]) and o.no_plano(m))
+	var alvos: Array = []
+	for o: Fighter in P:
+		if o.team != m.team and o.hp > 0.0 and not (adm_fantasma and o == P[0]) and o.no_plano(m):
+			alvos.append(o)
+	return alvos
 
 
 func _tem_inimigo(m: Fighter) -> bool:
@@ -7420,9 +7424,11 @@ func blocked_by_wind(q: Dictionary) -> bool:
 # Quem está na moita ou invisível não puxa a curva (senão o tiro entrega onde ele está).
 func alvo_teleguiado(p: Dictionary):
 	var best = null
-	var bd := 380.0
+	var bd := 380.0 * 380.0
 	for e in enemies(p["o"]):
-		var dd: float = hyp(e.x - p["x"], e.y - p["y"])
+		var dx: float = e.x - p["x"]
+		var dy: float = e.y - p["y"]
+		var dd := dx * dx + dy * dy
 		if dd < bd and not p["hit"].has(e) and seen_by(p["o"].team, e):
 			bd = dd
 			best = e
@@ -7521,8 +7527,9 @@ func step_proj() -> void:
 		if p.get("solenne", false):
 			SK["solenne"].no_voo(self, p, ox, oy)   # cura o time no caminho e fortalece o tiro
 		SK["tekton"].tiro_no_obelisco(self, p, ox, oy)
+		var explosivo: bool = p.get("gravion", false) and str(p["src"]) != "b"
 		for pt in enemies(p["o"]):
-			if p.get("gravion", false) and str(p["src"]) != "b":
+			if explosivo:
 				# esfera e onda do Gravion: encostou, estoura; quem fere é a área
 				if distancia_segmento(pt.x, pt.y, ox, oy, p["x"], p["y"]) < p["r"] + corpo(pt):
 					p["dead"] = true
