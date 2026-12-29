@@ -25,11 +25,11 @@ const KNOWN := ["nome", "pose_dur", "aceleracao_s", "parada_s", "cura", "furia",
 	"recarga_entre", "raio_rastro", "duracao_rastro", "intervalo_rastro", "velocidade_bonus", "duracao_bonus", "escudo", "escudo_duracao", "velocidades", "px_por_metro", "mapa_lado_m", "round_s", "travessia_min_s", "travessia_max_s", "dash_comum_min_m", "dash_comum_max_m", "dash_preciso", "projetil_basico_tempo_min_s", "projetil_basico_tempo_max_s", "tipo_dano", "escala_forca", "escala_magia", "escala_cura", "penetracao_pct", "parte_verdadeira",
 	"andar_conjurando", "cooldown_congelar_mesmo_alvo_s", "parar_para_castar", "tempo_parado_castando_s", "ritmo_max", "ritmo_bonus", "ritmo_janela",
 	"petala", "petala_aliado", "petala_lanterna", "chama_recarga", "chama_escudo", "chama_duracao", "chama_corrida", "chama_cura_extra", "cura_aliado", "lentidao_forca", "recarga_quebra", "recarga_salvar", "alcance_elo", "alcance_quebra", "raio_mira", "divide_aliado", "divide_paga", "divide_lanterna", "vida_lanterna", "custo_salvar", "andar_no_jardim", "dano_abre", "cura_final", "recarga_puxar", "puxa_folga", "piso_vida", "puxa_velocidade", "puxa_escudo", "ult_por_protecao", "andar_guardando", "guarda_duracao", "alcance_aliado",
-	"invulneravel",
+	"invulneravel", "bonus_pilar", "teto_bonus_pilar", "dano_tick", "intervalo_tick",
 	"estica", "acaba_sozinho", "cura_max", "cura_sozinho", "ult_por_cura", "acumulo_cheio", "dano_final_min",
 	"duracao_lamina", "limite", "alcance_curva", "impulso_curva", "raio_estouro", "dano_batida", "atordoa_batida", "max_por_alvo", "curva_graus", "raio_area", "suspende", "distancia_sem_lamina",
 	"segura", "arremesso", "anel", "anel_final", "dano_anel", "alcance_foge", "devolve_erro", "brasa_raio", "brasa_duracao", "brasa_tique", "voo_lamina", "velocidade_voo",
-	"aliados_max", "canos", "carga", "corta_cura", "corta_dano", "cura_extra", "cura_outros", "cura_sozinha", "recarga_canos", "recarga_parada", "velocidade_carregando", "voo",
+	"aliados_max", "cura_minima", "cura_minima_outros", "canos", "carga", "corta_cura", "corta_dano", "cura_extra", "cura_outros", "cura_sozinha", "recarga_canos", "recarga_parada", "velocidade_carregando", "voo",
 	"bonus_dobra", "alcance_dobra", "curva_dobra", "prende", "pulsos", "dano_final", "escala_final", "lentidao_forca", "atordoa", "largura_minima", "viagem", "intervalo"]
 
 # números da dificuldade dos bots em balance.json -> "bots" (veja nucleo/bot.gd)
@@ -88,6 +88,7 @@ func _process(_dt: float) -> bool:
 	problems.append_array(load("res://ferramentas/testes/teste_amigos_admin_balance.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_altura_placa.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_barra_vida.gd").rodar(sim))
+	problems.append_array(load("res://ferramentas/testes/teste_barra_quebravel.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_brom_forma.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_atlas_modelo.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_atlas_efeitos.gd").rodar(sim))

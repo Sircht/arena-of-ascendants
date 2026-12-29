@@ -36,7 +36,7 @@ func _cor(nome: String, reserva: Color) -> Color:
 # sim: main.gd (areas, visao_time). mundo: Callable(x_px, y_px) -> Vector3.
 func atualizar(sim, mundo: Callable) -> void:
 	var vivos := {}
-	for a in sim.areas:
+	for a in sim.na_tela(sim.areas):
 		var ult: bool = a.get("aion_ult", false) or a.get("aion_aviso", false) or a.get("aion_lancas", false)
 		if not ult and not a.get("aion_bolha", false):
 			continue

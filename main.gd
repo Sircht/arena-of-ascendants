@@ -52,6 +52,7 @@ const IMPACTO := preload("res://combate/impacto.gd")   # efeitos de cura/golpe (
 const FEEDBACK := preload("res://combate/feedback.gd")
 const CONTAS := preload("res://nucleo/contas.gd")   # contas em C++, quando a biblioteca abre
 const BARRA_VIDA := preload("res://interface/barra_vida.gd")   # barra fina + faixa da passiva, data/nome_jogador.json
+const BARRA_QUEBRAVEL := preload("res://interface/barra_quebravel.gd")   # mini barra do que dá para quebrar, data/quebraveis.json
 const STATUS := preload("res://interface/status_personagem.gd")
 const CORES := preload("res://interface/cores_leitura.gd")   # nome branco, relacao so barra, anel e seta   # status no personagem, data/status_personagem.json   # mira, marca, tracer, ult legivel, data/feedback_combate.json
 const BOARD := preload("res://interface/ui_board.gd")
@@ -584,8 +585,7 @@ func _ready() -> void:
 	net.name = "Net"
 	net.g = self
 	add_child(net)
-	fx = FX.new()
-	fx.skills.pele = _skin_de
+	novo_fx()
 	setup_cursors()
 	if not render3d:
 		# Ascension 3D não usa fundo, chão, céu nem props do 2D. Recarregar
@@ -976,8 +976,7 @@ func start_training() -> void:
 	crown = null
 	card_open = false
 	snap_cam()
-	fx = FX.new()
-	fx.skills.pele = _skin_de
+	novo_fx()
 	DOJO.montar(self)   # dummies e herói do simulador
 	proj.clear()
 	proj_visual.limpar()
@@ -4726,6 +4725,7 @@ func area_ambient(a: Dictionary) -> void:
 
 # ---------------------------------------------------------------- update de um lutador
 func upd(m: Fighter, dt: float) -> void:
+	vez_de(m)
 	if m.duelo_com == null:
 		if m.has_meta("an_volta"):
 			SK["anthares"].voltar_ao_mapa(self, m)
@@ -5065,6 +5065,43 @@ func andar(m: Fighter, dt: float) -> void:
 	m.sy = sv.y
 	m.x += m.sx * sp * dt
 	m.y += m.sy * sp * dt
+
+
+func novo_fx() -> void:
+	fx = FX.new()
+	fx.skills.pele = _skin_de   # sem isto os golpes saem na cor normal da skin
+	fx.fora = fora_da_tela
+	fx.skills.fora = fora_da_tela
+	sfx.fora = fora_da_tela
+
+
+## De quem é a vez na simulação: os efeitos e sons soltos daqui em diante são dele. null = do mapa.
+func vez_de(m) -> void:
+	fx.autor = m
+	sfx.autor = m
+
+
+## Duelo Real: quem está nele não vê nem ouve o que é de fora. `m` = dono do efeito; null = coisa do mapa.
+## Para quem está fora do duelo nada muda.
+func fora_da_tela(m) -> bool:
+	if adm_fantasma:
+		return false
+	var eu = visao_quem()
+	return eu != null and eu.duelo_com != null and eu.hp > 0.0 and (m == null or not m.no_plano(eu))
+
+
+## Áreas, tiros e armadilhas que esta tela mostra. Quem desenha lê daqui, nunca da lista da luta.
+func na_tela(lista: Array) -> Array:
+	if not fora_da_tela(null):
+		return lista
+	return lista.filter(func(a): return a is Dictionary and not fora_da_tela(a.get("o")))
+
+
+func paredes_na_tela() -> Array:
+	if not fora_da_tela(null):
+		return walls
+	var plano := plano_de(visao_quem())
+	return walls.filter(func(w): return int(w.get("plano", -1)) == plano)
 
 
 # de qual Duelo Real é este lutador: a vaga de quem chamou, ou -1 no plano de todo mundo
@@ -5744,8 +5781,7 @@ func start_round() -> void:
 	P[0].adorno_eq = str(COL.visual(prof).get("adorno", "")) if prof is Dictionary else ""
 	P[0].bot = auto_play
 	snap_cam()
-	fx = FX.new()
-	fx.skills.pele = _skin_de
+	novo_fx()
 	sfx.play("fight")
 	proj.clear()
 	proj_visual.limpar()
@@ -7076,6 +7112,7 @@ func step() -> void:
 			if combo_left <= 0.0:
 				combo_n = 0
 		for m in P:
+			vez_de(m)
 			if m.hp <= 0.0:
 				# caído: escorrega com o impacto e renasce no 3x3
 				if m.cls in ["mori", "aurelia", "gravion", "anthares", "solenne", "tekton"] or m.duelo_com != null:
@@ -7134,6 +7171,7 @@ func step() -> void:
 					sfx.play("ultready")
 			elif m.ult < 100.0:
 				m.ult_ready = false
+		vez_de(null)
 		if adm.get("nocd", false) or (mode == "treino" and tr_nocd):
 			for k in P[0].cd:
 				P[0].cd[k] = 0.0
@@ -7155,6 +7193,7 @@ func step() -> void:
 		for w in walls:
 			w["t"] -= DT
 		for w in walls:
+			vez_de(P[int(w["plano"])] if int(w.get("plano", -1)) in range(P.size()) else null)
 			if w.get("gelo", false) and (w["hp"] <= 0.0 or w["t"] <= 0.0):
 				# parede do Boreas: cacos 3D ao quebrar, névoa ao derreter (data/efeitos_skill/mag.json)
 				fx.skill("mag/e_quebra" if w["hp"] <= 0.0 else "mag/e_some", null, {"x": w["x"], "y": w["y"], "raio_px": w["r"]})
@@ -7165,6 +7204,7 @@ func step() -> void:
 				sfx.play("shatter", -4.0 + dist_db(w["x"], w["y"]))
 			elif w["t"] <= 0.0:
 				fx.burst(w["x"], w["y"] - 10.0, Color(0.8, 0.95, 1.0), 5, 60.0, 0.5, 2.0, 100.0)
+		vez_de(null)
 		walls = walls.filter(func(w): return w["t"] > 0.0 and w["hp"] > 0.0)
 		check_end()
 	acerto_x_t = maxf(0.0, acerto_x_t - DT)
@@ -7334,6 +7374,7 @@ func check_end() -> void:
 
 func step_traps() -> void:
 	for tr in traps:
+		vez_de(tr["o"])
 		tr["t"] += DT
 		if tr["t"] <= tr.get("arm", 0.6):
 			continue
@@ -7346,11 +7387,13 @@ func step_traps() -> void:
 				fx.burst(tr["x"], tr["y"], Color(0.7, 0.9, 0.4), 12, 200.0, 0.4, 2.5)
 				tr["dead"] = true
 				break
+	vez_de(null)
 	traps = traps.filter(func(t): return not t["dead"])
 
 
 func step_areas() -> void:
 	for a in areas:
+		vez_de(a["o"])
 		a["t"] += DT
 		if a["t"] < a["delay"]:
 			continue
@@ -7410,6 +7453,7 @@ func step_areas() -> void:
 						w["hp"] = float(w["hp"]) - float(a["dmg"]) if a.get("dano_muralha", false) else 0.0
 			if a["t"] > a["delay"] + 0.15:
 				a["dead"] = true
+	vez_de(null)
 	areas = areas.filter(func(a): return not a["dead"])
 
 
@@ -7492,6 +7536,7 @@ static func distancia_segmento(px: float, py: float, ax: float, ay: float, bx: f
 
 func step_proj() -> void:
 	for p in proj:
+		vez_de(p["o"])
 		# Fim das Eras (Aion): projétil inimigo parado na área volta a voar ao sair dela
 		if p.has("aion_congelado_ate") and gtime >= float(p["aion_congelado_ate"]):
 			p["vx"] = p.get("aion_vx", p["vx"])
@@ -7632,19 +7677,23 @@ func step_proj() -> void:
 	# ele apaga os projéteis do time inimigo que tocar e segue inteiro. Repetido aqui no fim para pegar
 	# os tiros que já tinham andado antes de a parede se mexer neste quadro.
 	for q in proj:
+		vez_de(q["o"])
 		if not q["dead"]:
 			blocked_by_wind(q)
 	# E do Ponteiro que morreu sem acertar ninguém (alcance, parede, vento):
 	# erro com recarga menor, sem teleporte
 	for q in proj:
+		vez_de(q["o"])
 		if q["dead"] and q.get("aion_e_ponteiro", false) and q["hit"].is_empty() and not q.get("aion_e_erro", false):
 			q["aion_e_erro"] = true
 			SK["aion"].errou_e_ponteiro(self, q["o"])
 	for p in proj:
+		vez_de(p["o"])
 		if p["dead"]:
 			proj_visual.encerrar(p)
 			if p.get("gravion", false):
 				SK["gravion"].projetil_acabou(self, p)   # a lâmina crava, a esfera estoura, a onda ergue
+	vez_de(null)
 	proj = proj.filter(func(p): return not p["dead"])
 
 
@@ -8588,13 +8637,13 @@ func _desenhar_tela() -> void:
 
 
 func _desenhar_luta() -> void:
-	for pg in pegadas:
+	for pg in (pegadas if not fora_da_tela(null) else []):   # pegadas são do chão do mapa
 		var kp: float = 1.0 - pg["t"] / pg["life"]
 		var cp := FEEDBACK.cor("pegada_cor", "8a5a33")
 		draw_set_transform(Vector2(pg["x"], pg["y"]), pg["a"], Vector2(1.0, 0.45))
 		draw_circle(Vector2.ZERO, 6.0, Color(cp.r, cp.g, cp.b, 0.42 * kp))
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-	for t in traps:
+	for t in na_tela(traps):
 		var armed: bool = t["t"] > float(t.get("arm", 0.6))
 		var minha: bool = t["o"].team == visao_time()
 		if minha and armed:
@@ -8613,7 +8662,7 @@ func _desenhar_luta() -> void:
 		if not render3d:
 			UIC.draw_bau(self)   # na partida 3D o baú é malha (arena3d/bau_3d.gd)
 			UIC.draw_meteoros(self, true)   # aviso no chão (no 3D quem desenha é arena3d/meteoro_3d.gd)
-	for a in areas:
+	for a in na_tela(areas):
 		# Ascensão 3D: cada área é desenhada com a perspetiva linearizada no SEU centro
 		# (exata ali), não perto do herói; longe dele a aproximação única desviava ~60 px.
 		if render3d and proj3d.is_valid() and not a.has("cb"):
@@ -8637,10 +8686,12 @@ func _desenhar_luta() -> void:
 			if ob.get("plano", false):
 				draw_obstacle(ob)
 	for mk in P:
-		if mk.mark_t > 0.0 and (mk.team == visao_time() or ponto_visto_por(visao_time(), mk.mark_x, mk.mark_y)):
+		if mk.mark_t > 0.0 and not fora_da_tela(mk) and (mk.team == visao_time() or ponto_visto_por(visao_time(), mk.mark_x, mk.mark_y)):
 			draw_mark(mk)
 		draw_aion_marcador(mk)
 	fx.draw_under(self)
+	if state == "play":
+		BARRA_QUEBRAVEL.desenhar(self)   # antes dos heróis: a barra deles fica por cima
 	var order: Array = P.filter(func(o): return body_visible(o) and not (adm_fantasma and o == P[0]) and (P.is_empty() or seen_by(visao_time(), o)))
 	order.sort_custom(func(a, b): return a.y < b.y)
 	# personagens e obstáculos desenhados de trás para frente (quem está mais abaixo na tela fica na frente)
@@ -8669,6 +8720,8 @@ func _desenhar_luta() -> void:
 	for m in order:
 		draw_bubble(m, m == visao_quem())
 	for p in proj_visual.visuais():
+		if fora_da_tela(p.get("dono")):
+			continue
 		if int(p["time"]) != visao_time() and not ponto_visto_por(visao_time(), float(p["x"]), float(p["y"])):
 			continue   # tiro inimigo ainda dentro da fog do espectado não aparece
 		if render3d and proj3d.is_valid() and altura_tiro_m > 0.0:
@@ -8702,7 +8755,7 @@ func _desenhar_luta() -> void:
 		var base_gy: float = tx.get("gy", tx["y"] + 50.0)
 		var dono = tx.get("dono_ref", null)
 		if dono != null:
-			if not is_instance_valid(dono) or not (dono in P):
+			if not is_instance_valid(dono) or not (dono in P) or fora_da_tela(dono):
 				continue   # dono de rodada/partida anterior: texto velho, fora
 			if dono.hp > 0.0:
 				if dono.team != visao_time() and not seen_by(visao_time(), dono):

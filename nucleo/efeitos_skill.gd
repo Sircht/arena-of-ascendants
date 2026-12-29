@@ -32,6 +32,7 @@ var niveis := {}               # "id|chave" -> {m, chave, o, nivel, t}
 var registro = null            # ferramentas: Array que recebe tudo o que disparou, com o instante
 var relogio := 0.0
 var pele: Callable             # main.gd: diz a skin do lutador neste PC, que vira a variante de cor da receita
+var fora: Callable             # main.gd fora_da_tela: no Duelo Real, o que é de fora não aparece nem toca
 var _som_rep := {}             # som -> [instante, repetições]
 var _som_janela: Array = []    # instantes dos últimos sons de OUTROS lutadores
 
@@ -272,7 +273,7 @@ func passo(g, dt: float) -> void:
 		var r := receita(str(n["chave"]), str(n["o"].get("variante", "")))
 		var i := 0
 		for c in r["continuo"]:
-			if str(c["tipo"]) == "som":
+			if str(c["tipo"]) == "som" and not (fora.is_valid() and fora.call(m)):
 				var falta: float = float(n["som_t"].get(i, 0.0)) - dt
 				if falta <= 0.0:
 					falta = float(c.get("intervalo_s", 0.4))
@@ -284,6 +285,8 @@ func passo(g, dt: float) -> void:
 func _soltar(g, ev: Dictionary, c: Dictionary, fase: String) -> void:
 	var m = ev["m"]
 	if m != null and not is_instance_valid(m):
+		return
+	if fora.is_valid() and m != null and fora.call(m):
 		return
 	var o: Dictionary = ev["o"]
 	var alvo = ev.get("alvo")

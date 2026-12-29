@@ -1092,6 +1092,10 @@ static func slot(g, m, idx: int, c: Vector2, r: float, compact: bool = false) ->
 		g.draw_circle(bc, 8.0, Color(0.05, 0.05, 0.09, 0.95))
 		g.draw_arc(bc, 8.0, 0.0, TAU, 16, GOLD if n > 0 else Color(0.4, 0.42, 0.5), 1.5)
 		text(g, str(n), bc + Vector2(-8.0, 4.0), 11, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 16.0, true)
+		# pipinhas no topo: uma por carga guardada, apagada a que ainda está voltando
+		for i in mx:
+			var pp := c + Vector2((float(i) - float(mx - 1) * 0.5) * 9.0, -r - 6.0)
+			g.draw_circle(pp, 3.2, GOLD if i < n else Color(0.35, 0.37, 0.45, 0.9))
 	# cartas de especialista (todos contra todos): skill travada ganha um X
 	if idx in [0, 1, 2] and g.modv(m, "trava_" + ["b", "q", "e"][idx]) > 0.0:
 		g.draw_circle(c, r, Color(0.05, 0.02, 0.03, 0.85))

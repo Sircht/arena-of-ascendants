@@ -118,7 +118,10 @@ static func skills(g, m, f, d: float, u: Vector2, r: float, ult: bool, erro: Vec
 			if g.distancia_segmento(ali.x, ali.y, l[0].x, l[0].y, l[1].x, l[1].y) < 26.0 or Geometry2D.segment_intersects_segment(Vector2(f.x, f.y), onde.call(0.9), l[0], l[1]) != null:
 				m.pe = true
 				return
-	if float(m.cd.get("q", 0.0)) <= 0.0 and d < float(q.get("alcance", 264.0)) + 30.0 and r < 0.6 and not T.na_ult(g, m):
+	# Q guarda 3 cargas: com carga acumulada o bot gasta sem segurar, um obelisco por canto do triângulo em volta do alvo
+	var cargas_q: int = g.charges(m, "q") if g.has_method("charges") else 1
+	var vontade := 0.6 + 0.25 * float(maxi(0, cargas_q - 1))
+	if float(m.cd.get("q", 0.0)) <= 0.0 and cargas_q > 0 and d < float(q.get("alcance", 264.0)) + 30.0 and r < vontade and not T.na_ult(g, m):
 		var ali: Vector2 = onde.call(float(q.get("atraso", 0.6)))
 		var liga := float(g.BAL["tekton"].get("liga", 240.0))
 		var par := Vector2.INF
@@ -128,6 +131,10 @@ static func skills(g, m, f, d: float, u: Vector2, r: float, ult: bool, erro: Vec
 				par = p
 		if par != Vector2.INF:
 			ali += (ali - par).normalized() * 34.0   # ainda fere, e a linha nova passa pelo alvo
+		var de_pe: int = T.de_pe(g, m).size()
+		if de_pe > 0 and cargas_q > 1:
+			# segundo e terceiro Q fecham o triângulo em volta do alvo, sem empilhar no mesmo ponto
+			ali += Vector2.from_angle(m.f + TAU * float(de_pe) / 3.0) * 62.0
 		m.ax = ali.x
 		m.ay = ali.y
 		m.pq = true
