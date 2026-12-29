@@ -68,8 +68,23 @@ func confirmei() -> bool:
 	return str(eu().get("estado", "")) == "confirmado"
 
 
+## Grade da sala na mesma fonte única da seleção solo e do Dojo: g.ORDER, alfabética
+## pelo nome visível. Herói em breve do layout que ainda não está no jogo entra na
+## posição alfabética dele pelo nome em nomes_em_breve, sem lista duplicada para manter.
 func grade() -> Array:
-	return L.get("herois_grade", {}).get("ordem", ["arc", "dk", "war", "brom", "mag", "ves"])
+	var lista: Array = g.ORDER.duplicate() if g != null else []
+	var em_breve: Dictionary = L.get("herois_grade", {}).get("nomes_em_breve", {})
+	for cls in L.get("herois_grade", {}).get("ordem", []):
+		if not cls in lista and em_breve.has(cls):
+			lista.append(cls)
+	lista.sort_custom(func(a, b): return _nome_grade(a, em_breve) < _nome_grade(b, em_breve))
+	return lista
+
+
+func _nome_grade(cls: String, em_breve: Dictionary) -> String:
+	if g != null and g.BAL.has(cls):
+		return str(g.BAL[cls].get("heroi", cls)).to_lower()
+	return str(em_breve.get(cls, cls)).to_lower()
 
 
 func jogavel(cls: String) -> bool:

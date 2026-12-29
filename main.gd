@@ -88,11 +88,16 @@ const HEROIS := preload("res://herois/herois.gd")   # registro dos heróis (list
 const SK := HEROIS.SKILLS
 const SPR_H := 80.0
 const DIFF_NAMES := ["Fácil", "Normal", "Difícil"]
-# heróis que dá para escolher agora. Os de HEROIS.EM_TESTE entram só para o administrador, fora da rede.
+# heróis que dá para escolher agora, sempre em ordem alfabética pelo nome visível.
+# Os de HEROIS.EM_TESTE entram só para o administrador, fora da rede, na posição alfabética deles.
 var _ordem: Array = HEROIS.LISTA.duplicate()
 var ORDER: Array:
 	get:
-		return _ordem + HEROIS.EM_TESTE if testa_herois() else _ordem
+		if not testa_herois():
+			return _ordem
+		var todos: Array = _ordem + HEROIS.EM_TESTE
+		todos.sort_custom(func(a, b): return str(CLS.get(a, {}).get("name", a)).to_lower() < str(CLS.get(b, {}).get("name", b)).to_lower())
+		return todos
 	set(v):
 		_ordem = v
 const BOT_NAMES := ["Nara", "Torin", "Kaz", "Mira", "Bolt", "Nyx", "Zed", "Luma", "Brakk", "Iris", "Dante", "Sora"]
@@ -1509,6 +1514,9 @@ func apply_balance() -> void:
 			"spd": float(d.get("velocidade", 170)), "q": float(sks.get("q", {}).get("recarga", 5.0)),
 			"e": float(sks.get("e", {}).get("recarga", 6.0)), "s": float(sks.get("s", {}).get("recarga", 3.5)), "keys": names}
 	if not order.is_empty():
+		# fonte única da ordem nas telas: alfabética pelo nome visível do balance,
+		# não pela ordem das chaves do arquivo. Filtro de classe só recorta esta lista.
+		order.sort_custom(func(a, b): return str(BAL[a].get("heroi", a)).to_lower() < str(BAL[b].get("heroi", b)).to_lower())
 		ORDER = order
 
 
