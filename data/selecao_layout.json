@@ -33,24 +33,24 @@
     "tempo_s": 30
   },
   "herois_grade": {
-    "explicacao": "Ordem dos retratos na fileira de baixo. Herói que ainda não existe no jogo (sem bloco no data/balance.json) aparece como EM BREVE e não pode ser escolhido.",
+    "explicacao": "Ordem alfabética pelo nome visível dos retratos da grade (a tela lê g.ORDER; esta lista só guarda quem está em breve). Herói que ainda não existe no jogo (sem bloco no data/balance.json) aparece como EM BREVE e não pode ser escolhido.",
     "ordem": [
-      "arc",
-      "dk",
-      "war",
-      "brom",
-      "mag",
-      "ves",
       "aion",
-      "daiken",
-      "atlas",
-      "vorana",
-      "mori",
-      "aurelia",
-      "gravion",
       "anthares",
+      "atlas",
+      "aurelia",
+      "mag",
+      "brom",
+      "daiken",
+      "gravion",
+      "arc",
+      "mori",
+      "dk",
       "solenne",
-      "tekton"
+      "tekton",
+      "war",
+      "ves",
+      "vorana"
     ],
     "nomes_em_breve": {
       "aion": "Aion"

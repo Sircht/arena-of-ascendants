@@ -27,7 +27,8 @@ const NOME_CATEGORIA := {"titulos": "TÍTULOS", "icones": "IMAGENS DE PERFIL", "
 	"molduras": "MOLDURAS", "adornos": "ADORNOS DE NOME", "emotes": "EMOTES", "mercado": "MERCADO"}
 const COMO_BETA := "Fase beta ou código de resgate"
 const COMO_ALPHA := "Fase alpha ou código de resgate"
-const HEROIS := ["war", "arc", "mag", "dk", "brom", "ves", "aion", "atlas", "daiken", "vorana", "mori", "aurelia", "gravion", "anthares", "solenne", "tekton"]
+# mesma fonte única das telas de seleção, alfabética pelo nome visível (ícones de herói na Coleção)
+const REGISTRO_HEROIS := preload("res://herois/herois.gd")
 const EMOTES := [["gg", "/gg", "GG!"], ["acenar", "/acenar", "o/"], ["dancar", "/dancar", "~ ~"],
 	["rir", "/rir", "kkk"], ["raiva", "/raiva", "!!"]]
 const DIR_CARTAS := "res://assets/ui/cartas/"
@@ -415,7 +416,7 @@ static func itens(p: Dictionary, categoria: String, nome_conta: String, herois: 
 						"raridade": it["raridade"], "equipado": it["nome"] == titulo_atual})
 		"icones":
 			var atual := str(eq.get("icone", ""))
-			for h in HEROIS:
+			for h in REGISTRO_HEROIS.LISTA:
 				out.append({"id": "ico_heroi_" + h, "nome": str(herois.get(h, h)), "tem": true, "como": "Grátis",
 					"raridade": "comum", "equipado": atual == "ico_heroi_" + h, "heroi": h, "arte": avatar_do_heroi(h)})
 			for it in avatares_exclusivos():

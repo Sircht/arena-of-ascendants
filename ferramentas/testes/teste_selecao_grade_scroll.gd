@@ -21,7 +21,7 @@ class SomFalso:
 
 
 class JogoFalso:
-	var ORDER: Array = ["war", "arc", "mag", "dk", "brom", "ves", "aion", "atlas", "daiken", "vorana", "mori", "aurelia", "gravion", "anthares", "solenne", "tekton"]
+	var ORDER: Array = ["aion", "anthares", "atlas", "aurelia", "mag", "brom", "daiken", "gravion", "arc", "mori", "dk", "solenne", "tekton", "war", "ves", "vorana"]
 	var BAL: Dictionary = {}
 	var my_cls := "aion"
 	var my_pocao := "cura"
@@ -38,8 +38,9 @@ class JogoFalso:
 	var sfx := SomFalso.new()
 
 	func _init() -> void:
+		var bal_real = JSON.parse_string(FileAccess.get_file_as_string("res://data/balance.json"))
 		for cls in ORDER:
-			BAL[cls] = {"papel": "", "heroi": cls}
+			BAL[cls] = {"papel": str(bal_real.get(cls, {}).get("papel", "")), "heroi": str(bal_real.get(cls, {}).get("heroi", cls))}
 			FR[cls] = {"idle": ["idle0", "idle1", "idle2"]}
 
 	func go_hub() -> void:
@@ -79,6 +80,27 @@ static func rodar(g) -> Array:
 		falhas.append("nome visivel do dk nao e Nocthar")
 	if not bal.has("daiken"):
 		falhas.append("Daiken sumiu do balance")
+	# ordem sempre alfabetica pelo nome visivel, na grade inteira e dentro do filtro de classe
+	var nomes_grade: Array = UIS.na_grade(g).map(func(c): return str(g.BAL[c].get("heroi", c)).to_lower())
+	var nomes_ordenados: Array = nomes_grade.duplicate()
+	nomes_ordenados.sort()
+	if nomes_grade != nomes_ordenados:
+		falhas.append("grade da selecao fora de ordem alfabetica: %s" % str(nomes_grade))
+	for papel in UIS.funcoes(g):
+		UIS.filtro = str(papel)
+		var nomes_filtro: Array = UIS.na_grade(g).map(func(c): return str(g.BAL[c].get("heroi", c)).to_lower())
+		var filtro_ordenado: Array = nomes_filtro.duplicate()
+		filtro_ordenado.sort()
+		if nomes_filtro != filtro_ordenado:
+			falhas.append("filtro %s fora de ordem alfabetica: %s" % [papel, str(nomes_filtro)])
+	UIS.filtro = ""
+	# sala le a mesma fonte unica: ordem do layout tambem alfabetica pelo nome visivel
+	var ordem_layout: Array = layout.get("herois_grade", {}).get("ordem", [])
+	var nomes_layout: Array = ordem_layout.map(func(c): return str(bal.get(c, {}).get("heroi", c)).to_lower())
+	var layout_ordenado: Array = nomes_layout.duplicate()
+	layout_ordenado.sort()
+	if nomes_layout != layout_ordenado:
+		falhas.append("grade da sala fora de ordem alfabetica: %s" % str(nomes_layout))
 	# a causa do bug era falta de roteamento, entao o teste cobra a chamada
 	var main_src := FileAccess.get_file_as_string("res://main.gd")
 	if not "UIS.wheel(self" in main_src or not 'state == "menu"' in main_src:
@@ -137,8 +159,8 @@ static func rodar(g) -> Array:
 	UIS.wheel(g, 1, Vector2(788, 245))
 	if UIS.grade_scroll != 0:
 		falhas.append("rodinha fora da grade rolou a grade")
-	if g.my_cls != "atlas":
-		falhas.append("rodinha fora da grade nao trocou de heroi")
+	if g.my_cls != "anthares":
+		falhas.append("rodinha fora da grade nao trocou para o proximo alfabetico")
 	g.my_cls = "aion"
 
 	# clique e arrasto da barra
@@ -165,8 +187,8 @@ static func rodar(g) -> Array:
 
 	# clique em card depois de rolar escolhe o heroi da fileira nova
 	UIS.click(g, UIS.card_rect(g, 8).get_center())
-	if g.my_cls != "daiken":
-		falhas.append("clique no Daiken depois de rolar nao escolheu")
+	if g.my_cls != "arc":
+		falhas.append("clique na Lyra depois de rolar nao escolheu")
 
 	# as duas setas sem desenho e sem clique, e o clique onde elas ficavam
 	# nao troca heroi nem cai em card nem na barra vizinha
@@ -187,14 +209,14 @@ static func rodar(g) -> Array:
 	UIS.soltar_barra()
 	# teclado segue trocando heroi sem as setas
 	UIS.key(g, KEY_A)
-	if g.my_cls != "ves":
+	if g.my_cls != "vorana":
 		falhas.append("tecla A parou de trocar de heroi sem as setas")
 	UIS.key(g, KEY_D)
 	if g.my_cls != "aion":
 		falhas.append("tecla D parou de trocar de heroi sem as setas")
 	UIS.key(g, KEY_9)
-	if g.my_cls != "daiken":
-		falhas.append("tecla 9 parou de escolher o Daiken sem as setas")
+	if g.my_cls != "arc":
+		falhas.append("tecla 9 parou de escolher o nono alfabetico, a Lyra")
 
 	# bloco de modo e bots fora: abrir a selecao, clicar onde os botoes
 	# ficavam e apertar M nao muda modo nem dificuldade ja escolhidos

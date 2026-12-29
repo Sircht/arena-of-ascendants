@@ -9,8 +9,9 @@ extends RefCounted
 #   - o nome do bloco em data/balance.json
 #   - a pasta dos desenhos assets/<classe>/
 
-# ordem dos heróis nas telas (o main.gd segue a ordem do balance.json quando ele carrega)
-const LISTA := ["war", "arc", "mag", "dk", "brom", "ves", "aion", "atlas", "daiken", "vorana", "mori", "aurelia", "gravion", "anthares", "solenne", "tekton"]
+# ordem dos heróis nas telas: sempre alfabética pelo nome visível (Aion, Anthares, Atlas...).
+# O main.gd reordena pelo nome do balance.json ao carregar, então herói novo entra no lugar certo sozinho.
+const LISTA := ["aion", "anthares", "atlas", "aurelia", "mag", "brom", "daiken", "gravion", "arc", "mori", "dk", "solenne", "tekton", "war", "ves", "vorana"]
 
 # heróis em teste: jogáveis, mas fora de LISTA. Só a conta de administrador vê, e só fora da rede
 # (main.gd ORDER). Bot nunca escolhe um deles e a partida não conta no perfil. Aprovou? Passa para LISTA.
