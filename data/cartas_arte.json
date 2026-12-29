@@ -1,7 +1,7 @@
 {
-	"_leia": "Especificação v2 aprovada por Christopher em 29/12/2026: arte das cartas no estilo atual, fiel ao desenho da pixel art original, objeto isolado sem fundo, PNG 512x512 com alfa, cantos transparentes, leitura clara a 104 px. Sem grade pixel nem teto de cores. Usado por interface/cartas_arte.gd e teste_cartas_arte.gd.",
+	"_leia": "Especificação v2 aprovada por Christopher em 29/12/2026: arte das cartas no estilo atual, fiel ao desenho da pixel art original, objeto isolado sem fundo, PNG 384x384 com alfa, cantos transparentes, leitura clara a 104 px. Sem grade pixel nem teto de cores. Usado por interface/cartas_arte.gd e teste_cartas_arte.gd.",
 	"versao_especificacao": "2.0",
-	"lado_entrega": 512,
+	"lado_entrega": 384,
 	"grade": 128,
 	"lado_mini": 32,
 	"mini_abaixo_de_px": 48,
