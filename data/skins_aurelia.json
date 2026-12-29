@@ -1,0 +1,42 @@
+{
+  "_LEIA": "Skins da Aurelia (nucleo/skins_heroi.gd). modelo = mesmo esqueleto e mesmas poses da normal, com outra armadura, escudo e a lâmina de lua no lugar da maça (ferramentas/aurelia/gerar.py --lunar). Cor dos efeitos: data/efeitos_skill/aurelia.json, variantes. ult_cor, ult_nucleo e ult_fio = círculo no chão e fio do inimigo até ela na ult (arena3d/aurelia_ult_3d.gd); o fio de cura continua verde. brilhos = aura das asas e da auréola na ult, no lugar da dourada de data/herois_3d.json. item = id em data/colecao.json. splash = cena inteira (hub e carregamento), recorte = personagem sem fundo (seleção e versus).",
+  "skins": {
+    "lunar": {
+      "nome": "Guardiã Lunar",
+      "item": "skin_aurelia_lunar",
+      "efeito": "7FB4FF",
+      "splash": "res://assets/aurelia/arte_aurelia_lunar.webp",
+      "recorte": "res://assets/aurelia/splash_aurelia_lunar.webp",
+      "modelo": "res://assets/aurelia/3d/aurelia_lunar.glb",
+      "ult_cor": "6FA2FF",
+      "ult_nucleo": "EAF4FF",
+      "ult_fio": "8FBCFF",
+      "brilhos": [
+        {
+          "osso": "chest",
+          "pos_m": [
+            0,
+            1.35,
+            -0.1
+          ],
+          "raio_m": 1.7,
+          "cor": "6fa2ff66",
+          "pulso": 0.1,
+          "papel": "aura"
+        },
+        {
+          "osso": "halo",
+          "pos_m": [
+            0,
+            2.35,
+            -0.02
+          ],
+          "raio_m": 0.62,
+          "cor": "a9ccffb0",
+          "pulso": 0.12,
+          "papel": "aura"
+        }
+      ]
+    }
+  }
+}

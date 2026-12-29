@@ -5,6 +5,7 @@ extends Node3D
 
 const SA := preload("res://herois/skills_aurelia.gd")
 const FIO := preload("res://shaders/runa_fio.gdshader")
+const Skins := preload("res://nucleo/skins_heroi.gd")
 const AREA := preload("res://shaders/aurelia_aura.gdshader")
 const OURO := Color(1.0, 0.8, 0.3)
 const CURA := Color(0.62, 1.0, 0.62)
@@ -62,6 +63,9 @@ func atualizar(sim, mundo: Callable, ve: Callable, dt: float) -> void:
 			continue
 		var mat: ShaderMaterial = c["mat"]
 		mat.set_shader_parameter("forca", c["a"])
+		var pele: Dictionary = Skins.dados("aurelia", Skins.na_luta(sim, m))
+		mat.set_shader_parameter("cor", Color(str(pele.get("ult_cor", "ffbd3d"))))
+		mat.set_shader_parameter("nucleo", Color(str(pele.get("ult_nucleo", "fff2bd"))))
 		var pe: Vector3 = mundo.call(m.x, m.y)
 		no.position = pe + Vector3(0, 0.07, 0)
 		if not aceso:
@@ -73,7 +77,7 @@ func atualizar(sim, mundo: Callable, ve: Callable, dt: float) -> void:
 		var alvos: Array = SA.em_volta(sim, m)
 		for o in alvos:
 			if ve.call(o):
-				f = _ligar(f, mundo.call(o.x, o.y) + Vector3(0, 1.0, 0), peito, OURO)
+				f = _ligar(f, mundo.call(o.x, o.y) + Vector3(0, 1.0, 0), peito, Color(str(pele["ult_fio"])) if pele.has("ult_fio") else OURO)
 		if not alvos.is_empty():
 			for o in SA.aliados_na_ult(sim, m):
 				if ve.call(o):
