@@ -59,7 +59,7 @@
     "zona_raio_inicial_fracao_diagonal": 0.85
   },
   "zona": {
-    "_LEIA": "ZoneManager (nucleo/zone_manager.gd), checkpoint P0 de 12/12/2026. Centro fixo na rodada, rodada máximo de 90 segundos, fechamento contínuo por fases. raio nas fases é fração do raio inicial. dano_pct_maxhp_s é fração da vida máxima por segundo. Dano dobrado em 13/12/2026 a pedido de Christopher: 0, 2, 4, 6, 10 e 20 por cento da vida máxima por segundo.",
+    "_LEIA": "ZoneManager (nucleo/zone_manager.gd), checkpoint P0 de 12/12/2026. Centro fixo na rodada, rodada de 90 segundos no relógio, fechamento contínuo por fases, relógio em zero entra morte súbita com zona zerada e dano crescente até morte decisiva, sem empate. raio nas fases é fração do raio inicial. dano_pct_maxhp_s é fração da vida máxima por segundo. Dano dobrado em 13/12/2026 a pedido de Christopher: 0, 2, 4, 6, 10 e 20 por cento da vida máxima por segundo.",
     "centro_m": [
       0.0,
       0.0
@@ -116,6 +116,9 @@
     "pulso_fase_antes": 3.0,
     "tolerancia_primeira_exposicao": 0.5,
     "tick_dano": 0.5,
+    "morte_subita_dano_inicial": 0.2,
+    "morte_subita_aumento_por_segundo": 0.05,
+    "morte_subita_dano_maximo": 1.0,
     "bot_margem_m": 2.25,
     "bot_antecipacao_segundos": 5.0,
     "bot_decisao_segundos": 0.25,

@@ -97,7 +97,7 @@ func _chave_runas() -> Array:
 
 
 func _chave_ffa() -> Array:
-	var c: Array = [int(ceil(jogo.zone_manager.tempo_maximo_round - jogo.rodada_t)), jogo.rodada, jogo.meta_pontos_partida,
+	var c: Array = [maxi(0, int(ceil(jogo.zone_manager.tempo_maximo_round - jogo.rodada_t))), jogo.rodada, jogo.meta_pontos_partida,
 		jogo.crown, jogo.evento.get("nome", ""), jogo.P[0]]
 	c.append_array(jogo.pontos_time)
 	for m in jogo.P:
