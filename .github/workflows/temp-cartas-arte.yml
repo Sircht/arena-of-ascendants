@@ -1,0 +1,51 @@
+name: temp-cartas-arte
+on:
+  push:
+    branches: [cartas-arte-todas]
+    paths: ['cartas-95-otimizado.zip']
+permissions:
+  contents: write
+jobs:
+  extrair:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: cartas-arte-todas
+      - name: Extrair pacote nos caminhos do repositorio
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import os, zipfile, pathlib
+          zpath='cartas-95-otimizado.zip'
+          with zipfile.ZipFile(zpath) as z:
+              names=[n for n in z.namelist() if not n.endswith('/')]
+              print('arquivos no pacote:', len(names))
+              for n in names: print(n)
+              assert len(names)==102, len(names)
+              tops={n.split('/')[0] for n in names}
+              strip=''
+              if len(tops)==1:
+                  top=next(iter(tops))
+                  if not os.path.isdir(top):
+                      strip=top+'/'
+                      print('removendo pasta raiz do pacote:', strip)
+              for n in names:
+                  rel=n[len(strip):] if strip and n.startswith(strip) else n
+                  p=pathlib.PurePosixPath(rel)
+                  assert not p.is_absolute() and '..' not in p.parts, rel
+                  dest=pathlib.Path(*p.parts)
+                  dest.parent.mkdir(parents=True, exist_ok=True)
+                  dest.write_bytes(z.read(n))
+                  print('aplicado:', dest)
+          PY
+          rm -f cartas-95-otimizado.zip .github/workflows/temp-cartas-arte.yml
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -A
+          git status --short
+          echo "arquivos alterados: $(git diff --cached --name-only | wc -l)"
+          git diff --cached --name-only
+          git commit -m 'Cartas: arte otimizada de todas as cartas (102 arquivos)'
+          git push origin HEAD:cartas-arte-todas
