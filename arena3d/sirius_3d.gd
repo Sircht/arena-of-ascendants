@@ -9,6 +9,7 @@ const LUZ := preload("res://shaders/sirius_luz.gdshader")
 const SKINS := preload("res://nucleo/skins_heroi.gd")
 const PELE := preload("res://nucleo/pele_heroi.gd")
 const PPM := 24.0
+const SAIDA_M := 3.0            # metros até o tiro sair do cristal e entrar na linha da regra
 const MAX := 220
 const INIMIGO := Color(1.0, 0.26, 0.20)
 const BRILHO := 0.0
@@ -156,7 +157,7 @@ func atualizar(sim, mundo: Callable, cam: Camera3D, corpo: Callable, dt: float) 
 			_lobinho(usados, skin, p, mundo.call(p["x"], p["y"]), dt, agora)
 			usados += 1
 		else:
-			_tiro(sim, p, mundo.call(p["x"], p["y"]), agora, p["o"].team == meu)
+			_tiro(sim, p, mundo.call(p["x"], p["y"]), agora, p["o"].team == meu, corpo.call(p["o"]))
 	for i in range(usados, _matilha.size()):
 		_matilha[i].visible = false
 	_apagar_feixes(agora)
@@ -266,17 +267,25 @@ func _apagar_feixes(agora: float) -> void:
 			_feixe(c[0], c[1], c[2], c[3], c[4], c[5], 0.30 * k, k)
 
 
-func _tiro(sim, p: Dictionary, onde: Vector3, agora: float, meu_time: bool) -> void:
+# `v` = corpo de quem atirou, ou null se ele não aparece. O tiro nasce no cristal do cajado, onde ele estiver na animação, e
+# chega à altura e à linha da regra em SAIDA_M metros. Só desenho: o que fere é o ponto da simulação.
+func _tiro(sim, p: Dictionary, onde: Vector3, agora: float, meu_time: bool, v) -> void:
 	var d := _dir(atan2(p["vy"], p["vx"]))
 	var o := onde + Vector3(0, 1.15, 0)
+	var voo := 99.0   # metros já voados: o rastro não passa para trás do cajado
+	if str(p["sirius"]) in ["centelha", "lanca"]:
+		voo = float(p.get("dist", 0.0)) / PPM
+		var nasceu := o - d * voo
+		if v != null and voo < SAIDA_M and not SI.lobo(p["o"]):
+			o += (v.ponto_do_osso("cristal") - nasceu) * (1.0 - smoothstep(0.0, SAIDA_M, voo))
 	var cor := _azul if meu_time else INIMIGO.lerp(_azul, 0.25)
 	match str(p["sirius"]):
 		"centelha":
 			_brilho(o, 0.95, cor, 1.0)
-			_raio(o - d * 1.1, o + d * 0.35, 0.55, cor, 1.0, 0.1)
+			_raio(o - d * minf(1.1, voo + 0.1), o + d * 0.35, 0.55, cor, 1.0, 0.1)
 		"lanca":
 			var k := float(p.get("si_carga", 0.0))
-			var comp := 1.8 + 1.8 * k
+			var comp := minf(1.8 + 1.8 * k, voo + 0.3)
 			_raio(o - d * comp, o + d * 0.7, 0.9 + 0.6 * k, cor, 1.0, 0.4)
 			_raio(o - d * comp * 0.6, o + d * 0.7, 0.5 + 0.5 * k, _ouro, 1.0, 0.8)
 			_placa(o - d * comp * 0.25, d * comp * 1.3, d.cross(_olho - o).normalized() * (0.30 + 0.35 * k), cor, FEIXE, 1.0, comp, 0.5)

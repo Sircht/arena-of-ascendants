@@ -2,8 +2,9 @@
 - Cor, brilho e transparência do Sirius e do Raijin agora são PNGs separados, arrumados por parte do corpo, com um mapa que diz onde fica cada uma. Dá para editar em qualquer programa de imagem.
 - Skin nova virou uma pasta de PNGs e um bloco em `data/skins_sirius.json`, com as cores dos tiros, dos raios e do contorno do lobo. O que a skin não trouxer vem da normal.
 - Com a energia cheia, o corpo do Sirius acende na beira, como no imparável, em azul. Saiu a cabeça de lobo que aparecia por cima dele.
+- A Centelha Arcana e a Lança do Trovão saem do cristal do cajado. Antes nasciam do lado da mão livre.
 - Saiu a barra de energia de cima das skills: ela fica só na faixa embaixo da vida.
-- Só visual: nenhum número muda.
+- Dano, alcance e recarga não mudam.
 - Onde mexer: `docs/SKINS_SIRIUS.md` (passo a passo), `assets/sirius/pele`, `nucleo/pele_heroi.gd`.
 
 ## Próxima versão: Sirius, o Trovão Ancestral
