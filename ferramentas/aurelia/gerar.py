@@ -19,6 +19,8 @@ import modelo, animacao, geometria, glb, pintura
 # elmo, escudo, maça e tabardo leem primeiro; asas são muitas e grandes, ganham menos textura
 geometria.PRIOR = {"elmo": 1.7, "viseira": 1.8, "couraca": 1.5, "sol_peito": 1.5, "tab_frente": 1.4, "tab_": 1.15, "es_face": 1.3, "es_": 1.4, "mc_": 1.35, "ombreira": 1.25, "mecha": .9, "capa": .95, "faixa_perna": .6,
                    "faixa": .9, "asa_": .52, "halo": .8, "coxa": .5, "quadril": .4, "saia": .7, "cinto": 1.1, "fivela": 1.5, "bota": .8, "dedo": .7, "fresta": .4}
+if SKIN:
+    geometria.PRIOR = {"elmo_fundo": 2.0, "elmo_nuca": .7, "elmo_casco": .9, "es_face": .9, **geometria.PRIOR}
 
 
 def pintar(G):

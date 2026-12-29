@@ -28,7 +28,7 @@ ARABESCO = [[(38, 1.925), (52, 1.895), (64, 1.850), (60, 1.825), (50, 1.835), (5
 CRUZ = [[(0, .900), (0, .720)], [(-.036, .840), (.036, .840)], [(-.020, .872), (0, .900), (.020, .872)], [(-.020, .745), (0, .720), (.020, .745)]]
 
 
-def pintar(G, luz_pena=(1.0, .82, .46)):
+def pintar(G, luz_pena=(1.0, .82, .46), extra=None):
     B, ID, PC = _m.rasterizar(G, MATS)
     m = ID >= 0
     P, N = B[m][:, :3].astype(float), B[m][:, 3:6].astype(float)
@@ -195,6 +195,8 @@ def pintar(G, luz_pena=(1.0, .82, .46)):
     cor[s] = mistura(cor[s], HEX("fffbe6"), np.clip(N[s][:, 1], 0, 1) * .5)
     emi[s] = cor[s] * .85
 
+    if extra:
+        extra(P, N, nomes, cor, emi)
     # acerto para a luz do jogo: o sol da arena bate de cima; sem isto o branco estoura e perde o desenho
     for nomes_, peso, tom in (("placa pano pano_dentro", .80, "b9ae9f"), ("ouro ouro_claro", .90, "b87420"), ("azul", .80, "1b2a58"), ("cabelo", .86, "b87a2c"), ("pele", .90, "c08468"), ("aco", .78, "38465f")):
         s = eh(*nomes_.split())

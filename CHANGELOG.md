@@ -1,3 +1,8 @@
+## Próxima versão: Guardiã Lunar remodelada
+- Elmo, escudo e cetro da Guardiã Lunar refeitos do zero, peça por peça. No elmo, os olhos e a fenda são aberturas de verdade e a luz vaza de dentro. O escudo virou a gota comprida de prata com lua, cristal e estrelas. O cetro é a lua larga e facetada, com cristais acesos.
+- O modelo ficou mais leve: de 22.688 para 20.980 triângulos. Golpes, tempos e alcances não mudam.
+- Onde mexer: `ferramentas/aurelia/lunar_elmo.py`, `lunar_escudo.py` e `lunar_cetro.py`; tamanho e cor do brilho dos olhos em `brilhos`, `data/skins_aurelia.json`.
+
 ## Próxima versão: skin Arauto da Fênix da Solenne
 - Skin nova da Solenne: casaca vermelha, plumas de fogo na cabeça, nos ombros, na capa e nas grevas, frascos em brasa e espingarda de aço com ouro lavrado. Vem com modelo, arte e ícone de perfil próprios, e tiros em laranja de fogo. Golpes, tempos e alcance não mudam.
 - A cura e a luz no chão continuam verdes, para o time reconhecer.
