@@ -1,5 +1,5 @@
 {
-  "_LEIA": "Skins da Solenne (nucleo/skins_heroi.gd). modelo = mesmo esqueleto e mesmas poses da normal, com outra roupa e outra espingarda (ferramentas/solenne/gerar.py --fenix). tiro = cor do miolo dos fragmentos e do raio do Q; frasco = cor do frasco no ar (arena3d/solenne_3d.gd); sem eles, valem os da Solenne normal. A cura e a luz no chão ficam verdes em toda skin, para o time ler. Cor dos efeitos: data/efeitos_skill/solenne.json, variantes. item = id em data/colecao.json. splash = cena inteira (hub e carregamento), recorte = boneco sem fundo (seleção e versus).",
+  "_LEIA": "Skins da Solenne (nucleo/skins_heroi.gd). modelo = mesmo esqueleto e mesmas poses da normal, com outra roupa e outra espingarda (ferramentas/solenne/gerar.py --fenix). tiro = cor do miolo dos fragmentos e do raio do Q; frasco = cor do frasco no ar; ult = desenho que enche o cone do Nascer do Sol e voa no disparo (ferramentas/solenne/fenix_ult.py, shaders/solenne_fenix.gdshader); tudo em arena3d/solenne_3d.gd; sem eles, valem os da Solenne normal. A cura e a luz no chão ficam verdes em toda skin, para o time ler. Cor dos efeitos: data/efeitos_skill/solenne.json, variantes. item = id em data/colecao.json. splash = cena inteira (hub e carregamento), recorte = boneco sem fundo (seleção e versus).",
   "skins": {
     "fenix": {
       "nome": "Arauto da Fênix",
@@ -9,7 +9,8 @@
       "recorte": "res://assets/solenne/splash_solenne_fenix.webp",
       "modelo": "res://assets/solenne/3d/solenne_fenix.glb",
       "tiro": "FF5A14",
-      "frasco": "FF8A2C"
+      "frasco": "FF8A2C",
+      "ult": "res://assets/solenne/fenix_ult.png"
     }
   }
 }
