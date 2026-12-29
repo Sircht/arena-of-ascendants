@@ -8,7 +8,7 @@ const HV := preload("res://arena3d/heroi_visual_3d.gd")
 const TOPO := preload("res://arena3d/topo_heroi.gd")
 const BARRA := preload("res://interface/barra_vida.gd")
 const CASOS := [["arc", ""], ["dk", ""], ["war", ""], ["war", "alpha"], ["brom", ""], ["mag", ""], ["ves", ""],
-	["aion", ""], ["atlas", ""], ["atlas", "alpha"], ["atlas", "beta"], ["daiken", ""], ["vorana", ""], ["mori", ""], ["aurelia", ""], ["gravion", ""], ["anthares", ""], ["solenne", ""], ["tekton", ""]]
+	["aion", ""], ["atlas", ""], ["atlas", "alpha"], ["atlas", "beta"], ["daiken", ""], ["vorana", ""], ["mori", ""], ["aurelia", ""], ["gravion", ""], ["anthares", ""], ["solenne", ""], ["tekton", ""], ["sirius", ""]]
 const INCLINACOES := [60.0]   # câmera única do jogo, 60 graus, decisão de Christopher em 28/12/2026
 const FOLGA_MAX_M := 0.60   # sobra máxima, na tela, no lado em que a cabeça aparece mais baixa
 

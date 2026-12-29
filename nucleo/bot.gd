@@ -31,6 +31,7 @@ extends RefCounted
 const ESTADO := preload("res://nucleo/bot_estado.gd")
 const CONTAS := preload("res://nucleo/contas.gd")   # contas em C++, quando a biblioteca abre
 const CEREBRO := preload("res://nucleo/bot_decisao.gd")
+const SIRIUS := preload("res://nucleo/bot_sirius.gd")   # Sirius: carga da Lança, hora de virar Raijin e feixe
 const OBELISCOS := preload("res://nucleo/bot_obeliscos.gd")   # Tekton: jogar com ele e contra ele
 const RAIO := 18.0          # folga do corpo (px) para não raspar em parede, pilar ou água
 const CELULA := 24.0        # tamanho do quadrado da grade de caminhos (px)
@@ -1119,6 +1120,8 @@ static func skills(g, m, f, d: float, u: Vector2) -> void:
 		_skills_aurelia(g, m, f, d, u, r, ult, q, e, rr)
 	elif c == "gravion":
 		_skills_gravion(g, m, f, d, u, r, ult, linha, q, rr, s)
+	elif c == "sirius":
+		SIRIUS.skills(g, m, f, d, u, r, ult, erro_mira, peso_previsao)
 	elif c == "tekton":
 		OBELISCOS.skills(g, m, f, d, u, r, ult, erro_mira, peso_previsao)
 	elif c == "anthares":

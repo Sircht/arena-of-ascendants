@@ -52,7 +52,7 @@ static func seq_nova(seq: int, ultima: int) -> bool:
 # tecla de skill do convidado (c_press). "*" no fim = apertou com ALT, quer a skill nele mesmo (nucleo/em_si.gd);
 # só Q, E e R aceitam. Devolve [tecla, em_si] ou [] se for inválida. Se a skill permite, quem confere é a simulação.
 static func limpar_tecla(k: String) -> Array:
-	if k in ["q", "e", "r", "s", "p", "t", "f"]:
+	if k in ["q", "e", "r", "s", "p", "t", "f", "qs", "qc"]:
 		return [k, false]
 	if k in ["q*", "e*", "r*"]:
 		return [k[0], true]

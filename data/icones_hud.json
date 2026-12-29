@@ -133,6 +133,12 @@
    "nome": "Aurelia",
    "simbolos": {}
   },
+  "sirius": {
+    "cor_predominante": "#2F7BFF",
+    "cor_simbolo": "#FFE2A0",
+    "nome": "Sirius",
+    "simbolos": {}
+  },
   "tekton": {
     "cor_predominante": "#5A4FD0",
     "cor_simbolo": "#FFE2A0",

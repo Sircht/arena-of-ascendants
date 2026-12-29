@@ -76,6 +76,6 @@ static func rodar(sim) -> Array:
 	if status.visivel(sim, m) or not status.ativos(m).is_empty():
 		problemas.append("Status: herói caído")
 	sim.P = antes
-	if str(sim.net.VERSION) != "aoa-lan-33":
-		problemas.append("Status: VERSION da rede deveria ser aoa-lan-33 (ALT + skill, Aurelia, passivas, Mori e skin da marca no snapshot)")
+	if str(sim.net.VERSION) != "aoa-lan-34":
+		problemas.append("Status: VERSION da rede deveria ser aoa-lan-34 (ALT + skill, Aurelia, passivas, Mori, skin da marca e Sirius no snapshot)")
 	return problemas

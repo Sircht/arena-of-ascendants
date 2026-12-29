@@ -39,6 +39,7 @@ func rodar(herois: Array) -> void:
 	cena.vfx_camadas.aquecer_arte(herois)
 	await _corpos(herois)
 	await _skills()
+	await _raijin(herois)
 	await _duelo(herois)
 	await _avulsos()
 	await _runas()
@@ -208,6 +209,34 @@ func _skills() -> void:
 		for m in sim.P:
 			carga.concluir("skill", str(m.cls))
 		_limpar_luta()
+
+
+# o Sirius tem outro corpo e outras skills como Raijin: o ensaio acima só passa pela forma humana
+func _raijin(herois: Array) -> void:
+	var i := herois.find("sirius")
+	if i < 0 or i >= sim.P.size():
+		return
+	var m = sim.P[i]
+	for k in ["b", "q", "e", "s", "r"]:
+		if _parou() or Time.get_ticks_msec() > _ate_ms:
+			return
+		_arrumar("")
+		m.bot = false
+		m.ult = 100.0
+		for c in m.cd:
+			m.cd[c] = 0.0
+		m.sirius_energia = 100.0
+		if not sim.SK["sirius"].lobo(m):
+			sim.SK["sirius"].virar(sim, m)
+			m.lock = 0.0
+		sim.queue_press(m, k)
+		for q in QUADROS_SKILL + (2 if k == "r" else 0):
+			_passo_luta()
+			await _quadro()
+			if _parou():
+				return
+		_limpar_luta()
+	sim.SK["sirius"].zerar(m)
 
 
 # a arena do Duelo Real só aparece com o duelo valendo, e as bases, onde o ensaio acontece, não deixam começar um

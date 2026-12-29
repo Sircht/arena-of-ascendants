@@ -1,3 +1,12 @@
+## Próxima versão: Sirius, o Trovão Ancestral
+- Herói novo, para todos: mago de longo alcance com duas formas. Como Sirius, acertar heróis junta Energia Arcana e acende os tambores das costas. Com 40 de energia, a tecla C o transforma em Raijin, um lobo de raio translúcido que gasta a energia para lutar, também de longe.
+- Sirius: Centelha Arcana (básico), Lança do Trovão (Q, segura para carregar), Julgamento Celestial (E, cai por cima de parede e atordoa no centro) e Transposição Voltaica (Shift, sem levar dano no caminho).
+- Raijin: Presas Voltaicas (básico, duas presas que se cruzam na mira), Rugido Trovejante (Q, explode quando aperta de novo), Caçada Celestial (E, três lobos), Salto Fulminante (Shift, deixa rastro que explode) e Ira de Raijin (R, feixe de até 4 s que gira devagar: uma linha fina mostra onde vai sair, ele nasce fino na boca do lobo e engrossa até a largura inteira).
+- O dano sobe com o poder mágico, como nos outros magos (`escala_magia` em cada skill).
+- Energia: 8 s sem acertar e ela começa a cair. No zero, Raijin volta a ser Sirius.
+- Vem com modelos, efeitos, sons, ícones, carta própria, conquistas, títulos, história, bots e textos em inglês.
+- Onde mexer: números em `data/balance.json` (bloco `sirius`, com `raijin` dentro), regras em `herois/skills_sirius.gd`, visual em `arena3d/sirius_3d.gd` e `arena3d/raijin_3d.gd`, efeitos em `data/efeitos_skill/sirius.json`, modelos em `ferramentas/sirius` e `ferramentas/raijin`. Teste: `teste_sirius.gd`.
+
 ## Próxima versão: fênix e pena novas no Arauto da Fênix
 - A fênix da ult, dos tiros e da queda, e as penas soltas, ganharam desenho novo, de linhas de luz.
 - Na carga da ult, a fênix surge em manchas irregulares, o contrário de como se desfaz no fim. O cone em volta ficou mais apagado, e continua mais forte para quem vai levar o tiro.

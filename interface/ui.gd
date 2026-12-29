@@ -120,8 +120,8 @@ static func desenhar_bind(g, idx: int, centro: Vector2, pronta: bool = true) -> 
 	_retangulo_redondo(g, r, _bind_num("raio_canto", 4.0), fundo, borda)
 	g.draw_line(Vector2(r.position.x + 3.0, r.end.y - 2.5), Vector2(r.end.x - 3.0, r.end.y - 2.5), apertado, 1.4, true)
 	text(g, rotulo, Vector2(r.position.x, centro.y + 3.5), fonte, _bind_cor("cor_texto", "#FFFFFF"), HORIZONTAL_ALIGNMENT_CENTER, w, true)
-const BCD := {"war": 0.42, "arc": 0.28, "mag": 0.38, "dk": 0.55, "brom": 0.55, "ves": 0.22, "aion": 0.42, "atlas": 0.5, "daiken": 0.34, "vorana": 0.27, "mori": 0.48, "aurelia": 0.48, "gravion": 0.38, "anthares": 0.5, "solenne": 0.5, "tekton": 0.7}
-const CLS_COL := {"war": Color(0.9, 0.5, 0.28), "arc": Color(0.5, 0.82, 0.42), "mag": Color(0.45, 0.78, 1.0), "dk": Color(0.72, 0.4, 1.0), "brom": Color(1.0, 0.42, 0.2), "ves": Color(0.6, 0.36, 1.0), "aion": Color(0.94, 0.75, 0.32), "atlas": Color(0.62, 0.65, 0.70), "daiken": Color(0.25, 0.62, 0.95), "vorana": Color(1.0, 0.56, 0.2), "mori": Color(0.96, 0.84, 0.6), "aurelia": Color(1.0, 0.85, 0.48), "gravion": Color(0.32, 0.5, 1.0), "anthares": Color(0.95, 0.26, 0.16), "solenne": Color(0.36, 0.86, 0.66), "tekton": Color(0.46, 0.42, 1.0)}
+const BCD := {"war": 0.42, "arc": 0.28, "mag": 0.38, "dk": 0.55, "brom": 0.55, "ves": 0.22, "aion": 0.42, "atlas": 0.5, "daiken": 0.34, "vorana": 0.27, "mori": 0.48, "aurelia": 0.48, "gravion": 0.38, "anthares": 0.5, "solenne": 0.5, "tekton": 0.7, "sirius": 0.65}
+const CLS_COL := {"war": Color(0.9, 0.5, 0.28), "arc": Color(0.5, 0.82, 0.42), "mag": Color(0.45, 0.78, 1.0), "dk": Color(0.72, 0.4, 1.0), "brom": Color(1.0, 0.42, 0.2), "ves": Color(0.6, 0.36, 1.0), "aion": Color(0.94, 0.75, 0.32), "atlas": Color(0.62, 0.65, 0.70), "daiken": Color(0.25, 0.62, 0.95), "vorana": Color(1.0, 0.56, 0.2), "mori": Color(0.96, 0.84, 0.6), "aurelia": Color(1.0, 0.85, 0.48), "gravion": Color(0.32, 0.5, 1.0), "anthares": Color(0.95, 0.26, 0.16), "solenne": Color(0.36, 0.86, 0.66), "tekton": Color(0.46, 0.42, 1.0), "sirius": Color(0.30, 0.58, 1.0)}
 
 
 static func text(g, s: String, pos: Vector2, size: int, col: Color, align: HorizontalAlignment = HORIZONTAL_ALIGNMENT_LEFT, w: float = -1.0, outline: bool = false) -> void:
@@ -592,7 +592,7 @@ static func caminho_icone_pintado(cls: String, tecla: String, forma: int = 0, pr
 	if cls == "aion":
 		caminho = str(heroi.get("ponteiro" if forma == 1 else "tecelao", {}).get(tecla, ""))
 	else:
-		caminho = str(heroi.get("icones", {}).get(tecla, ""))
+		caminho = str(heroi.get("raijin" if forma == 1 and heroi.has("raijin") else "icones", {}).get(tecla, ""))
 	if preto_branco and caminho.ends_with(".png"):
 		caminho = caminho.trim_suffix(".png") + "_pb.png"
 	return caminho
@@ -641,6 +641,11 @@ static func _achar_arte_skill(g, cls: String, idx: int, forma: int, preto_branco
 	return t
 
 
+## Forma do herói agora: o Aion e o Sirius trocam de kit com o C. Os outros têm uma só.
+static func forma_de(m) -> int:
+	return int(m.aion_forma) if m.cls == "aion" else (int(m.sirius_forma) if m.cls == "sirius" else 0)
+
+
 # passiva do heroi (6o icone da folha) e C do Aion (trocar de forma, metade
 # ranged metade melee). Arquivo trocavel em assets/ui/skills/, sem codigo.
 static func arte_passiva(g, cls: String, forma: int = 0, preto_branco: bool = false) -> Texture2D:
@@ -684,7 +689,7 @@ static func fatia_icone(g, tex: Texture2D, c: Vector2, lado: float, frac_ini: fl
 # Passiva com tempo: a parte ainda ativa fica colorida, a parte ja gasta fica preto e branco,
 # e a linha branca marca a varredura, como no cooldown das skills.
 static func desenhar_passiva_tempo(g, m, c: Vector2, frac: float) -> void:
-	var forma := int(m.aion_forma) if m.cls == "aion" else 0
+	var forma := forma_de(m)
 	var arte: Texture2D = arte_passiva(g, m.cls, forma, false)
 	var arte_pb: Texture2D = arte_passiva(g, m.cls, forma, true)
 	var lado := 22.0
@@ -707,7 +712,9 @@ static func desenhar_passiva_tempo(g, m, c: Vector2, frac: float) -> void:
 		g.draw_arc(c, 13.5, -PI * 0.5, -PI * 0.5 + TAU * cheio, 28, Color.WHITE, 1.8, true)
 
 
-static func arte_forma(g, forma: int = 0, preto_branco: bool = false) -> Texture2D:
+static func arte_forma(g, forma: int = 0, preto_branco: bool = false, cls := "aion") -> Texture2D:
+	if cls != "aion":
+		return g.ui_tex(caminho_icone_pintado(cls, "c", forma, preto_branco))
 	var chave := "forma%d%d" % [forma, int(preto_branco)]
 	if _arte_achada.has(chave):
 		return _arte_achada[chave]
@@ -993,6 +1000,20 @@ static func slot(g, m, idx: int, c: Vector2, r: float, compact: bool = false) ->
 			secs = m.cd.get("p", 0.0)
 			frac = clampf(m.cd.get("p", 0.0) / maxf(0.1, float(g.BAL.get("pocao", {}).get("recarga", 40.0))), 0.0, 1.0)
 			ready = m.cd.get("p", 0.0) <= 0.0
+	var sem_energia := false
+	if m.cls == "sirius" and idx != 5:
+		# sem energia para a tecla, ou ult na forma humana: apagada, mesmo sem recarga
+		sem_energia = not g.SK["sirius"].pode(g, m, ["b", "q", "e", "r", "s", "", "f"][idx])
+		ready = ready and not sem_energia
+		if idx == 3 and g.SK["sirius"].na_ult(m):
+			ready = true
+			frac = 0.0
+			label = "%d s" % ceili(maxf(0.0, float(m.sirius_feixe[1]) - g.gtime))
+		elif idx == 1 and g.SK["sirius"].lobo(m) and g.SK["sirius"].orbe(g, m) != null:
+			ready = true
+			secs = 0.0
+			frac = 0.0
+			label = "Q"
 	if idx == 2 and m.blk:
 		ready = true
 		frac = 0.0
@@ -1000,7 +1021,7 @@ static func slot(g, m, idx: int, c: Vector2, r: float, compact: bool = false) ->
 	# Simbolo simples de vetor, moldura na cor predominante do heroi em data/icones_hud.json.
 	# Indisponivel fica preto e branco com varredura. Ao voltar, cor, flash branco e pop.
 	var cfg := icones_cfg()
-	var forma := int(m.aion_forma) if m.cls == "aion" else 0
+	var forma := forma_de(m)
 	var estado_chave := "%s_%d_%d" % [m.cls, idx, forma]
 	var estado: Dictionary = _slot_estado.get(estado_chave, {})
 	if estado.has("pronto") and not bool(estado["pronto"]) and ready:
@@ -1018,7 +1039,7 @@ static func slot(g, m, idx: int, c: Vector2, r: float, compact: bool = false) ->
 	var rr := r * pop
 	var cor_moldura := col
 	if idx == 6:
-		cor_moldura = _cor_cfg(heroi_icones("aion").get("forma", {}).get("moldura", ""), GOLD)
+		cor_moldura = cor_predominante(m.cls) if m.cls != "aion" else _cor_cfg(heroi_icones("aion").get("forma", {}).get("moldura", ""), GOLD)
 	if idx == 5:
 		cor_moldura = Color(0.95, 0.25, 0.30) if m.pocao_tipo == "cura" else Color(0.4, 0.7, 1.0)
 	var fundo := Color(0.015, 0.02, 0.035, 0.96).lerp(Color(cor_moldura.r, cor_moldura.g, cor_moldura.b, 0.96), float(cfg.get("fundo_pronto_mistura", 0.22)))
@@ -1039,7 +1060,7 @@ static func slot(g, m, idx: int, c: Vector2, r: float, compact: bool = false) ->
 			var lado := rr * 1.95
 			g.draw_texture_rect(frasco, Rect2(c - Vector2(lado, lado) * 0.5, Vector2(lado, lado)), false,
 				Color.WHITE if ready else Color(0.6, 0.6, 0.6))
-	elif idx == 6 and arte_forma_aion(g, forma) != null:
+	elif idx == 6 and m.cls == "aion" and arte_forma_aion(g, forma) != null:
 		# arte da forma vinda do JSON modular; em recarga entra cinza (preto e branco)
 		var arte := arte_forma_aion(g, forma)
 		var lado := rr * 1.7
@@ -1048,7 +1069,7 @@ static func slot(g, m, idx: int, c: Vector2, r: float, compact: bool = false) ->
 	else:
 		# icone minimalista da folha do heroi; cooldown usa a versao _pb
 		# preto e branco, pronta volta a cor com flash e pop (abaixo)
-		var arte: Texture2D = arte_forma(g, forma, not ready) if idx == 6 else arte_skill(g, m.cls, idx, forma, not ready)
+		var arte: Texture2D = arte_forma(g, forma, not ready, m.cls) if idx == 6 else arte_skill(g, m.cls, idx, forma, not ready)
 		if arte != null:
 			var lado := rr * 1.72
 			# SVG branco do Ponteiro tinge com a cor do símbolo, cinza na recarga
@@ -1101,12 +1122,36 @@ static func slot(g, m, idx: int, c: Vector2, r: float, compact: bool = false) ->
 		g.draw_circle(c, r, Color(0.05, 0.02, 0.03, 0.85))
 		g.draw_line(c + Vector2(-r * 0.45, -r * 0.45), c + Vector2(r * 0.45, r * 0.45), Color(1.0, 0.35, 0.35, 0.9), 3.0)
 		g.draw_line(c + Vector2(r * 0.45, -r * 0.45), c + Vector2(-r * 0.45, r * 0.45), Color(1.0, 0.35, 0.35, 0.9), 3.0)
+	if m.cls == "sirius" and idx != 5:
+		_slot_energia(g, m, idx, c, r, sem_energia)
 	# Simbolo da bind centralizado abaixo da skill, sem cobrir a arte.
 	desenhar_bind(g, idx, Vector2(c.x, c.y + r + _bind_num("deslocamento_y", 3.0) + _bind_num("altura", 15.0) * 0.5), ready)
 	if compact:
 		return
 	if idx < 5:
 		text(g, cd["keys"][idx], Vector2(c.x - 40.0, c.y + r + 28.0), 9, Color(0.8, 0.82, 0.9), HORIZONTAL_ALIGNMENT_CENTER, 80.0)
+
+
+# Sirius: custo de energia no canto de cada skill do lobo, cadeado na ult da forma humana e o mínimo do C.
+static func _slot_energia(g, m, idx: int, c: Vector2, r: float, falta: bool) -> void:
+	var S = g.SK["sirius"]
+	if idx == 3 and not S.lobo(m):
+		g.draw_circle(c, r * 0.44, Color(0.02, 0.03, 0.07, 0.86))
+		var cor := GOLD if m.ult >= 100.0 else Color(0.72, 0.76, 0.86)   # dourado: a barra já encheu, falta virar Raijin
+		g.draw_arc(c + Vector2(0, -r * 0.08), r * 0.15, PI, TAU, 16, cor, maxf(1.6, r * 0.08), true)
+		g.draw_rect(Rect2(c.x - r * 0.22, c.y - r * 0.06, r * 0.44, r * 0.32), cor)
+		return
+	var custa: float = S.custo(g, m, ["b", "q", "e", "", "s", "", ""][idx]) if idx in [0, 1, 2, 4] else 0.0
+	if idx == 3:
+		custa = float(g.sk(m, "r").get("energia_minima", 30.0))
+	elif idx == 6 and not S.lobo(m):
+		custa = float(g.sk(m, "f").get("energia_minima", 40.0))
+	if custa <= 0.0:
+		return
+	var p := c + Vector2(r * 0.70, -r * 0.70)
+	g.draw_circle(p, 8.5, Color(0.03, 0.05, 0.12, 0.96))
+	g.draw_arc(p, 8.5, 0.0, TAU, 20, Color(1.0, 0.36, 0.36) if falta else Color(0.42, 0.90, 1.0), 1.6, true)
+	text(g, str(int(custa)), p + Vector2(-9.0, 4.0), 10, Color(1.0, 0.62, 0.6) if falta else Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 18.0, true)
 
 
 static func mini_hud(g, c: Vector2, r: float, col: Color, frac: float = 1.0) -> void:
@@ -1156,6 +1201,8 @@ static func hud_extras(g, m, base: Vector2, mp := Vector2(-999.0, -999.0)) -> vo
 		frac_passiva = g.SK["anthares"].fracao(g, m)   # tempo até a lâmina apagar
 	elif m.cls == "solenne":
 		frac_passiva = g.SK["solenne"].canos(g, m) / g.SK["solenne"].canos_max(g, m)   # canos carregados
+	elif m.cls == "sirius":
+		frac_passiva = m.sirius_energia / g.SK["sirius"].energia_max(g)
 	elif m.cls == "tekton":
 		frac_passiva = clampf(float(g.SK["tekton"].de_pe(g, m).size()) / maxf(1.0, float(g.BAL["tekton"].get("limite", 3.0))), 0.0, 1.0)   # obeliscos de pé
 	elif m.cls == "mag":
@@ -1343,6 +1390,9 @@ static func passiva_dados(g, m) -> Dictionary:
 		"gravion": return {"nome": "Seis Lâminas", "desc": "Passar por uma lâmina cravada deixa Gravithar %s mais rápido por %s s e faz o próximo ataque básico causar %s a mais de dano. Cada lâmina vale uma vez. Cabem até %s no chão." % [CONTA.pct(float(g.buffs_cfg().get("velocidade", {}).get("bonus", 0.2))), num(float(g.BAL["gravion"].get("passiva_corrida", 1.5))), CONTA.pct(g.BAL["gravion"].get("passiva_dano", 0.4)), num(float(B.get("limite", 6.0)))]}
 		"anthares": return {"nome": "Lâmina Acesa", "desc": "Cada golpe que acerta um herói acende mais a lâmina, até %s vezes, e cada vez o ataque básico alcança %s m a mais. Apaga depois de %s s sem acertar ninguém." % [num(float(g.BAL["anthares"].get("passiva_niveis", 3.0))), num(snappedf(float(g.BAL["anthares"].get("passiva_alcance", 10.0)) / 24.0, 0.1)), num(float(g.BAL["anthares"].get("passiva_duracao", 5.0)))]}
 		"solenne": return {"nome": "Luz Atravessada", "desc": "Fragmento do básico ou raio do Q que passa por um aliado ou pela luz do frasco causa %s a mais de dano e, se acertar um inimigo, cura Selenne em %s da vida máxima. Sem aliado por perto, a cura sobe para %s. Vale uma vez por tiro." % [CONTA.pct(g.BAL["solenne"].get("passiva_dano", 0.25)), CONTA.pct(g.BAL["solenne"].get("passiva_cura", 0.015)), CONTA.pct(g.BAL["solenne"].get("passiva_cura_sozinha", 0.025))]}
+		"sirius":
+			var Z: Dictionary = g.BAL["sirius"]
+			return {"nome": "Despertar da Tempestade", "desc": "Na forma humana, acertar herói inimigo dá Energia Arcana: %s no básico, %s no Q e %s no E, com metade por herói a mais no mesmo golpe. Depois de %s s sem acertar, cai %s por segundo. Como Raijin, a energia cai %s por segundo e, no zero, ele volta a ser humano." % [num(Z["skills"]["b"]["energia"]), num(Z["skills"]["q"]["energia"]), num(Z["skills"]["e"]["energia"]), num(Z["espera_queda"]), num(Z["queda"]), num(Z["gasto"])]}
 		"tekton":
 			var T: Dictionary = g.BAL["tekton"]
 			return {"nome": "Geometria Viva", "desc": "Até %s obeliscos ficam de pé e uma linha de luz liga os que estão a até %s m um do outro. Inimigo que cruza a linha fica %s mais lento por %s s. Só ataque básico quebra um obelisco, em %s golpes. Quebrado, ou longe demais de você, devolve metade da recarga de uma carga." % [num(float(T.get("limite", 3.0))), num(float(T.get("liga", 240.0)) / 24.0), CONTA.pct(T.get("linha_lentidao", 0.2)), num(float(T.get("linha_lentidao_s", 1.0))), num(float(T.get("golpes", 5.0)))]}
@@ -1413,7 +1463,9 @@ static func hud(g) -> void:
 			tip = idx
 	# ult sem texto e sem barra: pronta e so brilho, anel dourado pulsante e som curto no icone (slot)
 	var extras_x := 622.0
-	if m.cls == "aion":
+	if m.cls == "sirius":
+		_barra_energia(g, m, Rect2(369.0, y - 41.0, 222.0, 8.0))
+	if m.cls in ["aion", "sirius"]:
 		# C troca de forma: icone metade ranged metade melee, recarga do f
 		var forma_c := Vector2(618.0, y)
 		centros[6] = forma_c
@@ -1430,6 +1482,32 @@ static func hud(g) -> void:
 			forma_tip(g, m, Vector2(c.x, c.y - 34.0))
 		else:
 			skill_tip(g, m.cls, tip, Vector2(c.x, c.y - 34.0), m)
+
+
+# Sirius: Energia Arcana em cima das skills. Traço no mínimo para virar Raijin; caindo, a ponta pisca; acabando, pulsa.
+static func _barra_energia(g, m, r: Rect2) -> void:
+	var S = g.SK["sirius"]
+	var maximo: float = S.energia_max(g)
+	var lobo: bool = S.lobo(m)
+	var k := clampf(m.sirius_energia / maximo, 0.0, 1.0)
+	var minimo := float(g.sk(m, "f").get("energia_minima", 40.0)) / maximo
+	var cor := Color(0.26, 0.88, 1.0) if lobo else Color(0.20, 0.52, 1.0)
+	if lobo and m.sirius_energia < 20.0:
+		cor = cor.lerp(Color(1.0, 0.42, 0.86), 0.5 + 0.5 * sin(g.gtime * 11.0))
+	g.draw_rect(r.grow(2.0), Color(0.02, 0.03, 0.07, 0.85))
+	g.draw_rect(r.grow(1.0), Color(0.72, 0.60, 0.34, 0.9), false, 1.0)
+	var cheio := Rect2(r.position, Vector2(r.size.x * k, r.size.y))
+	g.draw_rect(cheio, cor)
+	g.draw_rect(Rect2(cheio.position, Vector2(cheio.size.x, 3.0)), cor.lightened(0.45))
+	if lobo:
+		g.draw_rect(Rect2(cheio.position + Vector2(0, 6.0), Vector2(cheio.size.x, 2.0)), Color(0.56, 0.32, 1.0))
+	var caindo: bool = lobo or m.sirius_caindo
+	if caindo and k > 0.0:
+		g.draw_rect(Rect2(cheio.end.x - 3.0, r.position.y - 1.0, 4.0, r.size.y + 2.0), Color(1, 1, 1, 0.45 + 0.45 * sin(g.gtime * 9.0)))
+	var mx := r.position.x + r.size.x * minimo
+	g.draw_rect(Rect2(mx - 1.0, r.position.y - 3.0, 2.0, r.size.y + 6.0), GOLD if k >= minimo else Color(0.62, 0.64, 0.72))
+	text(g, "%d / %d" % [int(m.sirius_energia), int(maximo)], Vector2(r.position.x, r.position.y - 4.0), 10, cor.lightened(0.45), HORIZONTAL_ALIGNMENT_RIGHT, r.size.x, true)
+	text(g, "RAIJIN" if lobo else "ENERGIA", Vector2(r.position.x, r.position.y - 4.0), 10, Color(0.80, 0.86, 0.98), HORIZONTAL_ALIGNMENT_LEFT, -1.0, true)
 
 
 # moldura da barra de skills: placa escura com cantos chanfrados, filete duplo dourado,
@@ -1635,6 +1713,8 @@ static func skill_rows(g, cls: String, idx: int, m = null, detalhe: bool = false
 	if cls == "aion" and m != null and idx <= 4:
 		forma = int(m.aion_forma)
 		S = AION_SK.numeros(g, m, SK_KEYS[idx])
+	elif cls == "sirius" and m != null and idx <= 4:
+		S = g.sk(m, SK_KEYS[idx])   # Raijin: outra skill na mesma tecla
 	var rows: Array = []
 	# dano com a fórmula de verdade: base + escala x atributo = total, com símbolo do tipo
 	# físico, mágico e verdadeiro usam símbolo PNG próprio, nunca emoji no texto
@@ -1844,6 +1924,8 @@ static func skill_tip(g, cls: String, idx: int, anchor: Vector2, m = null) -> vo
 	if idx == 6:
 		idx = 5   # tecla C do Aion: tooltip da skill "f", explicando os dois kits
 	var S: Dictionary = g.BAL.get(cls, {}).get("skills", {}).get(SK_KEYS[idx], {})
+	if cls == "sirius" and m != null and idx <= 4:
+		S = g.sk(m, SK_KEYS[idx])
 	var col: Color = CLS_COL.get(cls, GOLD)
 	var rows := skill_rows(g, cls, idx, m, CONTA.detalhe())
 	var w := 320.0
@@ -1867,7 +1949,7 @@ static func skill_tip(g, cls: String, idx: int, anchor: Vector2, m = null) -> vo
 	g.draw_rect(kb, col, false, 1.0)
 	text(g, key_name(g, tecla_idx), Vector2(kb.position.x, kb.position.y + 13.0), 10, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, kb.size.x)
 	text(g, str(S.get("nome", "?")), Vector2(r.position.x + 62.0, r.position.y + 25.0), tooltip_tamanho("titulo_tamanho", 16), Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, w - 150.0, true)
-	var arte_tip: Texture2D = arte_skill(g, cls, idx, int(m.aion_forma) if cls == "aion" and m != null else 0)
+	var arte_tip: Texture2D = arte_skill(g, cls, idx, forma_de(m) if m != null else 0)
 	if arte_tip != null:
 		g.draw_texture_rect(arte_tip, Rect2(r.end.x - 46.0, r.position.y + 6.0, 38.0, 38.0), false)
 		g.draw_rect(Rect2(r.end.x - 46.0, r.position.y + 6.0, 38.0, 38.0), cor_predominante(cls), false, 1.5)
@@ -1883,10 +1965,10 @@ static func skill_tip(g, cls: String, idx: int, anchor: Vector2, m = null) -> vo
 
 # tooltip do C do Aion: trocar de forma, dois kits de skills
 static func forma_tip(g, m, anchor: Vector2) -> void:
-	var S: Dictionary = g.BAL.get("aion", {}).get("skills", {}).get("f", {})
-	var col: Color = cor_predominante("aion")
+	var S: Dictionary = g.BAL.get(m.cls, {}).get("skills", {}).get("f", {})
+	var col: Color = cor_predominante(m.cls)
 	var w := 320.0
-	var desc := CONTA.descricao(g, "aion", "f", S, "desc", m)
+	var desc := CONTA.descricao(g, m.cls, "f", S, "desc", m)
 	var f := ThemeDB.fallback_font
 	var dh := f.get_multiline_string_size(desc, HORIZONTAL_ALIGNMENT_LEFT, w - 24.0, tooltip_tamanho("descricao_tamanho", 13)).y
 	var h := 52.0 + dh + 22.0
@@ -1895,7 +1977,7 @@ static func forma_tip(g, m, anchor: Vector2) -> void:
 	panel_bg(g, r)
 	g.draw_rect(r, GOLD, false, 1.5)
 	g.draw_rect(Rect2(r.position, Vector2(4.0, r.size.y)), col)
-	var arte_f: Texture2D = arte_forma(g, int(m.aion_forma))
+	var arte_f: Texture2D = arte_forma(g, forma_de(m), false, m.cls)
 	if arte_f != null:
 		g.draw_texture_rect(arte_f, Rect2(r.position.x + 12.0, r.position.y + 8.0, 38.0, 38.0), false)
 		g.draw_rect(Rect2(r.position.x + 12.0, r.position.y + 8.0, 38.0, 38.0), col, false, 1.5)

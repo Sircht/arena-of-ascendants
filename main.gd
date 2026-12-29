@@ -2793,6 +2793,10 @@ func gv(key: String, def: float) -> float:
 
 
 func sk(m, key: String) -> Dictionary:
+	if m.cls == "sirius" and m.sirius_forma == 1:   # Raijin: a mesma tecla, outra skill (C continua a de sempre)
+		var R: Dictionary = BAL["sirius"]["raijin"]
+		if R.has(key):
+			return R[key]
 	return BAL.get(m.cls, {}).get("skills", {}).get(key, {})
 
 
@@ -4800,6 +4804,8 @@ func _passo_lutador(m: Fighter, dt: float) -> void:
 		SK["anthares"].passo_duelo(self, m)   # vale para o rival também, de qualquer herói
 	if m.cls == "aurelia":
 		SK["aurelia"].passo(self, m, dt)   # Égide, ult e a queda do salto andam também no meio do dash
+	if m.cls == "sirius":
+		SK["sirius"].passo(self, m, dt)   # energia, forma, carga da Lança, rastro e feixe andam mesmo com ele atordoado
 	if m.cls == "solenne":
 		SK["solenne"].passo(self, m, dt)   # canos, frasco e a carga da ult andam mesmo com ela atordoada
 	if modv(m, "regeneracao") > 0.0 and m.hp > 0.0:
@@ -5072,6 +5078,8 @@ func andar(m: Fighter, dt: float) -> void:
 		sp *= SK["aurelia"].fator_andar(self, m)
 	elif m.cls == "anthares":
 		sp *= SK["anthares"].fator_andar(self, m)
+	elif m.cls == "sirius":
+		sp *= SK["sirius"].fator_andar(self, m)
 	if m.buff_vel_t > 0.0:
 		sp *= 1.0 + float(buffs_cfg().get("velocidade", {}).get("bonus", 0.20))
 	if m.rage_t > 0.0:
@@ -5982,6 +5990,10 @@ func queue_press(m: Fighter, k: String, em_si := false) -> void:
 	if net.is_client_match() and not P.is_empty() and m == P[0]:
 		net.send_press(k, em_si)   # em rede quem usa a skill é o anfitrião
 		return
+	if m.cls == "sirius" and k in ["q", "qs", "qc"]:
+		SK["sirius"].tecla(m, k)
+	if k in ["qs", "qc"]:
+		return   # soltar e cancelar a Lança não são skill
 	if em_si:
 		m.em_si[k] = true
 	else:
@@ -6193,6 +6205,9 @@ func play_press(id: String, down: bool, pad: bool, em_si := false) -> bool:
 			if not down or m.aim == "":
 				return false   # sem mira aberta o botão segue o caminho normal
 			m.aim = ""
+			if lanca_segura:
+				lanca_segura = false
+				queue_press(m, "qc")
 			sfx.play("click", -8.0, 0.8)
 		"q", "e", "r":
 			# segura para mirar e solta para usar
@@ -6202,6 +6217,11 @@ func play_press(id: String, down: bool, pad: bool, em_si := false) -> bool:
 					queue_press(m, id, true)
 				elif alive:
 					press_skill(m, id)
+			elif id == "q" and lanca_segura:
+				lanca_segura = false
+				m.aim = ""
+				if alive:
+					queue_press(m, "qs")
 			elif m.aim == id:
 				m.aim = ""
 				if alive:
@@ -6213,7 +6233,7 @@ func play_press(id: String, down: bool, pad: bool, em_si := false) -> bool:
 			if down and alive:
 				queue_press(m, "p")
 		"forma":
-			if mode == "treino" and m.cls != "aion":
+			if mode == "treino" and not m.cls in ["aion", "sirius"]:
 				return false   # no Dojo, C sem recarga para quem nao troca de forma
 			if down and alive:
 				queue_press(m, "f")
@@ -6251,15 +6271,24 @@ func pad_menu_event(event: InputEvent) -> void:
 				UIH.PERSONAGENS.key(self, KEY_DOWN)
 
 # Q/E/R: segura para mirar (indicador na tela) e solta para usar; skills sem indicador saem na hora
+var lanca_segura := false   # Sirius: a tecla da Lança do Trovão está presa neste PC
+
 func press_skill(m: Fighter, k: String) -> void:
 	var ind: String = sk(m, k).get("indicador", "linha")
 	var instant: bool = ind == "nenhum" or gv("conjurar_ao_soltar", 1.0) < 0.5 or (m.cls == "dk" and k == "e" and m.mark_t > 0.0) \
 		or (m.cls == "aurelia" and k == "r" and SK["aurelia"].na_ult(m)) \
+		or (m.cls == "sirius" and ((k == "r" and SK["sirius"].na_ult(m)) or (k == "q" and SK["sirius"].lobo(m) and SK["sirius"].orbe(self, m) != null))) \
 		or (m.cls == "gravion" and k == "q" and SK["gravion"].esfera(self, m) != null)   # o segundo toque sai na hora
+	if m.cls == "sirius" and k == "r" and not SK["sirius"].lobo(m):
+		sfx.play("click", -8.0, 0.7)   # a ult só existe como Raijin
+		return
 	if instant:
 		queue_press(m, k)
 	else:
 		m.aim = k
+		if m.cls == "sirius" and k == "q" and not SK["sirius"].lobo(m):
+			lanca_segura = true
+			queue_press(m, "q")   # a Lança carrega enquanto a tecla está presa
 
 
 func admin_abrir_console() -> void:
@@ -7152,7 +7181,7 @@ func step() -> void:
 			vez_de(m)
 			if m.hp <= 0.0:
 				# caído: escorrega com o impacto e renasce no 3x3
-				if m.cls in ["mori", "aurelia", "gravion", "anthares", "solenne", "tekton"] or m.duelo_com != null:
+				if m.cls in ["mori", "aurelia", "gravion", "anthares", "solenne", "tekton", "sirius"] or m.duelo_com != null:
 					SK[m.cls if m.duelo_com == null else "anthares"].caido(self, m)
 				m.anim += DT
 				m.dead_t += DT
@@ -7574,6 +7603,8 @@ static func distancia_segmento(px: float, py: float, ax: float, ay: float, bx: f
 func step_proj() -> void:
 	for p in proj:
 		vez_de(p["o"])
+		if p.has("si_arco"):
+			SK["sirius"].curvar(self, p)   # presas do Raijin: saem abertas e se cruzam na mira
 		# Fim das Eras (Aion): projétil inimigo parado na área volta a voar ao sair dela
 		if p.has("aion_congelado_ate") and gtime >= float(p["aion_congelado_ate"]):
 			p["vx"] = p.get("aion_vx", p["vx"])
@@ -7658,12 +7689,20 @@ func step_proj() -> void:
 					p["dead"] = true
 					break
 				continue
+			if str(p.get("sirius", "")) == "orbe":
+				# orbe do Raijin: encostou, estoura; quem fere é a explosão
+				if distancia_segmento(pt.x, pt.y, ox, oy, p["x"], p["y"]) < p["r"] + corpo(pt):
+					p["dead"] = true
+					break
+				continue
 			if p["hit"].has(pt) or distancia_segmento(pt.x, pt.y, ox, oy, p["x"], p["y"]) >= p["r"] + corpo(pt):
 				continue
 			p["hit"].append(pt)
 			var dm: float = p["dmg"] + p["bonus"] * minf(1.0, p["dist"] / p["rng"])
 			if p["hit"].size() > 1:
 				dm *= float(p.get("dano_apos_primeiro", 1.0))   # Corte do Segundo: 2º alvo leva menos
+			if p.has("sirius"):
+				dm = SK["sirius"].dano_do_tiro(self, p, pt, dm)   # o segundo e o terceiro lobo no mesmo alvo ferem menos
 			var golpe := dmg(pt, dm, p["o"], {"cold": p["cold"], "kb": p["kb"], "ka": atan2(p["vy"], p["vx"]) + (PI if p["pull"] else 0.0),
 				"stun": p["stun"], "slow": p["slow"], "snd": p["hitsnd"], "src": p["src"], "ric": p.get("ric", false), "conjuro": p.get("conjuro", 0), "escala_mult": p.get("tk_mult", 1.0)})
 			CARTAS.trocar_de_lugar(self, p, pt, golpe)   # Troca de Destino
@@ -7683,6 +7722,8 @@ func step_proj() -> void:
 				SK["anthares"].onda_acertou(self, p["o"], pt, golpe)
 			if p.get("solenne", false):
 				SK["solenne"].acertou(self, p["o"], pt, p, golpe)
+			if p.has("sirius"):
+				SK["sirius"].acertou(self, p, pt, golpe)   # energia, bônus das duas presas e lentidão
 			if p.get("vorana", false):
 				SK["vorana"].acertou(self, p["o"], pt, str(p["src"]))   # Brasa: o Q acende, o tiro seguinte explode
 			if p["chain"] > 0:
@@ -7728,6 +7769,8 @@ func step_proj() -> void:
 		vez_de(p["o"])
 		if p["dead"]:
 			proj_visual.encerrar(p)
+			if p.has("sirius"):
+				SK["sirius"].projetil_acabou(self, p)   # o orbe estoura
 			if p.get("gravion", false):
 				SK["gravion"].projetil_acabou(self, p)   # a lâmina crava, a esfera estoura, a onda ergue
 	vez_de(null)
@@ -8110,7 +8153,7 @@ func draw_fighter_marks(m: Fighter, is_player: bool, dead: bool) -> void:
 		var bc := Color(1, 1, 1) if m.blk_t > 0.0 else Color(1, 0.82, 0.3)
 		draw_arc(Vector2(centro.x, centro.y - 10.0), 30.0, m.f - 1.4, m.f + 1.4, 16, bc, 5.0)
 	if m.ch > 0.0:
-		draw_arc(Vector2(centro.x, centro.y - 10.0), 24.0, -PI * 0.5, -PI * 0.5 + TAU * m.ch / 0.8, 24, Color(0.8, 1, 0.5), 3.0)
+		draw_arc(Vector2(centro.x, centro.y - 10.0), 24.0, -PI * 0.5, -PI * 0.5 + TAU * (SK["sirius"].carga(self, m) if m.cls == "sirius" else m.ch / 0.8), 24, Color(0.8, 1, 0.5), 3.0)
 	# barra, frio e nome ficam em coordenadas de tela (não deformam com a câmera)
 	if dead:
 		return
@@ -8325,6 +8368,8 @@ func draw_aim(m: Fighter) -> void:
 			IND_CHAO.alcance_basico(self, Vector2(m.x, m.y), alcance_do_basico(m))
 		return
 	var S := SK["aion"].numeros(self, m, k) if m.cls == "aion" else sk(m, k)
+	if m.cls == "sirius" and k == "q" and m.sirius_forma == 0:
+		S = SK["sirius"].mira_da_lanca(self, m, S)   # a linha cresce com a carga
 	var ind: String = S.get("indicador", "linha")
 	if m.cls == "mori" and k == "e":
 		ind = SK["mori"].indicador_do_elo(self, m, ind)

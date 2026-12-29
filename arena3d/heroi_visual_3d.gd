@@ -81,6 +81,7 @@ var _tecido_alvos: Array = []   # ossos e nós de tecido deste modelo, achados u
 var _tecido_pronto := false
 var _pano = null                # o balanço em C++ (nativo/src/pano.cpp), quando dá
 var _tecido_estado := {}        # chave -> [angulo_x, angulo_z, vel_x, vel_z, fase, peso]
+var _raijin: Node3D             # Sirius em forma de lobo: outro corpo no lugar deste (arena3d/raijin_3d.gd)
 var _aion_forma := 0            # 0 Tecelao, 1 Ponteiro esgrimista
 # pose de punho e dedos aplicada direto nos ossos (ver _pose_mao_aion)
 var _pose_mao := ""
@@ -373,6 +374,9 @@ func _limpar() -> void:
 	_pose_mao = ""
 	esqueleto = null
 	malhas.clear()
+	if _raijin != null:
+		_raijin.queue_free()
+	_raijin = null
 	_aion_espada = null
 	_aion_circulos.clear()
 	_aion_anel_costas = null
@@ -462,6 +466,8 @@ static func altura_placa_de(classe: String, colosso := false, forma_aion := 0) -
 	var chave := classe
 	if classe == "brom" and colosso:
 		chave = "brom_colosso"
+	elif classe == "sirius" and forma_aion == 1:
+		chave = "sirius_raijin"
 	elif classe == "aion":
 		chave = "aion_ponteiro" if forma_aion == 1 else "aion_tecelao"
 	var padrao := float(placa_cfg().get("altura_padrao_m", 2.05))
@@ -1001,6 +1007,8 @@ func sincronizar(m, sim, dt: float) -> void:
 		return
 	if cls == "aion":
 		_aion_forma = int(m.aion_forma)
+	elif cls == "sirius":
+		_aion_forma = int(m.sirius_forma)
 	# Placa acompanha a forma sem salto seco: Brom Colosso e Aion trocando
 	# de forma sobem e descem a altura em transicao_s, sem piscar.
 	var transicao := maxf(0.05, float(placa_cfg().get("transicao_s", 0.35)))
@@ -1183,6 +1191,8 @@ func sincronizar(m, sim, dt: float) -> void:
 		_passo_laminas(dt, m)
 	if cls == "tekton":
 		_passo_obeliscos(dt, m)
+	if cls == "sirius":
+		_passo_raijin(0.0 if parado else dt, m, sim, transp)
 	if cls == "anthares" and sim != null:
 		_passo_lamina_acesa(dt, SkAnthares.nivel(sim, m) if m.hp > 0.0 else 0)
 	_sinais(m, sim)
@@ -1216,6 +1226,31 @@ func _passo_laminas(dt: float, m) -> void:
 		var i := esqueleto.find_bone("lam_%d" % (LAMINAS_ORDEM[n] + 1))
 		if i >= 0 and (_lam_k[n] < 1.0 or esqueleto.get_bone_pose_scale(i) != Vector3.ONE):
 			esqueleto.set_bone_pose_scale(i, Vector3.ONE * maxf(0.001, _lam_k[n]))
+
+
+# Sirius: lobo e humano nunca aparecem juntos. O corpo escondido continua recebendo os clipes, então a volta já nasce na pose certa.
+func _passo_raijin(dt: float, m, sim, transp: float) -> void:
+	var lobo: bool = int(m.sirius_forma) == 1 and m.hp > 0.0
+	if _raijin == null:
+		if not lobo:
+			return
+		_raijin = load("res://arena3d/raijin_3d.gd").new()
+		_raijin.visible = false
+		add_child(_raijin)
+	if lobo and not _raijin.visible:
+		_raijin.nascer()
+	_raijin.visible = lobo
+	modelo.visible = not lobo
+	if lobo:
+		_raijin.passo(m, sim, dt, 1.0 - transp)
+
+
+## Onde está um osso do corpo que aparece agora (cristal, tambores, boca). Usado por arena3d/sirius_3d.gd.
+func ponto_do_osso(nome: String) -> Vector3:
+	if _raijin != null and _raijin.visible:
+		return _raijin.osso(nome)
+	var i := esqueleto.find_bone(nome) if esqueleto != null else -1
+	return esqueleto.global_transform * esqueleto.get_bone_global_pose(i).origin if i >= 0 else global_position + Vector3.UP
 
 
 # Tekton: cada obelisco erguido no chão some das costas dele e volta a crescer quando ele o recebe.
@@ -1446,6 +1481,7 @@ const COR_HEROI := {
 	"anthares": Color(1.0, 0.36, 0.22),
 	"solenne": Color(1.0, 0.82, 0.36),
 	"tekton": Color(0.5, 0.62, 1.0),
+	"sirius": Color(0.36, 0.62, 1.0),
 }
 
 ## Troca um material do GLB por um shader próprio: data/herois_3d.json, bloco do herói,

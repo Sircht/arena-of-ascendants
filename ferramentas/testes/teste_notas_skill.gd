@@ -42,8 +42,8 @@ static func _limites(sim, m, erros: Array) -> void:
 static func rodar(sim) -> Array:
 	var erros := []
 	var d := VFX.notas
-	if d.notas.size() != 17 or d.opacidade.size() != 10:
-		erros.append("Esperava 16 heróis, duas formas do Aion e 10 opacidades")
+	if d.notas.size() != 18 or d.opacidade.size() != 10:
+		erros.append("Esperava 17 heróis, duas formas do Aion e 10 opacidades")
 	for cls in sim.SK:
 		var formas := ["aion_longe", "aion_perto"] if cls == "aion" else [cls]
 		for forma in formas:

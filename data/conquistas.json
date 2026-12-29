@@ -584,6 +584,20 @@
       "meta": 50
     },
     {
+      "id": "sirius_k_100",
+      "titulo": "Céu Fechado",
+      "desc": "100 abates com Sirius",
+      "stat": "heroi:sirius:k",
+      "meta": 100
+    },
+    {
+      "id": "sirius_w_50",
+      "titulo": "Uivo no Horizonte",
+      "desc": "50 vitórias com Sirius",
+      "stat": "heroi:sirius:w",
+      "meta": 50
+    },
+    {
       "id": "tekton_k_100",
       "titulo": "Planta Baixa",
       "desc": "100 abates com Tekton",
@@ -806,6 +820,14 @@
         "5": "Mira Piedosa",
         "6": "Vidro Quebrado",
         "7": "Sol Nascente"
+      },
+      "sirius": {
+        "2": "Contador de Trovões",
+        "3": "Primeira Faísca",
+        "4": "Tambor Aceso",
+        "5": "Voz da Tempestade",
+        "6": "Presa de Raio",
+        "7": "Trovão Ancestral"
       },
       "tekton": {
         "2": "Ajudante de Obra",

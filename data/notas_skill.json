@@ -117,6 +117,13 @@
       "r": [10, 10, 9],
       "s": [5, 3, 6]
     },
+    "sirius": {
+      "b": [4, 2, 4],
+      "q": [7, 4, 8],
+      "e": [8, 5, 10],
+      "r": [10, 7, 10],
+      "s": [6, 3, 6]
+    },
     "tekton": {
       "b": [4, 2, 4],
       "q": [7, 4, 7],
@@ -253,6 +260,28 @@
       "s": "s",
       "r_carga": "r",
       "r": "r"
+    },
+    "sirius": {
+      "centelha": "b",
+      "apaga": "b",
+      "presas": "b",
+      "presas_juntas": "b",
+      "q_carga": "q",
+      "q": "q",
+      "rugido": "q",
+      "estouro": "q",
+      "descarga": "q",
+      "e_sobe": "e",
+      "e": "e",
+      "cacada": "e",
+      "shift": "s",
+      "salto": "s",
+      "rastro": "s",
+      "raijin": "r",
+      "volta": "r",
+      "r_prepara": "r",
+      "r": "r",
+      "r_fim": "r"
     },
     "tekton": {
       "prisma": "b",
