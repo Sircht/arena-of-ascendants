@@ -32,6 +32,7 @@ static func rodar(sim) -> Array:
 	_colecao(falha)
 	_corpo(sim, falha)
 	_ult(sim, str(d.get("ult", "")), falha)
+	_q_fogo(sim, d, falha)
 	var splash := Image.load_from_file(ProjectSettings.globalize_path(str(d.get("splash", ""))))
 	if splash == null or splash.get_width() < 1920 or splash.get_height() < 1080:
 		falha.call("splash menor que Full HD: aparece borrada no hub")
@@ -104,6 +105,29 @@ static func _ult(sim, arte: String, falha: Callable) -> void:
 		if EFEITOS.receita("solenne/" + sk, "fenix")["acerto"].size() != EFEITOS.receita("solenne/" + sk)["acerto"].size() + 1:
 			falha.call("o impacto de %s não solta penas, ou a Solenne normal também solta" % sk)
 	_plumas(sim, arte, falha)
+
+
+## Q em fogo só na skin: paleta quente sem verde, raio com fogo ligado; a normal volta ao de sempre.
+static func _q_fogo(sim, d: Dictionary, falha: Callable) -> void:
+	var q: Dictionary = d.get("q_fogo", {})
+	for campo in ["fundo", "beira", "cor", "nucleo"]:
+		var c := Color(str(q.get(campo, "")))
+		if not (c.r > c.g and c.g > c.b):
+			falha.call("a cor %s do Q não tem cara de fogo" % campo)
+	if Color(str(q.get("nucleo", ""))).g < 0.85:
+		falha.call("o núcleo do Q não é branco quente")
+	var no = Solenne3D.new()
+	sim.add_child(no)
+	no._raio_de(1, Vector3(6, 1, 0), Vector3(0, 1, 0), str(d.get("tiro", "")), q)
+	var mat: ShaderMaterial = no._raios[0]["mat"]
+	if float(mat.get_shader_parameter("fogo")) != 1.0 or mat.get_shader_parameter("beira") != Color(str(q["beira"])):
+		falha.call("o raio do Q da skin não acendeu em fogo")
+	no._raio_de(1, Vector3(6, 1, 0), Vector3(0, 1, 0), "")
+	if float(mat.get_shader_parameter("fogo")) != 0.0 or mat.get_shader_parameter("beira") != Color(0.40, 0.97, 0.70):
+		falha.call("o Q da Solenne normal mudou")
+	no.free()
+	if EFEITOS.receita("solenne/q", "fenix")["preparo"].size() != EFEITOS.receita("solenne/q")["preparo"].size() + 1:
+		falha.call("o preparo do Q da skin não solta brasas, ou a normal também solta")
 
 
 ## Rastro do Shift, teto de penas, e a fênix que sobe uma vez quando ela cai e some depois.

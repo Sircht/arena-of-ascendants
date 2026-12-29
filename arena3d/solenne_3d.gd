@@ -144,7 +144,7 @@ func _passo_tiros(sim, mundo: Callable, dt: float) -> void:
 		var andou := float(p.get("dist", 0.0)) / PPM
 		var forte: bool = p.get("sl_forte", false)
 		if str(p["src"]) == "q":
-			vivos[int(p["sl_id"]) * 100 + sim.P.find(p["o"])] = [aqui + dir * 0.4, aqui - dir * minf(andou, 14.0), _cor_skin(sim, p["o"], "tiro")]
+			vivos[int(p["sl_id"]) * 100 + sim.P.find(p["o"])] = [aqui + dir * 0.4, aqui - dir * minf(andou, 14.0), _cor_skin(sim, p["o"], "tiro"), _q_fogo(sim, p["o"])]
 			if _plumas != null and _cor_skin(sim, p["o"], "ult") != "":
 				_plumas.ave(aqui + dir * 0.5, dir, clampf(andou, 0.8, 2.8))
 		elif n < MAX_FRAG:
@@ -164,7 +164,7 @@ func _passo_tiros(sim, mundo: Callable, dt: float) -> void:
 	if _plumas != null:
 		_plumas.acaba_tiros()
 	for id in vivos:
-		_raio_de(id, vivos[id][0], vivos[id][1], vivos[id][2])
+		_raio_de(id, vivos[id][0], vivos[id][1], vivos[id][2], vivos[id][3])
 	for r in _raios:
 		if vivos.has(r["id"]):
 			continue
@@ -174,7 +174,7 @@ func _passo_tiros(sim, mundo: Callable, dt: float) -> void:
 			(r["mat"] as ShaderMaterial).set_shader_parameter("some", r["t"])
 
 
-func _raio_de(id: int, ponta: Vector3, cauda: Vector3, tiro: String) -> void:
+func _raio_de(id: int, ponta: Vector3, cauda: Vector3, tiro: String, q_fogo: Dictionary = {}) -> void:
 	var livre = null
 	for r in _raios:
 		if r["id"] == id:
@@ -197,11 +197,21 @@ func _raio_de(id: int, ponta: Vector3, cauda: Vector3, tiro: String) -> void:
 	livre["no"].visible = true
 	livre["no"].transform = Transform3D(Basis(dir * maxf(0.4, d.length()), Vector3.UP * 0.8, dir.cross(Vector3.UP) * 1.25), ponta)
 	livre["mat"].set_shader_parameter("some", 0.0)
-	livre["mat"].set_shader_parameter("cor", Color(tiro) if tiro != "" else Color(1.0, 0.66, 0.16))
+	livre["mat"].set_shader_parameter("cor", Color(str(q_fogo.get("cor", tiro))) if tiro != "" or not q_fogo.is_empty() else Color(1.0, 0.66, 0.16))
+	# skin com q_fogo (Arauto da Fênix): raio em fogo, sem a beira verde-menta da normal; sem q_fogo, volta tudo ao de sempre
+	livre["mat"].set_shader_parameter("fogo", 1.0 if not q_fogo.is_empty() else 0.0)
+	livre["mat"].set_shader_parameter("fundo", Color(str(q_fogo.get("fundo", "8A1408"))))
+	livre["mat"].set_shader_parameter("beira", Color(str(q_fogo.get("beira", ""))) if q_fogo.has("beira") else Color(0.40, 0.97, 0.70))
+	livre["mat"].set_shader_parameter("nucleo", Color(str(q_fogo.get("nucleo", ""))) if q_fogo.has("nucleo") else Color(1.0, 0.98, 0.86))
 	livre["mat"].set_shader_parameter("comprido", d.length())
 
 
 # ---------------------------------------------------------------- frasco, luz no chão e mira da ult
+## Paleta de fogo do Q da skin (data/skins_solenne.json, q_fogo); vazio = Q da Solenne normal.
+func _q_fogo(sim, m) -> Dictionary:
+	return SKINS.dados("solenne", SKINS.na_luta(sim, m)).get("q_fogo", {})
+
+
 ## O que a skin da dona troca no tiro, no frasco e na ult (data/skins_solenne.json); vazio = o de sempre.
 func _cor_skin(sim, m, campo: String) -> String:
 	return str(SKINS.dados("solenne", SKINS.na_luta(sim, m)).get(campo, ""))
