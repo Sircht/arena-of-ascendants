@@ -20,6 +20,7 @@ extends RefCounted
 # prof["resgates"] é dos códigos antigos e só continua sendo lido. Tudo dados: data/colecao.json.
 
 const PATH := "res://data/colecao.json"
+const PATH_CATALOGO := "res://data/loja_catalogo.json"
 const PRG := preload("res://nucleo/progress.gd")
 const SKINS := preload("res://nucleo/skins_heroi.gd")
 const CATEGORIAS := ["titulos", "icones", "skins", "molduras", "adornos", "emotes", "mercado"]
@@ -34,6 +35,7 @@ const EMOTES := [["gg", "/gg", "GG!"], ["acenar", "/acenar", "o/"], ["dancar", "
 const DIR_CARTAS := "res://assets/ui/cartas/"
 
 static var _cfg := {}
+static var _catalogo_loja := {}
 static var _catalogo: Array = []
 static var _cartas: Array = []
 
@@ -48,6 +50,7 @@ static func cfg() -> Dictionary:
 
 static func recarregar() -> void:
 	_cfg = {}
+	_catalogo_loja = {}
 	_catalogo = []
 	_cartas = []
 
@@ -350,6 +353,33 @@ static func loja(data: String = "") -> Dictionary:
 		"faltam_dia_s": maxi(0, fim_dia - agora), "faltam_semana_s": maxi(0, fim_semana - agora)}
 
 
+## Catálogo da Loja em 3 abas (data/loja_catalogo.json): rotativa, geral e desconto de verdade.
+static func catalogo_loja() -> Dictionary:
+	if _catalogo_loja.is_empty():
+		var js := JSON.new()
+		if FileAccess.file_exists(PATH_CATALOGO) and js.parse(FileAccess.get_file_as_string(PATH_CATALOGO)) == OK and js.data is Dictionary:
+			_catalogo_loja = js.data
+	return _catalogo_loja
+
+
+## Desconto da rotativa de Prata para o item na vitrine da data. 0 = sem promoção.
+static func desconto_loja(id: String, data: String = "") -> int:
+	var rot: Dictionary = catalogo_loja().get("rotativa", {}).get("prata", {})
+	var lj := loja(data)
+	if id in lj["semanal"]:
+		return clampi(int(rot.get("desconto_semana", 0)), 0, 90)
+	if id in lj["diaria"]:
+		return clampi(int(rot.get("desconto_dia", 0)), 0, 90)
+	return 0
+
+
+## Preço cobrado de verdade na rotativa de Prata, já com o desconto do catálogo.
+static func preco_loja(id: String, data: String = "") -> int:
+	var cheio := int(item(id).get("preco", 0))
+	var d := desconto_loja(id, data)
+	return cheio if d <= 0 else maxi(1, int(ceil(float(cheio) * float(100 - d) / 100.0)))
+
+
 # ---------------------------------------------------------------- posse e compra
 static func compras(p: Dictionary) -> Array:
 	if not (p.get("colecao") is Array):
@@ -382,7 +412,7 @@ static func comprar(p: Dictionary, id: String, data: String = "") -> Dictionary:
 	if not (id in lj["diaria"] or id in lj["semanal"]):
 		return {"ok": false, "msg": "%s não está na loja agora." % it["nome"]}
 	var saldo := int(p.get("gold", 0))
-	var preco := int(it["preco"])
+	var preco := preco_loja(id, data)
 	if saldo < preco:
 		return {"ok": false, "msg": "Prata insuficiente: faltam %d (você tem %d, custa %d)." % [preco - saldo, saldo, preco]}
 	p["gold"] = saldo - preco

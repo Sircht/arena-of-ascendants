@@ -1,7 +1,10 @@
 extends RefCounted
-# SEÇÃO GOLD DA LOJA: conjuntos de itens (pagos com Gold) e pacotes de Gold (pagos com dinheiro).
-# Saldo, preço e compra são do servidor (nucleo/loja_gold.gd). A confirmação abre em painel_compra_gold.gd.
-# Pacotes: com o pagamento desligado (nucleo/pagamento.gd) mostram "Em breve" e não clicam.
+# ABAS GOLD E COMPRAR GOLD DA LOJA, estrutura fechada por Christopher em 30/12/2026:
+#   GOLD: parte rotativa premium com os destaques de data/loja_catalogo.json e parte geral
+#     premium com todos os conjuntos e as skins reais ainda sem venda no servidor (Em breve).
+#     Saldo, preço e compra dos conjuntos são do servidor (nucleo/loja_gold.gd).
+#   COMPRAR GOLD: pacotes separados do resto. Com o pagamento desligado mostram Em breve
+#     e não clicam. Nenhuma cobrança ligada por esta tela.
 
 const GOLD := preload("res://nucleo/loja_gold.gd")
 const COL := preload("res://nucleo/colecao.gd")
@@ -16,55 +19,128 @@ const PAGAMENTO := preload("res://nucleo/pagamento.gd")
 const PAGAR := preload("res://interface/hub/painel_pagamento.gd")
 const COMPRA := preload("res://interface/hub/painel_compra_gold.gd")
 
+const COLUNAS := 4
+static var filtro := "todos"     # geral premium: todos ou nome do herói
+static var _pos := 0
+
 
 static func texto_saldo() -> String:
 	return TX.t("loja.gold.saldo", [D.milhar(GOLD.saldo) if GOLD.estado == "ok" else "—"])
 
 
+# ---------------------------------------------------------------- catálogo
+## Conjuntos da rotativa premium, na ordem de data/loja_catalogo.json.
+static func rotativa() -> Array:
+	var lista := GOLD.conjuntos()
+	var out: Array = []
+	for entrada in COL.catalogo_loja().get("rotativa", {}).get("gold", {}).get("itens", []):
+		for c in lista:
+			if str(c["id"]) == str(entrada.get("id", "")):
+				out.append(c.merged({"selo": str(entrada.get("selo", ""))}))
+	if out.is_empty():
+		out = lista.slice(0, mini(3, lista.size()))
+	return out.slice(0, mini(3, out.size()))
+
+
+## Geral premium: todos os conjuntos e as skins do catálogo, com filtro por herói.
+static func geral() -> Array:
+	var out: Array = []
+	for c in GOLD.conjuntos():
+		out.append(c.merged({"_tipo": "conjunto", "heroi": ""}))
+	for s in COL.catalogo_loja().get("geral", {}).get("gold_skins", []):
+		out.append(s.merged({"_tipo": "skin"}))
+	if filtro != "todos":
+		out = out.filter(func(it): return str(it.get("heroi", "")) == filtro)
+	return out
+
+
+static func filtros() -> Array:
+	var out := ["todos"]
+	for s in COL.catalogo_loja().get("geral", {}).get("gold_skins", []):
+		if not str(s.get("heroi", "")) in out:
+			out.append(str(s["heroi"]))
+	return out
+
+
 # ---------------------------------------------------------------- áreas clicáveis
 static func conjunto_rect(i: int, n: int) -> Rect2:
-	var w := (E.largura() - (n - 1) * E.VAO) / maxi(1, n)
-	return Rect2(E.esq() + i * (w + E.VAO), 140.0, w, 226.0)
+	var m := mini(maxi(1, n), 3)
+	var w := (E.largura() - (m - 1) * E.VAO) / m
+	return Rect2(E.esq() + i * (w + E.VAO), 126.0, w, 196.0)
+
+
+static func geral_rect(k: int) -> Rect2:
+	var w := (E.largura() - 14.0 - (COLUNAS - 1) * 12.0) / COLUNAS
+	return Rect2(E.esq() + (k % COLUNAS) * (w + 12.0), 404.0 + int(k / COLUNAS) * 158.0, w, 148.0)
+
+
+static func filtro_rect(i: int, n: int) -> Rect2:
+	var faixa := Rect2(E.dir() - 430.0, 372.0, 430.0, 24.0)
+	return C.segmento_rect(faixa, i, n)
+
 
 static func pacote_rect(i: int, n: int) -> Rect2:
 	var w := (E.largura() - (n - 1) * E.VAO) / maxi(1, n)
-	return Rect2(E.esq() + i * (w + E.VAO), 410.0, w, 148.0)
+	return Rect2(E.esq() + i * (w + E.VAO), 232.0, w, 232.0)
+
 
 static func botao_rect(r: Rect2) -> Rect2:
 	return Rect2(r.position.x + 14.0, r.end.y - 42.0, r.size.x - 28.0, 30.0)
 
 
 # ---------------------------------------------------------------- desenho
-static func draw(g, mp: Vector2) -> void:
-	_cabeca(g, "loja.gold.conjuntos", "loja.gold.conjuntos_info", 128)
-	var lista := GOLD.conjuntos()
+static func draw(g, mp: Vector2, modo := "gold") -> void:
+	if modo == "comprar_gold":
+		_comprar(g, mp)
+		return
+	var info := "%s · %s" % [TX.t("loja.semana"), TX.t("loja.renova", [D.duracao(int(COL.loja()["faltam_semana_s"]))])]
+	_cabeca(g, "loja.rotativa", info, 118)
+	var lista := rotativa()
 	if lista.is_empty():
 		C.vazio(g, conjunto_rect(0, 1), "molduras", TX.t("loja.gold.vazia"), TX.t("loja.gold.vazia_info"))
 	for i in range(lista.size()):
 		_conjunto(g, conjunto_rect(i, lista.size()), lista[i], mp)
-	_cabeca(g, "loja.gold.pacotes", "loja.gold.pacotes_info", 398)
+	_cabeca(g, "loja.geral", TX.t("loja.gold.conjuntos_info"), 388, false)
+	var fs := filtros()
+	var nomes: Array = []
+	for f in fs:
+		nomes.append(TX.t("loja.filtro_todos") if f == "todos" else f)
+	C.segmentos(g, Rect2(E.dir() - 430.0, 372.0, 430.0, 24.0), nomes, fs.find(filtro), mp)
+	_geral(g, mp)
+	var aviso := TX.t("loja.gold.sem_vantagem") if GOLD.estado in ["ok", "parado"] else TX.t("loja.gold.avisos." + GOLD.estado)
+	C.texto(g, aviso, Vector2(E.esq(), 572), E.T_LEGENDA + 1, E.APAGADO if GOLD.estado in ["ok", "parado"] else E.INFO, HORIZONTAL_ALIGNMENT_CENTER, E.largura())
+
+
+static func _comprar(g, mp: Vector2) -> void:
+	C.nobre(g, TX.t("loja.comprar_titulo"), Vector2(E.esq(), 158), E.T_NOME, E.MARFIM, HORIZONTAL_ALIGNMENT_CENTER, E.largura())
+	C.texto(g, TX.t("loja.gold.pacotes_info"), Vector2(E.esq(), 186), E.T_DESTAQUE, E.TEXTO, HORIZONTAL_ALIGNMENT_CENTER, E.largura())
 	var pacotes := GOLD.pacotes()
 	for i in range(pacotes.size()):
 		_pacote(g, pacote_rect(i, pacotes.size()), pacotes[i], i, pacotes.size(), mp)
+	C.texto(g, TX.t("loja.saldo_guardado"), Vector2(E.esq(), 502), E.T_CORPO, E.APAGADO, HORIZONTAL_ALIGNMENT_CENTER, E.largura())
 	var aviso := TX.t("loja.gold.sem_vantagem") if GOLD.estado in ["ok", "parado"] else TX.t("loja.gold.avisos." + GOLD.estado)
-	C.texto(g, aviso, Vector2(E.esq(), 580), E.T_LEGENDA + 1, E.APAGADO if GOLD.estado in ["ok", "parado"] else E.INFO, HORIZONTAL_ALIGNMENT_CENTER, E.largura())
+	C.texto(g, aviso, Vector2(E.esq(), 528), E.T_LEGENDA + 1, E.APAGADO if GOLD.estado in ["ok", "parado"] else E.INFO, HORIZONTAL_ALIGNMENT_CENTER, E.largura())
 
 
-static func _cabeca(g, titulo: String, info: String, y: float) -> void:
+static func _cabeca(g, titulo: String, info: String, y: float, relogio := true) -> void:
 	C.nobre(g, TX.t(titulo), Vector2(E.esq(), y), E.T_SECAO, E.OURO_CLARO)
 	var x := E.esq() + C.largura_texto(TX.t(titulo), E.T_SECAO, E.nobre()) + 18.0
-	C.texto(g, TX.t(info), Vector2(x, y - 1), E.T_CORPO, E.APAGADO)
-	C.divisor(g, x + 14.0 + C.largura_texto(TX.t(info), E.T_CORPO), E.dir(), y - 5)
+	if relogio:
+		C.icone(g, "relogio", Vector2(x, y - 5), 13.0, E.INFO)
+	C.texto(g, info, Vector2(x + (13 if relogio else 0), y - 1), E.T_CORPO, E.INFO)
+	C.divisor(g, x + (26.0 if relogio else 13.0) + C.largura_texto(info, E.T_CORPO), E.dir(), y - 5)
 
 
 static func _conjunto(g, r: Rect2, c: Dictionary, mp: Vector2) -> void:
 	var cor := COL.cor_raridade(str(c["raridade"]))
 	C.painel(g, r)
+	if str(c.get("selo", "")) != "":
+		C.etiqueta(g, Rect2(r.position.x + 12, r.position.y + 10, 132, 20), C.UI.IDIOMA.t(str(c["selo"])), E.OURO, E.T_LEGENDA)
 	if GOLD.itens(c).size() == 1:
 		_item_unico(g, r, c, cor)
 		_botao(g, r, c, mp)
 		return
-	var ar := Rect2(r.position + Vector2(14, 14), Vector2(64, 64))
+	var ar := Rect2(r.position + Vector2(14, 38), Vector2(64, 64))
 	var tex := MINI.cartao(COL.arte_do_item(str(c["arte"])), ar.size, Vector2(0.5, 0.5))
 	if tex != null:
 		g.draw_texture_rect(tex, ar, false)
@@ -75,19 +151,19 @@ static func _conjunto(g, r: Rect2, c: Dictionary, mp: Vector2) -> void:
 	g.draw_rect(ar, Color(cor, 0.75), false, 1.2)
 	var x := ar.end.x + 12.0
 	var w := r.end.x - x - 12.0
-	var y := r.position.y + 34.0
+	var y := r.position.y + 58.0
 	for l in C.linhas(str(c["nome"]), w, E.T_SECAO, 2):
 		C.nobre(g, l, Vector2(x, y), E.T_SECAO, E.MARFIM, HORIZONTAL_ALIGNMENT_LEFT, w)
 		y += 19.0
 	C.losango(g, Vector2(x + 5, y - 1), 4.0, cor)
 	C.texto(g, str(COL.raridade(str(c["raridade"])).get("nome", "")), Vector2(x + 15, y + 3), E.T_LEGENDA + 1, cor.lightened(0.2), HORIZONTAL_ALIGNMENT_LEFT, w - 15)
-	lista_itens(g, c, Vector2(r.position.x + 14, r.position.y + 98), r.size.x - 28, 17.0)
+	lista_itens(g, c, Vector2(r.position.x + 14, r.position.y + 122), r.size.x - 28, 17.0)
 	_botao(g, r, c, mp)
 
 
 # item vendido sozinho: arte grande, nome e descrição
 static func _item_unico(g, r: Rect2, c: Dictionary, cor: Color) -> void:
-	var ar := Rect2(r.position + Vector2(12, 18), Vector2(150, 150))
+	var ar := Rect2(r.position + Vector2(12, 36), Vector2(118, 118))
 	var id := str(c["arte"])
 	var tex := MINI.inteira(COL.arte_do_item(id))
 	if tex != null:
@@ -96,13 +172,69 @@ static func _item_unico(g, r: Rect2, c: Dictionary, cor: Color) -> void:
 		C.carregando(g, ar)
 	var x := ar.end.x + 12.0
 	var w := r.end.x - x - 12.0
-	var y := r.position.y + 48.0
+	var y := r.position.y + 66.0
 	for l in C.linhas(str(COL.item_exclusivo(id).get("nome_curto", c["nome"])), w, E.T_SECAO, 2):
 		C.nobre(g, l, Vector2(x, y), E.T_SECAO, E.MARFIM, HORIZONTAL_ALIGNMENT_LEFT, w)
 		y += 19.0
 	C.losango(g, Vector2(x + 5, y - 1), 4.0, cor)
 	C.texto(g, "%s · %s" % [COL.raridade(str(c["raridade"])).get("nome", ""), TX.t("loja.tipos.moldura")], Vector2(x + 15, y + 3), E.T_LEGENDA + 1, cor.lightened(0.2), HORIZONTAL_ALIGNMENT_LEFT, w - 15)
-	C.paragrafo(g, str(COL.item_exclusivo(id).get("descricao", "")), Vector2(x, y + 14), w, E.T_CORPO, E.APAGADO, 5)
+	C.paragrafo(g, str(COL.item_exclusivo(id).get("descricao", "")), Vector2(x, y + 14), w, E.T_CORPO, E.APAGADO, 4)
+
+
+static func _geral(g, mp: Vector2) -> void:
+	var itens := geral()
+	if itens.is_empty():
+		C.vazio(g, Rect2(E.esq(), 404, E.largura(), 148), "molduras", TX.t("loja.gold.vazia"), TX.t("loja.gold.vazia_info"))
+		return
+	var maximo := C.linhas_ate(itens.size(), COLUNAS, 1)
+	_pos = clampi(_pos, 0, maximo)
+	for k in range(COLUNAS):
+		var i := _pos * COLUNAS + k
+		if i >= itens.size():
+			break
+		if str(itens[i].get("_tipo", "")) == "skin":
+			_skin(g, geral_rect(k), itens[i], mp)
+		else:
+			_geral_conjunto(g, geral_rect(k), itens[i], mp)
+	C.rolagem(g, Rect2(E.dir() - 5.0, 404, 5, 148), _pos, maximo, 1)
+
+
+static func _geral_conjunto(g, r: Rect2, c: Dictionary, mp: Vector2) -> void:
+	var cor := COL.cor_raridade(str(c["raridade"]))
+	C.painel(g, r)
+	var ar := Rect2(r.position + Vector2(12, 14), Vector2(78, 78))
+	var id := str(c["arte"])
+	var tex := MINI.inteira(COL.arte_do_item(id))
+	if tex != null:
+		g.draw_texture_rect(MOLDURA.reduzida(g, tex, id, ar.size.x), ar, false)
+	elif id != "":
+		C.carregando(g, ar)
+	var x := ar.end.x + 10.0
+	var w := r.end.x - x - 12.0
+	C.nobre(g, str(COL.item_exclusivo(id).get("nome_curto", c["nome"])), Vector2(x, r.position.y + 30), E.T_DESTAQUE, E.MARFIM, HORIZONTAL_ALIGNMENT_LEFT, w)
+	C.texto(g, "%s · %s" % [COL.raridade(str(c["raridade"])).get("nome", ""), TX.t("loja.tipos.moldura")], Vector2(x, r.position.y + 46), E.T_LEGENDA + 1, cor.lightened(0.2), HORIZONTAL_ALIGNMENT_LEFT, w)
+	C.paragrafo(g, str(COL.item_exclusivo(id).get("descricao", "")), Vector2(x, r.position.y + 52), w, E.T_LEGENDA + 1, E.APAGADO, 3, 1.3)
+	_botao(g, r, c, mp)
+
+
+# skin real ainda sem venda no servidor: vitrine honesta com Em breve, sem fingir compra
+static func _skin(g, r: Rect2, s: Dictionary, mp: Vector2) -> void:
+	var cor := COL.cor_raridade(str(s["raridade"]))
+	C.painel(g, r)
+	var ar := Rect2(r.position + Vector2(12, 10), Vector2(r.size.x - 24, 48))
+	var tex := MINI.cartao(str(s["arte"]), ar.size, Vector2(0.5, 0.35))
+	if tex != null:
+		g.draw_texture_rect(tex, ar, false)
+	else:
+		C.carregando(g, ar)
+	g.draw_rect(ar, Color(cor, 0.75), false, 1.2)
+	C.nobre(g, str(s["nome"]), Vector2(r.position.x + 12, ar.end.y + 18), E.T_DESTAQUE, E.MARFIM, HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 24)
+	C.texto(g, "%s · %s" % [str(s["heroi"]), COL.raridade(str(s["raridade"])).get("nome", "")], Vector2(r.position.x + 12, ar.end.y + 32), E.T_LEGENDA + 1, cor.lightened(0.2), HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 24)
+	var b := botao_rect(r)
+	if str(s["id"]) in g.prof.get("colecao", []):
+		C.etiqueta(g, b, TX.t("loja.adquirido"), E.BOM, E.T_CORPO)
+	else:
+		C.botao(g, b, "%s · %s" % [TX.t("loja.gold.saldo", [D.milhar(int(s["preco_gold"]))]), TX.t("loja.gold.em_breve")], mp, "principal", false, E.T_CORPO, "gold")
 
 
 static func _botao(g, r: Rect2, c: Dictionary, mp: Vector2) -> void:
@@ -127,7 +259,7 @@ static func lista_itens(g, c: Dictionary, p: Vector2, w: float, passo: float) ->
 		var tw := C.largura_texto(tipo, E.T_LEGENDA)
 		C.texto(g, str(nomes[i]["nome"]), Vector2(p.x + 18, y), E.T_CORPO, E.TEXTO, HORIZONTAL_ALIGNMENT_LEFT, w - 18)
 		if C.largura_texto(str(nomes[i]["nome"]), E.T_CORPO) + tw + 26 > w:
-			continue      # nome comprido: ele aparece inteiro e o tipo sai
+			continue
 		C.texto(g, tipo, Vector2(p.x, y), E.T_LEGENDA, E.APAGADO, HORIZONTAL_ALIGNMENT_RIGHT, w)
 
 
@@ -140,15 +272,14 @@ static func _tipo(id: String) -> String:
 
 static func _pacote(g, r: Rect2, p: Dictionary, i: int, n: int, mp: Vector2) -> void:
 	C.painel(g, r)
-	var c := Vector2(r.get_center().x, r.position.y + 36)
-	C.icone(g, "gold", c, lerpf(26.0, 46.0, float(i) / maxi(1, n - 1)), E.OURO)
-	C.nobre(g, TX.t("loja.gold.saldo", [D.milhar(int(p["gold"]))]), Vector2(r.position.x + 8, r.position.y + 78), E.T_SECAO, E.MARFIM, HORIZONTAL_ALIGNMENT_CENTER, r.size.x - 16)
+	var c := Vector2(r.get_center().x, r.position.y + 58)
+	C.icone(g, "gold", c, lerpf(34.0, 58.0, float(i) / maxi(1, n - 1)), E.OURO)
+	C.nobre(g, TX.t("loja.gold.saldo", [D.milhar(int(p["gold"]))]), Vector2(r.position.x + 8, r.position.y + 128), E.T_TITULO, E.MARFIM, HORIZONTAL_ALIGNMENT_CENTER, r.size.x - 16)
 	if int(p["bonus"]) > 0:
-		C.texto(g, TX.t("loja.gold.bonus", [D.milhar(int(p["bonus"]))]), Vector2(r.position.x + 8, r.position.y + 95), E.T_CORPO, E.BOM, HORIZONTAL_ALIGNMENT_CENTER, r.size.x - 16)
+		C.texto(g, TX.t("loja.gold.bonus", [D.milhar(int(p["bonus"]))]), Vector2(r.position.x + 8, r.position.y + 150), E.T_DESTAQUE, E.BOM, HORIZONTAL_ALIGNMENT_CENTER, r.size.x - 16)
 	if PAGAMENTO.ligado():
 		C.botao(g, botao_rect(r), D.reais(int(p["centavos"])), mp, "principal", true, E.T_DESTAQUE)
 		return
-	# preço em reais só aparece quando vem do servidor
 	var s := TX.t("loja.gold.em_breve")
 	if GOLD.estado == "ok":
 		s = D.reais(int(p["centavos"])) + " · " + s
@@ -156,20 +287,45 @@ static func _pacote(g, r: Rect2, p: Dictionary, i: int, n: int, mp: Vector2) -> 
 
 
 # ---------------------------------------------------------------- entrada
-static func click(g, mp: Vector2) -> void:
-	var pacotes := GOLD.pacotes()
-	for i in range(pacotes.size()):
-		if PAGAMENTO.ligado() and botao_rect(pacote_rect(i, pacotes.size())).has_point(mp):
-			PAGAR.abrir(pacotes[i])
+static func click(g, mp: Vector2, modo := "comprar_gold") -> void:
+	if modo == "comprar_gold":
+		var pacotes := GOLD.pacotes()
+		for i in range(pacotes.size()):
+			if PAGAMENTO.ligado() and botao_rect(pacote_rect(i, pacotes.size())).has_point(mp):
+				PAGAR.abrir(pacotes[i])
+				g.sfx.play("click")
+				return
+		return
+	var fs := filtros()
+	for i in range(fs.size()):
+		if filtro_rect(i, fs.size()).has_point(mp):
+			filtro = fs[i]
+			_pos = 0
 			g.sfx.play("click")
 			return
-	var lista := GOLD.conjuntos()
+	var lista := rotativa()
 	for i in range(lista.size()):
-		if botao_rect(conjunto_rect(i, lista.size())).has_point(mp) and GOLD.estado == "ok" and not GOLD.possui(g.prof, lista[i]):
-			var falta := int(lista[i]["preco"]) - GOLD.saldo
-			if falta > 0:
-				g.UIH.toast(g, C.UI.IDIOMA.t(TX.t("loja.gold.falta", [D.milhar(falta)])))
-			else:
-				COMPRA.abrir(lista[i])
-				g.sfx.play("click")
+		if botao_rect(conjunto_rect(i, lista.size())).has_point(mp):
+			_abrir_compra(g, lista[i])
 			return
+	var itens := geral()
+	for k in range(COLUNAS):
+		var i := _pos * COLUNAS + k
+		if i < itens.size() and str(itens[i].get("_tipo", "")) == "conjunto" and botao_rect(geral_rect(k)).has_point(mp):
+			_abrir_compra(g, itens[i])
+			return
+
+
+static func _abrir_compra(g, c: Dictionary) -> void:
+	if GOLD.estado != "ok" or GOLD.possui(g.prof, c):
+		return
+	var falta := int(c["preco"]) - GOLD.saldo
+	if falta > 0:
+		g.UIH.toast(g, C.UI.IDIOMA.t(TX.t("loja.gold.falta", [D.milhar(falta)])))
+	else:
+		COMPRA.abrir(c)
+		g.sfx.play("click")
+
+
+static func wheel(_g, d: int) -> void:
+	_pos = C.rolar(_pos, d, C.linhas_ate(geral().size(), COLUNAS, 1))

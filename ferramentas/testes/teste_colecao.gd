@@ -48,6 +48,19 @@ static func rodar(_sim) -> Array:
 	if COL.semana_de("2026-12-21") != COL.semana_de("2026-12-14") + 1 or COL.semana_de("2026-12-20") != COL.semana_de("2026-12-14"):
 		falha.call("semana não começa na segunda-feira")
 	print("   loja 14/12: diária %s, semanal %s" % [str(a["diaria"]), str(a["semanal"])])
+	# catálogo das 3 abas: desconto da rotativa é o cobrado, rotativa Gold e skins da geral existem
+	var catalogo3 := COL.catalogo_loja()
+	if int(catalogo3.get("rotativa", {}).get("prata", {}).get("desconto_semana", 0)) != 25:
+		falha.call("desconto da rotativa de Prata saiu do catálogo")
+	var sem0 := str(a["semanal"][0])
+	if COL.desconto_loja(sem0, "2026-12-14") != 25 or COL.preco_loja(sem0, "2026-12-14") >= int(COL.item(sem0)["preco"]):
+		falha.call("preço da rotativa sem o desconto do catálogo")
+	for entrada in catalogo3.get("rotativa", {}).get("gold", {}).get("itens", []):
+		if not str(entrada.get("id", "")).begins_with("gold_"):
+			falha.call("rotativa Gold com item fora dos conjuntos: " + str(entrada))
+	for s in catalogo3.get("geral", {}).get("gold_skins", []):
+		if COL.item_exclusivo(str(s.get("id", ""))).is_empty() or str(s.get("heroi", "")) == "":
+			falha.call("skin da geral Gold sem item real ou sem herói: " + str(s))
 
 	# 2) preço por raridade e vitrine só com título (imagem de carta não é mais vendida)
 	for it in COL.catalogo():
