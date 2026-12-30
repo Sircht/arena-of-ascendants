@@ -21,13 +21,22 @@ static func limpar() -> void:
 
 
 ## Resgata. Devolve {"ok", "motivo", "recompensa", "ate"}. motivo: invalido, ja_seu, bloqueado,
-## sem_conta, sessao, indisponivel, rede ou erro. ate: quando o bloqueio acaba (Time.get_ticks_msec).
+## sem_sessao_salva, sessao_vencida, conta_diferente, sessao, indisponivel, rede ou erro.
+## ate: quando o bloqueio acaba (Time.get_ticks_msec).
 static func resgatar(g, texto: String) -> Dictionary:
 	var codigo := texto.strip_edges()
 	if ocupado or codigo == "":
 		return _nao("")
-	if g.supabase == null or not g.supabase.logado_online():
-		return _nao("sem_conta")
+	if g.supabase == null:
+		return _nao("indisponivel")
+	if not g.supabase.logado_online():
+		# entrou pelo "Lembrar de mim" ou a sessão ainda não retomou: tenta ligar a conta
+		# online agora (Supabase Auth, sem servidor dedicado) antes de recusar o resgate
+		ocupado = true
+		var tentativa: Dictionary = await g.supabase.tentar_sessao_online(g.acc_name)
+		ocupado = false
+		if not tentativa.get("ok", false):
+			return _nao(str(tentativa.get("motivo", "sem_sessao_salva")))
 	if codigo != _pedido_codigo:
 		_pedido = uuid()
 		_pedido_codigo = codigo
@@ -67,8 +76,12 @@ static func resgatar(g, texto: String) -> Dictionary:
 ## Confere os recibos da conta no servidor e põe o que faltar neste PC (o jogo fechou no meio do
 ## resgate, ou o progresso daqui era mais velho). Devolve quantos entraram.
 static func repor(g) -> int:
-	if g.supabase == null or not g.supabase.logado_online():
+	if g.supabase == null:
 		return 0
+	if not g.supabase.logado_online():
+		var tentativa: Dictionary = await g.supabase.tentar_sessao_online(g.acc_name)
+		if not tentativa.get("ok", false):
+			return 0
 	var conta: String = g.acc_name
 	var r: Dictionary = await g.supabase.codigo_entregas()
 	if conta != g.acc_name or int(r.get("codigo", 0)) != 200 or not r.get("dados") is Array:
