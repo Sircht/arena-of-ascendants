@@ -68,7 +68,7 @@ static func fator_andar(g, m) -> float:
 	if lobo(m):
 		return float(_p(g).get("velocidade_raijin", 185.0)) / maxf(1.0, float(_p(g).get("velocidade", 170.0)))
 	# main.gd já tira 40% de quem carrega (m.ch); aqui volta para o número da Lança
-	return float(g.sk(m, "q").get("velocidade_carregando", 0.7)) / 0.6 if m.ch > 0.0 else 1.0
+	return float(g.sk(m, "q").get("velocidade_carregando", 0.25)) / 0.6 if m.ch > 0.0 else 1.0
 
 
 ## Mira da Lança: o indicador cresce com a carga.
@@ -380,7 +380,7 @@ static func _lanca(g, m) -> void:
 	m.last_cast = "q"
 	m.f = m.mira_f
 	m.lock = 0.22
-	m.lmv = 0.3
+	m.lmv = S.get("velocidade_carregando", 0.25)
 	g.set_sp(m, ["q"], 0.55)
 	var de := origem(m, m.f)
 	_tiro(g, m, S, de, (_mira(g, m, de, 40.0, 9999.0) - de).angle(), "q", _novo_uso(g, m, "q"), {"tipo": "lanca", "pierce": 99, "si_carga": c,
@@ -396,8 +396,8 @@ static func e_julgamento(g, m) -> void:
 	var S: Dictionary = g.sk(m, "e")
 	var c: Vector2 = g.cur(m, float(S.get("alcance", 408.0)) * (1.0 + g.modv(m, "alcance")))
 	m.cd["e"] = S.get("recarga", 9.0)
-	m.lock = 0.3
-	m.lmv = 0.4
+	m.lock = S.get("trava_movimento_s", 0.5)   # conjurar quase o segura no lugar
+	m.lmv = S.get("velocidade_atirando", 0.15)
 	g.set_sp(m, ["e"], 0.7)
 	g.fx.skill("sirius/e_sobe", m)
 	g.add_area({"o": m, "src": "e", "k": "c", "x": c.x, "y": c.y, "r": S.get("raio", 72.0), "delay": S.get("atraso", 0.7), "col": COL,

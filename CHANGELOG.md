@@ -1,3 +1,11 @@
+## Próxima versão: Raijin maior e com mais peso
+- Raijin ficou uns 40% maior, azul escuro por dentro e claro nas bordas. A área em que ele leva dano não mudou.
+- O lobo ganhou peso: dá o bote quando morde, recua no rugido, deita nas curvas, estica no salto e assenta na queda. As patas soltam descargas no chão e a corrida deixa um rastro de raio.
+- Tiros do lobo refeitos: as Presas Voltaicas são duas lâminas curvas com rastro, o Rugido é uma esfera de trovão azul com raios por dentro, e os lobos da Caçada deixam rastro. Todos saem da boca.
+- Os tambores do Sirius viraram um aro com oito discos e um símbolo de três vírgulas. Eles continuam acendendo com a energia. O cristal na boca do cajado brilha sempre.
+- Balanceamento: carregar a Lança do Trovão (Q) deixa o Sirius com 25% da velocidade (antes 70%). Conjurar o Julgamento Celestial (E) o segura por 0,5 s com 15% da velocidade (antes 0,3 s com 40%). Só na forma humana.
+- Onde mexer: `velocidade_carregando` (Q), `trava_movimento_s` e `velocidade_atirando` (E) no bloco `sirius` de `data/balance.json`; tamanho e peso do lobo em `arena3d/raijin_3d.gd` (`ESCALA`, `BOTES`); tiros em `arena3d/sirius_3d.gd` e `shaders/sirius_luz.gdshader`.
+
 ## Próxima versão: texturas soltas para o Sirius
 - Cor, brilho e transparência do Sirius e do Raijin agora são PNGs separados, arrumados por parte do corpo, com um mapa que diz onde fica cada uma. Dá para editar em qualquer programa de imagem.
 - Skin nova virou uma pasta de PNGs e um bloco em `data/skins_sirius.json`, com as cores dos tiros, dos raios e do contorno do lobo. O que a skin não trouxer vem da normal.

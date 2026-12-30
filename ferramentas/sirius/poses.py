@@ -1,10 +1,10 @@
 """Pose do Sirius: corpo e mãos com as contas da Vorana (IK de braço e perna, dedos), mais o cajado e os tambores.
 O cajado manda na mão direita: ca/ce = para onde a ponta de cima aponta (giro, altura); rx ry rz = onde a mão o segura.
-Tambores: arco atrás dos ombros. ts = sobe, tl = abre o raio, tg = gira o arco, tz = afasta para trás."""
+Tambores: aro atrás dos ombros. ts = sobe, tl = abre o raio, tg = gira o aro, tz = afasta para trás."""
 import importlib.util
 import os
 import numpy as np
-from modelo import J, F0, R0, TAMBORES
+from modelo import J, F0, R0, TAMBORES, CENTRO_ARO, RAIO_ARO
 
 _s = importlib.util.spec_from_file_location("poses_vorana", os.path.join(os.path.dirname(os.path.abspath(__file__)), "../vorana/poses.py"))
 _m = importlib.util.module_from_spec(_s)
@@ -46,12 +46,13 @@ def resolver(p, erros):
     M = np.stack([np.cross(eixo, z), eixo, z], 1)
     R["cajado"], T["cajado"] = M, palma
     R["cristal"], T["cristal"] = M @ rot((0, 1, 0), p["cg"]), palma + M @ (J["cristal"] - J["cajado"] + v(0, p["cy"], 0))
-    n = len(TAMBORES)
+    # aro: um corpo só; na morte (ts bem baixo) ele deita no chão
     q = v(p["hx"], p["hy"] * .8, p["hz"])
+    deita = np.clip((-p["ts"] - .5) / .7, 0, 1)
+    meio = v(0, (1.72 + p["ts"]) * (1 - deita) + .10 * deita, -.50 - p["tz"]) + q * (1 - deita)
+    A = rot((1, 0, 0), -24 - 64 * deita) @ rot((0, 0, 1), -p["tg"])
     for i, b in enumerate(TAMBORES):
-        a = np.radians((i - (n - 1) / 2) * 38 + p["tg"])
-        raio = .68 + p["tl"]
-        fora = v(np.sin(a), np.cos(a), 0)
-        T[b] = G @ (fora * raio + v(0, 1.52 + p["ts"] + .020 * np.sin(np.radians(p["tf"]) + i * 1.9), -.46 - p["tz"]) + q)
-        R[b] = G @ rot((0, 0, 1), -np.degrees(a)) @ rot((1, 0, 0), 18)
+        fora = (J[b] - CENTRO_ARO) / RAIO_ARO
+        raio = max(.30, RAIO_ARO + p["tl"] + .008 * np.sin(np.radians(p["tf"]) + i * 1.57))
+        T[b], R[b] = G @ (A @ fora * raio + meio), G @ A
     return R, T

@@ -28,7 +28,7 @@ void fragment() {
 		ALBEDO = vec3(0.0);
 		ALPHA = 0.0;
 	} else {
-		float beira = pow(1.0 - clamp(dot(normalize(NORMAL), normalize(VIEW)), 0.0, 1.0), 2.2);
+		float beira = pow(1.0 - clamp(dot(normalize(NORMAL), normalize(VIEW)), 0.0, 1.0), 2.6);
 		vec3 e = texture(brilho, UV).rgb;
 		float pulsa = 0.55 + 0.45 * sin(TIME * 5.0 + UV.y * 30.0 + UV.x * 17.0);
 		// raios que correm por dentro do corpo, um clarão de cada vez
@@ -37,10 +37,11 @@ void fragment() {
 		fio *= smoothstep(0.52, 0.75, ch_ruido(vec2(floor(TIME * 7.0) * 3.7, UV.y * 7.0 + UV.x * 5.0)));
 		fio *= (1.0 - smoothstep(0.75, 1.0, p.a)) * (0.35 + 0.65 * energia);
 		vec3 frio = mix(tom_contorno_vazio, tom_contorno_cheio, smoothstep(0.05, 0.5, energia));
-		ALBEDO = mix(p.rgb, tinta.rgb, tinta.a);
+		// por dentro o azul fica fundo; a luz se junta na beira
+		ALBEDO = mix(p.rgb * mix(0.30, 1.0, beira), tinta.rgb, tinta.a);
 		ROUGHNESS = 0.42;
-		SPECULAR = 0.5;
-		EMISSION = tom_luz_interna * (1.0 - p.a * 0.8) + e * (0.35 + 1.0 * energia * pulsa) + tom_fio * fio * 1.6 + frio * beira * (0.35 + 0.55 * energia) + tinta.rgb * tinta.a * 0.5;
+		SPECULAR = 0.25;
+		EMISSION = tom_luz_interna * (1.0 - p.a * 0.8) + e * (0.30 + 0.55 * energia * pulsa) + tom_fio * fio * 1.6 + frio * beira * (0.50 + 0.70 * energia) + tinta.rgb * tinta.a * 0.5;
 		float a = p.a * mix(0.62, 1.0, energia) + beira * 0.42 + fio * 0.5 + max(e.r, e.b) * 0.45;
 		ALPHA = clamp(a, 0.0, 0.97) * presenca;
 	}
