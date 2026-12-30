@@ -7,6 +7,7 @@ extends RefCounted
 # rotação, concessão por fase beta, código de resgate, equipar e tirar, validação de rede).
 # Devolve a lista de problemas.
 
+const MINI := preload("res://interface/hub/miniaturas.gd")
 const COL := preload("res://nucleo/colecao.gd")
 const HEROIS := preload("res://herois/herois.gd")
 const PRG := preload("res://nucleo/progress.gd")
@@ -18,6 +19,17 @@ static func rodar(_sim) -> Array:
 	var problemas: Array = []
 	var falha := func(s: String): problemas.append("Coleção/Loja: " + s)
 	COL.recarregar()
+	# O mesmo rosto deve ficar no centro em cards verticais e faixas largas.
+	var origem := Vector2(1920, 1080)
+	for cls in ["dk", "solenne", "atlas"]:
+		var uv := MINI.rosto("res://assets/%s/cena.webp" % cls)
+		if uv.x <= 0:
+			falha.call("sem foco para " + cls)
+			continue
+		for tamanho in [Vector2(186, 204), Vector2(118, 76), Vector2(244, 104)]:
+			var corte := MINI.enquadrar(origem, tamanho, uv)
+			if not is_equal_approx(corte.get_center().x, origem.x * uv.x) or not corte.has_point(origem * uv):
+				falha.call("rosto fora do centro em " + cls)
 
 	# 1) rotação: mesma data = mesma vitrine; sem itens repetidos; raridades certas; muda com o dia
 	var a := COL.loja("2026-12-14")

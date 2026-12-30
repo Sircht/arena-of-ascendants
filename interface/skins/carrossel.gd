@@ -31,9 +31,7 @@ func abrir(g, cls: String) -> void:
 			caminho = SPL.caminho_arte_rework(g, cls, "original")
 		if id == equipada:
 			indice = opcoes.size()
-		var foco := VIS.foco(cls) if id == "" else Vector2(0.5, 0.25)
-		if cls == "war" and id == "alpha":
-			foco = Vector2(0.53, 0.13)
+		var foco := VIS.MINI.rosto(caminho, Vector2(0.5, 0.25))
 		opcoes.append({"id": id, "nome": dados.get("nome", "Original"),
 			"livre": livre, "arte": null, "caminho": caminho, "foco": foco})
 	centralizar()
