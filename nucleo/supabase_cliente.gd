@@ -150,14 +150,14 @@ func _requisicao(metodo: String, caminho: String, corpo: Dictionary = {}, autent
 	return r
 
 
-func _enviar(metodo: String, caminho: String, corpo: Dictionary, autenticado: bool, preferencia: String) -> Dictionary:
+func _enviar(metodo: String, caminho: String, corpo: Dictionary, autenticado: bool, preferencia: String, token_fixo := "") -> Dictionary:
 	if transporte.is_valid():
 		return await transporte.call(metodo, caminho, corpo, autenticado)
 	var http := HTTPRequest.new()
 	http.timeout = float(config.get("timeout_s", 8))
 	add_child(http)
 	var chave := str(config.get("chave_publica", "")).strip_edges()
-	var token := str(sessao.get("access_token", "")) if autenticado else chave
+	var token := token_fixo if token_fixo != "" else (str(sessao.get("access_token", "")) if autenticado else chave)
 	var cabecalhos := PackedStringArray([
 		"apikey: " + chave,
 		"Authorization: Bearer " + (token if token != "" else chave),
@@ -307,6 +307,14 @@ func entrar(email: String, senha: String) -> Dictionary:
 		# senha incorreta, mas a senha certa local tem que entrar (fallback).
 		# Senha errada nos dois continua recusada, com o erro local e o bloqueio.
 		if erro_online == "senha_incorreta" and _fallback() and contas_locais.name_by_ident(email) != "":
+			# Se já existe perfil online com este nome, a senha local não pode
+			# mascarar a recusa: entrar só neste PC deixaria resgate e correio
+			# sem token, mesmo depois de digitar e-mail e senha.
+			var nome_local := str(contas_locais.name_by_ident(email))
+			var disp := await nome_disponivel(nome_local)
+			if not disp["ok"] and str(disp.get("erro", "")) == "nome_em_uso":
+				senha_recusada = true
+				return _resultado(false, "senha_incorreta", "online", nome_local)
 			var so_aqui := _entrar_local(email, senha)
 			senha_recusada = bool(so_aqui["ok"])
 			return so_aqui
@@ -331,13 +339,14 @@ func entrar(email: String, senha: String) -> Dictionary:
 
 func sair() -> void:
 	esquecer_sessao()
-	if logado_online():
-		# sem esperar a resposta: quem entrar logo depois não pode perder a sessão nova.
-		# scope=local: sair aqui não derruba a conta em outro computador.
-		_enviar("POST", "/auth/v1/logout?scope=local", {}, true, "return=minimal")
+	var token_antigo := str(sessao.get("access_token", ""))
 	sessao = {}
 	perfil = {}
 	_mudar_modo("offline")
+	if token_antigo != "":
+		# Token fixo da sessão antiga: entrar de novo em seguida não perde a
+		# sessão nova quando este logout termina. scope=local só sai daqui.
+		_enviar("POST", "/auth/v1/logout?scope=local", {}, true, "return=minimal", token_antigo)
 
 
 # ---------------------------------------------------------------- lembrar de mim (conta online)
@@ -375,11 +384,16 @@ static func _cifra() -> String:
 ## está marcado; se entrou sem senha, reabre a conta online. true = reabriu agora (recarregar o perfil).
 func ao_entrar_conta(nome: String) -> bool:
 	var lembrada: bool = contas_locais != null and str(contas_locais.remembered_user()).to_lower() == nome.to_lower()
+	# Login com e-mail e senha já deixou o token na memória. Sem "Lembrar de
+	# mim" só não grava no disco, a sessão atual continua valendo no resgate.
+	if logado_online() and str(perfil.get("nome", "")).to_lower() == nome.to_lower():
+		if lembrada:
+			lembrar_sessao(nome)
+		else:
+			esquecer_sessao()
+		return false
 	if not lembrada:
 		esquecer_sessao()
-		return false
-	if logado_online() and str(perfil.get("nome", "")).to_lower() == nome.to_lower():
-		lembrar_sessao(nome)
 		return false
 	return await retomar_sessao(nome)
 
@@ -399,6 +413,8 @@ func tentar_sessao_online(nome: String) -> Dictionary:
 		if dono == "" or dono.to_lower() == nome.to_lower():
 			return {"ok": true, "motivo": ""}
 		return {"ok": false, "motivo": "conta_diferente"}
+	if senha_recusada:
+		return {"ok": false, "motivo": "senha_recusada"}
 	if not configurado():
 		return {"ok": false, "motivo": "indisponivel"}
 	var salva := str(_sessao_lembrada().get("nome", ""))
