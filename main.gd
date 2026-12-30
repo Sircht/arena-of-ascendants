@@ -966,6 +966,7 @@ func dojo_reset_skills() -> void:
 # ---------------------------------------------------------------- sala de treino
 # Você contra bonecos que não revidam. 1-4 troca de herói ali mesmo; o boneco mostra dano, DPS e maior golpe.
 func start_training() -> void:
+	desvincular_elenco()
 	P = [make_team_fighter(my_cls, 0, 0)]
 	P[0].pname = acc_name
 	P[0].guild_tag = acc_guild
@@ -5592,6 +5593,17 @@ func spawn_fix(m: Fighter) -> void:
 	m.oky = m.y
 
 
+func desvincular_elenco() -> void:
+	for m in P:
+		if m is Fighter:
+			m.desvincular()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE:
+		desvincular_elenco()
+
+
 func start_round() -> void:
 	for m in P:
 		if m.has_meta("rugido_ate"):
@@ -5606,6 +5618,7 @@ func start_round() -> void:
 	var keep_pocao: Array = []
 	for m in P:
 		keep_pocao.append(float(m.cd.get("p", 0.0)))
+	desvincular_elenco()
 	if net.role == "host" and net.in_match:
 		P = net.build_fighters()
 	elif mode == "ffa":

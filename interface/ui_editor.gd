@@ -21,6 +21,7 @@ const LUZES := ["", "azul", "laranja", "verde", "roxa", "branca", "vermelha", "d
 static func open(g, map_name: String = "") -> void:
 	var n: String = map_name if map_name != "" else str(g.ed.get("map", "arena"))
 	g.state = "editor"
+	g.desvincular_elenco()
 	g.P = []
 	g.proj.clear()
 	g.areas.clear()

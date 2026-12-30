@@ -1285,6 +1285,7 @@ func _make_fighters() -> void:
 	for i in range(_host_order.size()):
 		if i != my_idx:
 			P.append(_host_order[i])
+	g.desvincular_elenco()
 	g.P = P
 	_targets = {}
 
