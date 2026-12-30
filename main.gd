@@ -488,7 +488,8 @@ var view_zoom := 0.8
 var view_zoom_target := 0.8
 # tela de seleção
 var sel_skill := 0
-var sel_phase := "pick"     # pick -> lock (bots escolhendo) -> vs
+var skin_solo := "@equipada"
+var sel_phase := "pick"     # pick -> skin -> vs
 var sel_t := 0.0
 var sel_anim := 0.0
 
@@ -5299,7 +5300,7 @@ func pick_teams() -> void:
 		enemy_cls = foe_cls[0]
 
 
-func begin() -> void:
+func begin(skin_partida: String = "@equipada") -> void:
 	boletim.iniciar()
 	tel_balance.iniciar()
 	if not render3d and not headless:
@@ -5315,7 +5316,7 @@ func begin() -> void:
 			"diff": diff, "ffa_n": ffa_n, "ffa_duplas": ffa_duplas, "my_pocao": my_pocao,
 			"mode": mode, "match_vs": match_vs, "foe_cls": foe_cls, "ally_cls": ally_cls,
 			"enemy_cls": enemy_cls, "bot_names": bot_names,
-			"adm_observar_bots": adm_observar_bots_pendente, "visual": COL.visual(prof) if prof is Dictionary else {}, "skin": SKINS_HEROI.equipada(my_cls, prof if prof is Dictionary else {})})
+			"adm_observar_bots": adm_observar_bots_pendente, "visual": COL.visual(prof) if prof is Dictionary else {}, "skin": SKINS_HEROI.equipada(my_cls, prof if prof is Dictionary else {}) if skin_partida == "@equipada" else skin_partida})
 		get_tree().change_scene_to_file("res://arena3d/jogo_base.tscn")
 		return
 	score = [0, 0]

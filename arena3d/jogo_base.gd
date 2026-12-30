@@ -418,6 +418,8 @@ func _carregar_ascensao() -> void:
 		sim.enemy_cls = str(cfg.get("enemy_cls", sim.enemy_cls))
 		sim.nomes_bots = cfg.get("bot_names", [])
 		sim.refresh_profile()
+		if _rede.is_empty() and cfg.has("skin"):
+			sim.skin_solo = str(cfg.skin)
 	if not _rede.is_empty():
 		# ASCENSÃO EM REDE: a sala veio junto; quem começa a partida é o anfitrião, quando
 		# todos tiverem carregado (rede/net.gd c_pronto3d / start)
