@@ -2574,6 +2574,7 @@ func set_map_scale(k: float) -> void:
 	BG_POS = CENTER + (BASE_BG_POS - CENTER) * k
 	BG_SIZE = BASE_BG_SIZE * k
 	map_lights.clear()
+	efeitos_arena.invalidar()
 	map_emit.clear()
 	if map_bg_tex != null:
 		# cenário pronto: imagem, elipse e luzes vêm do JSON (em pixels da imagem)
@@ -2582,7 +2583,6 @@ func set_map_scale(k: float) -> void:
 		BG_POS = CENTER - c * e
 		BG_SIZE = map_bg_tex.get_size() * e
 		RAD = v2(map_info.get("area", []), Vector2(600, 330)) * e
-		map_emit.clear()
 		for m in map_info.get("emissores", []):
 			if m is Dictionary:
 				var at := CENTER + (Vector2(float(m.get("x", 0)), float(m.get("y", 0))) - c) * e
@@ -2606,43 +2606,12 @@ func set_map_scale(k: float) -> void:
 	CH.after_scale(self)
 
 
-const EMIT_COLS := {"agua": [Color(0.86, 0.95, 1.0), Color(0.6, 0.82, 1.0)], "lava": [Color(1.0, 0.62, 0.2), Color(1.0, 0.85, 0.4)],
-	"areia": [Color(0.93, 0.78, 0.5), Color(0.78, 0.6, 0.36)]}
+var efeitos_arena := preload("res://mundo/efeitos_arena.gd").new()
 
-# partículas do cenário: gotas, respingos e névoa nas cachoeiras (água, lava ou areia) e brilhos nos cristais
+
 func map_particles(dt: float) -> void:
-	if map_emit.is_empty():
-		return
-	for m in map_emit:
-		var p: Vector2 = m["p"]
-		if m["tipo"] == "cachoeira":
-			var cs: Array = EMIT_COLS.get(m["cor"], EMIT_COLS["agua"])
-			var w: float = m["w"]
-			var h: float = m["h"]
-			m["acc"] += dt * clampf(w / 3.0, 8.0, 34.0)
-			while m["acc"] >= 1.0:
-				m["acc"] -= 1.0
-				var x: float = p.x + randf_range(-0.5, 0.5) * w
-				if m["cor"] == "lava":
-					# brasas subindo da lava que cai
-					fx.parte({"x": x, "y": p.y + randf() * h, "vx": randf_range(-12, 12), "vy": randf_range(-70, -30),
-						"life": randf_range(0.8, 1.6), "col": cs[randi() % 2], "size": randf_range(2.0, 3.5), "grav": -10.0})
-				else:
-					# gota caindo pela cachoeira
-					fx.parte({"x": x, "y": p.y + randf() * h * 0.3, "vx": randf_range(-6, 6), "vy": randf_range(60, 120),
-						"life": randf_range(0.5, 0.9), "col": cs[randi() % 2], "size": randf_range(2.0, 3.0), "grav": 420.0})
-				if randf() < 0.35:
-					# respingo / névoa na beirada de cima
-					var c0: Color = cs[0]
-					fx.parte({"x": p.x + randf_range(-0.6, 0.6) * w, "y": p.y + randf_range(-4, 10), "vx": randf_range(-20, 20), "vy": randf_range(-26, -8),
-						"life": randf_range(0.5, 1.0), "col": Color(c0.r, c0.g, c0.b, 0.8), "size": randf_range(3.0, 5.0), "grav": 30.0})
-		else:
-			m["acc"] += dt * 3.0
-			while m["acc"] >= 1.0:
-				m["acc"] -= 1.0
-				var col: Color = LIGHT_COLS.get(m["cor"], Color.WHITE)
-				fx.parte({"x": p.x + randf_range(-18, 18), "y": p.y + randf_range(-30, 16), "vx": randf_range(-6, 6), "vy": randf_range(-30, -14),
-					"life": randf_range(0.9, 1.6), "col": col.lightened(0.35), "size": randf_range(2.0, 3.0), "grav": -4.0})
+	if not map_emit.is_empty():
+		efeitos_arena.emitir(dt, map_emit, fx, LIGHT_COLS)
 
 
 func v2(a, def: Vector2) -> Vector2:
@@ -3640,24 +3609,9 @@ func update_lighting() -> void:
 
 
 # cachoeiras do cenário ondulam e escorrem no shader da ilha (água, lava e areia com ritmos diferentes)
-const FLUID_CFG := {"agua": Vector4(3.0, 2.2, 14.0, 60.0), "lava": Vector4(2.4, 0.9, 18.0, 25.0), "areia": Vector4(1.8, 1.4, 12.0, 40.0)}
-
 func update_fluids() -> void:
-	var rects := PackedVector4Array()
-	var cfg := PackedVector4Array()
-	if map_bg_tex != null and state in ["play", "over"]:
-		for m in map_emit:
-			if m["tipo"] == "cachoeira" and rects.size() < 8:
-				var p: Vector2 = m["p"]
-				rects.append(Vector4(p.x - m["w"] * 0.6, p.y - 6.0, m["w"] * 1.2, m["h"] + 12.0))
-				cfg.append(FLUID_CFG.get(m["cor"], FLUID_CFG["agua"]))
-	while rects.size() < 8:
-		rects.append(Vector4.ZERO)
-		cfg.append(Vector4.ZERO)
-	island_mat.set_shader_parameter("fluids", rects)
-	island_mat.set_shader_parameter("fluid_cfg", cfg)
-	island_mat.set_shader_parameter("n_fluids", mini(8, 0 if map_bg_tex == null or not state in ["play", "over"] else map_emit.filter(func(m): return m["tipo"] == "cachoeira").size()))
-	island_mat.set_shader_parameter("uv_per_px", Vector2.ONE / BG_SIZE if BG_SIZE.x > 0.0 else Vector2.ZERO)
+	var ativo := map_bg_tex != null and (state == "play" or state == "over")
+	efeitos_arena.atualizar(island_mat, ativo, BG_SIZE, map_emit)
 
 
 # mesma conta do shader, para os personagens e obstáculos escurecerem na sombra das nuvens
