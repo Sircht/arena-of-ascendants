@@ -29,7 +29,7 @@
     },
     "funcoes": {
       "Lutador": "LUTADOR",
-      "Atiradora": "ATIRADORA",
+      "Atirador": "ATIRADOR",
       "Mago": "MAGO",
       "Assassino": "ASSASSINO",
       "Tanque": "TANQUE",
@@ -76,7 +76,7 @@
     },
     "funcoes": {
       "Lutador": "FIGHTER",
-      "Atiradora": "MARKSMAN",
+      "Atirador": "MARKSMAN",
       "Mago": "MAGE",
       "Assassino": "ASSASSIN",
       "Tanque": "TANK",

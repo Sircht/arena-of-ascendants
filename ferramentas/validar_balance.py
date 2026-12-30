@@ -5,9 +5,9 @@ import json, sys
 from pathlib import Path
 RAIZ = Path(__file__).resolve().parent.parent
 LIMITES = {"vida": (600, 2200), "velocidade": (100, 220), "forca": (0, 200), "poder_magico": (0, 200), "defesa_fisica": (0, 100), "resistencia_magica": (0, 100), "penetracao_fisica_pct": (0, 60), "penetracao_magica_pct": (0, 60)}
-# Teto por papel: assassino e atiradora batem mais, suporte e tanque entregam utilidade.
+# Teto por papel: assassino e atirador batem mais, suporte e tanque entregam utilidade.
 # So barra exagero absurdo, balance fino e decisao de quem joga.
-TETOS_DPS = {"Assassino": 650, "Atiradora": 600, "Lutador": 600, "Controle": 550, "Tanque": 500, "Suporte": 450}
+TETOS_DPS = {"Assassino": 650, "Atirador": 600, "Lutador": 600, "Mago": 550, "Tanque": 500, "Suporte": 450}
 TETO_DPS_PADRAO = 650
 PISO_DPS = 40
 def num(v):
