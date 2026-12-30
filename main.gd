@@ -8865,5 +8865,3 @@ func draw_combo() -> void:
 	# risco fino: quanto tempo falta para o combo acabar
 	var k := clampf(combo_left / COMBO_WINDOW, 0.0, 1.0)
 	draw_rect(Rect2(x - barra * k, y + 4.0, barra * k, 2.0), cor)
-(combo_left / COMBO_WINDOW, 0.0, 1.0)
-	draw_rect(Rect2(x - barra * k, y + 4.0, barra * k, 2.0), cor)
