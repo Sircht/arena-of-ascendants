@@ -24,7 +24,14 @@ static func heroi(g, cls: String, pe: Vector2, altura: float, raio: float, fim: 
 	var tex := MINI.inteira(caminho)
 	if tex != null and tex.get_width() > tex.get_height():
 		var tela := Rect2(-g.scr_off.x, 62.0, g.scr_size.x, fim - 62.0)
-		cena(g, tex, tela, pe.x, SPL.ease_out(t / 0.25))
+		# splash base: o centro do heroi na arte (data/splash_base.json) fica no pe,
+		# para rosto e arma nao cortarem quando o heroi nao esta no meio da cena
+		var foco := Vector2(0.5, 0.3)
+		if caminho.ends_with("/cena.webp"):
+			var f: Array = _foco_base(cls)
+			if f.size() >= 2:
+				foco = Vector2(float(f[0]), float(f[1]))
+		cena(g, tex, tela, pe.x, SPL.ease_out(t / 0.25), foco)
 		for lado in [tela.position.x, tela.end.x]:
 			var meio: float = lerpf(lado, pe.x, 0.86)
 			g.draw_polygon(PackedVector2Array([Vector2(lado, tela.position.y), Vector2(meio, tela.position.y), Vector2(meio, tela.end.y), Vector2(lado, tela.end.y)]),
@@ -34,13 +41,26 @@ static func heroi(g, cls: String, pe: Vector2, altura: float, raio: float, fim: 
 	arte(g, cls, pe, altura, t, forma)
 
 
-# cena que cobre "tela" cortando a sobra, sem deformar. O meio da arte fica em "centro_x".
-static func cena(g, tex: Texture2D, tela: Rect2, centro_x: float, alfa := 1.0) -> void:
+static var _splash_base := {}
+
+
+## Centro do heroi na splash base (data/splash_base.json), [x, y] em fracao da arte.
+static func _foco_base(cls: String) -> Array:
+	if _splash_base.is_empty():
+		var d: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://data/splash_base.json"))
+		_splash_base = d if d is Dictionary else {}
+	return _splash_base.get("foco", {}).get(cls, [])
+
+
+# cena que cobre "tela" cortando a sobra, sem deformar. O ponto "foco" da arte
+# (centro do heroi) fica em "centro_x", sem passar da borda da arte.
+static func cena(g, tex: Texture2D, tela: Rect2, centro_x: float, alfa := 1.0, foco := Vector2(0.5, 0.3)) -> void:
 	var metade := maxf(centro_x - tela.position.x, tela.end.x - centro_x)
 	var esc := maxf(metade * 2.0 / tex.get_width(), tela.size.y / tex.get_height())
 	var fonte := tela.size / esc
-	var x := tex.get_width() * 0.5 - (centro_x - tela.position.x) / esc
-	g.draw_texture_rect_region(tex, tela, Rect2(Vector2(x, (tex.get_height() - fonte.y) * 0.3), fonte), Color(1, 1, 1, alfa))
+	var x := clampf(tex.get_width() * foco.x - (centro_x - tela.position.x) / esc, 0.0, maxf(0.0, tex.get_width() - fonte.x))
+	var y := clampf(tex.get_height() * foco.y - fonte.y * 0.35, 0.0, maxf(0.0, tex.get_height() - fonte.y))
+	g.draw_texture_rect_region(tex, tela, Rect2(Vector2(x, y), fonte), Color(1, 1, 1, alfa))
 
 
 # círculo de luz no chão, na cor do herói
