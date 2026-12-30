@@ -27,6 +27,7 @@ static func rodar(sim) -> Array:
 	_queda_de_rede(sim)
 	_repor(sim)
 	_retomar_no_resgate(sim)
+	_login_sem_lembrar_resgata(sim)
 	_sessao_vencida(sim)
 	_item_solto()
 	_painel(sim)
@@ -218,7 +219,7 @@ static func _painel(sim) -> void:
 		_falha("o campo do código aparece por cima da janela aberta")
 	if P.click(sim, r, Vector2(5, 5)):
 		_falha("o painel engoliu clique de fora")
-	for motivo in ["invalido", "ja_seu", "bloqueado", "indisponivel", "erro", "rede", "sem_conta", "sem_sessao_salva", "sessao_vencida", "conta_diferente", "sessao"]:
+	for motivo in ["invalido", "ja_seu", "bloqueado", "indisponivel", "erro", "rede", "sem_conta", "sem_sessao_salva", "sessao_vencida", "conta_diferente", "sessao", "senha_recusada"]:
 		if P.mensagem({"ok": false, "motivo": motivo, "ate": 0}).begins_with("codigo."):
 			_falha("motivo %s sem texto" % motivo)
 
@@ -254,3 +255,24 @@ static func _aba_e_presente(sim) -> void:
 		_falha("comando presente não lista as skins: %s" % str(resp))
 	if adm.executar("presente", "Jogador", {"gold": 0}, {"online": true})["ok"]:
 		_falha("jogador comum não pode usar o comando presente")
+
+
+# login com e-mail e senha sem "Lembrar de mim": token atual resgata, nada gravado
+static func _login_sem_lembrar_resgata(sim) -> void:
+	var pedidos := _servidor(sim, [_certo()])
+	sim.acc_name = "Teste"
+	sim.supabase.sessao = {"access_token": "atual", "refresh_token": "r-atual", "user_id": "teste"}
+	sim.supabase.perfil = {"nome": "Teste", "versao": 4}
+	var caminho_antes: String = sim.supabase.sessao_path
+	sim.supabase.sessao_path = "user://teste_codigos_sem_lembrar.cfg"
+	sim.supabase.esquecer_sessao()
+	var caixa := {}
+	(func(): caixa["r"] = await sim.supabase.ao_entrar_conta("Teste")).call()
+	if not sim.supabase.logado_online() or FileAccess.file_exists(sim.supabase.sessao_path):
+		_falha("sem Lembrar de mim devia manter token atual sem gravar sessão")
+	var r: Dictionary = _resgatar(sim, "ABCD")
+	if not r["ok"]:
+		_falha("login sem Lembrar de mim não resgatou com token atual: %s" % str(r))
+	_entrou_uma_vez(sim, "login sem lembrar")
+	sim.supabase.sessao_path = caminho_antes
+	sim.acc_name = ""
