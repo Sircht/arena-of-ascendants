@@ -1,6 +1,6 @@
 # Códigos promocionais
 
-O jogador digita o código em **Perfil > Configurações > Resgatar código**. O jogo só envia o texto: quem
+O jogador digita o código na aba **Perfil > Resgatar código** (subaba própria, com ícone de presente). O jogo só envia o texto: quem
 decide se vale, consome o código e entrega o prêmio é o banco (Supabase).
 
 ## Ligar pela primeira vez
@@ -21,8 +21,12 @@ do Supabase. Não apague o segredo `codigos_promocionais_pepper` de lá, ou os c
 1. Abra `ferramentas/codigos_promocionais.bat`, cole a chave secreta e clique em **Conectar**. A chave fica
    só na memória da janela. Para não colar sempre, crie a variável de ambiente do Windows
    `ARENA_SUPABASE_CHAVE_SECRETA`.
-2. Dê nome ao lote, escolha a quantidade (até 1000), a validade em dias e o prêmio: ouro, itens da Coleção
-   (inclusive os pacotes Alpha e Beta inteiros) e itens do Mercado.
+2. Dê nome ao lote, escreva a mensagem do presente (o jogador lê ao resgatar), escolha a quantidade
+   (até 1000), a validade em dias e o prêmio: as skins que já existem ficam no grupo **Skins**
+   (Arauto da Fênix, Guardiã Lunar e Reflexo da Loucura), além dos pacotes Alpha e Beta, títulos,
+   molduras, imagens de perfil, itens do Mercado e Prata. No jogo, o console do adm (crase ou
+   `/admin presente`) lista as skins e lembra este caminho; gerar código nunca acontece dentro do
+   jogo, porque a chave secreta não pode entrar no cliente.
 3. **Gerar códigos** e, em seguida, **Salvar arquivo com os códigos**. É a única vez que eles aparecem: o
    banco não guarda o texto. Perdeu o arquivo, revogue o lote e gere outro.
 4. A lista mostra cada lote com não usados, usados, expirados e revogados. Clique num lote para ver código
@@ -55,12 +59,12 @@ As tentativas ficam 30 dias em `codigos_tentativas`, com o motivo real, sem o te
 - Contas só locais (sem internet ou sem conta online) não resgatam.
 - O limite por IP usa o endereço que o Supabase informa no cabeçalho `cf-connecting-ip`. O limite por conta
   não depende disso.
-- Se a conta já tiver o item, o código é consumido do mesmo jeito (o ouro soma).
+- Se a conta já tiver o item, o código é consumido do mesmo jeito e nada duplica (a Prata soma).
 
 ## Arquivos
 
 - Banco: `supabase/codigos_promocionais.sql`.
-- Jogo: `nucleo/codigos.gd` (resgate e recibos), `interface/hub/painel_codigo.gd` (tela), textos em
+- Jogo: `nucleo/codigos.gd` (resgate e recibos), `interface/hub/aba_codigo.gd` (aba), `interface/hub/painel_codigo.gd` (painel), textos em
   `data/hub_textos.json`, bloco `codigo`.
 - Ferramenta: `ferramentas/codigos_admin/` (fora do instalador por `export_presets.cfg`).
 - Provas: `supabase/testes/testar_codigos.py` (servidor, roda no gate), `supabase/testes/provar_telas.py`

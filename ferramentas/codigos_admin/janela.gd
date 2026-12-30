@@ -16,6 +16,7 @@ var _confirmado := Callable()
 var chave := LineEdit.new()
 var status := Label.new()
 var nome := LineEdit.new()
+var mensagem := LineEdit.new()
 var ouro := SpinBox.new()
 var busca := LineEdit.new()
 var itens := Tree.new()
@@ -139,6 +140,9 @@ func _montar_novo(v: BoxContainer) -> void:
 	nome.max_length = 60
 	nome.placeholder_text = "Nome do lote ou campanha"
 	_campo("Lote", v, nome)
+	mensagem.max_length = 200
+	mensagem.placeholder_text = "Um presente do adm para você!"
+	_campo("Mensagem", v, mensagem)
 	_numero(quantidade, 1, 1000, 10, "códigos")
 	_campo("Quantidade", v, quantidade)
 	_numero(dias, 0, 730, 30, "dias (0 = sem prazo)")
@@ -194,11 +198,14 @@ func _tabela(t: Tree, nomes: Array, pesos: Array) -> void:
 
 
 # ---------------------------------------------------------------- prêmio
-# tudo que existe no jogo e pode ser dado: pacotes, títulos, imagens de perfil e itens do Mercado
+# tudo que existe no jogo e pode ser dado: skins, pacotes, títulos, imagens de perfil e Mercado.
+# As skins avulsas (Arauto da Fênix, Guardiã Lunar, Reflexo da Loucura) entram no grupo Skins,
+# que é o presente que o adm gera código para entregar.
 func _listar_itens() -> void:
 	var raiz := itens.create_item()
 	var por_tipo := {"titulo": "Títulos", "icone": "Imagens de perfil"}
-	var grupos := {"Pacote Alpha": COL.itens_alpha(), "Pacote Beta": COL.itens_beta()}
+	var grupos := {"Skins": COL.itens_skins_avulsas(), "Pacote Alpha": COL.itens_alpha(),
+		"Pacote Beta": COL.itens_beta(), "Molduras": COL.itens_molduras_novas()}
 	for tipo in por_tipo:
 		grupos[por_tipo[tipo]] = (COL.catalogo() + COL.avatares_exclusivos()).filter(func(x): return x["tipo"] == tipo)
 	grupos["Mercado"] = JSON.parse_string(FileAccess.get_file_as_string("res://data/loja.json"))["itens"]
@@ -241,6 +248,8 @@ func premio() -> Dictionary:
 	var r := {}
 	if ouro.value > 0:
 		r["ouro"] = int(ouro.value)
+	if mensagem.text.strip_edges() != "":
+		r["mensagem"] = mensagem.text.strip_edges()
 	for g in itens.get_root().get_children():
 		for f in g.get_children():
 			if f.is_checked(0):
@@ -255,7 +264,9 @@ func _nomes(r: Dictionary) -> String:
 
 
 func _resumir() -> void:
-	resumo.text = "Escolha o prêmio de cada código." if premio().is_empty() else "Cada código dá: " + _nomes(premio())
+	var p := premio()
+	var sem_premio: bool = not p.has("ouro") and not p.has("colecao") and not p.has("mercado")
+	resumo.text = "Escolha o prêmio de cada código." if sem_premio else "Cada código dá: " + _nomes(p)
 
 
 # ---------------------------------------------------------------- ações
@@ -324,7 +335,7 @@ func abrir_lote() -> void:
 
 func gerar() -> void:
 	var p := premio()
-	if nome.text.strip_edges() == "" or p.is_empty():
+	if nome.text.strip_edges() == "" or not (p.has("ouro") or p.has("colecao") or p.has("mercado")):
 		_dizer("Dê um nome ao lote e escolha pelo menos um prêmio.", false)
 		return
 	var expira: Variant = null
@@ -338,6 +349,7 @@ func gerar() -> void:
 	novos = r["dados"]["codigos"]
 	novos_info = {"nome": nome.text.strip_edges(), "premio": _nomes(p), "validade": _data(expira) if expira != null else "sem prazo"}
 	nome.text = ""
+	mensagem.text = ""
 	await atualizar()
 	_dizer("%d códigos gerados. Salve o arquivo agora: o banco não guarda o texto e eles não aparecem de novo." % novos.size())
 

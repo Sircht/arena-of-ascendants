@@ -1,6 +1,7 @@
 extends RefCounted
-# PERFIL: resumo da conta, heróis mais jogados e histórico de partidas. Perfil, Conquistas e
-# Configurações formam um grupo com as mesmas subabas (opcoes), aberto pelo cartão da conta.
+# PERFIL: resumo da conta, heróis mais jogados e histórico de partidas. Perfil, Conquistas,
+# Resgatar código e Configurações formam um grupo com as mesmas subabas (opcoes), aberto pelo
+# cartão da conta.
 # Dados: nucleo/accounts.gd (get_profile e get_history), gravados ao fim de cada partida.
 
 const GUILD := preload("res://nucleo/guild.gd")
@@ -16,7 +17,8 @@ static var _pos := 0
 
 
 static func opcoes() -> Array:
-	return [["perfil", TX.t("perfil.titulo"), "perfil"], ["conquistas", TX.t("perfil.conquistas"), "trofeu"], ["config", TX.t("config.titulo"), "engrenagem"]]
+	return [["perfil", TX.t("perfil.titulo"), "perfil"], ["conquistas", TX.t("perfil.conquistas"), "trofeu"],
+		["codigo", TX.t("codigo.titulo"), "presente"], ["config", TX.t("config.titulo"), "engrenagem"]]
 
 
 # subabas do grupo: devolve true se o clique trocou de aba
