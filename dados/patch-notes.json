@@ -1,0 +1,223 @@
+{
+  "_LEIA": "Notas reais: release build-688 do GitHub e entradas do CHANGELOG.md do repo. Sem data quando a fonte nao traz data. Nota nova: copie um item, preencha versao, data, resumo, introducao, sistema, mudancas_herois e correcoes. Em mudancas_herois, direcao aceita buff, nerf, ajuste, correcao ou misto, e cada alteracao tem habilidade, atributo, antigo, novo e texto. Antigo e novo vazios quando a nota real nao traz numero.",
+  "notas": [
+    {
+      "id": "build-688",
+      "categoria": "Correções",
+      "titulo": "Alt-tab não joga, build-688",
+      "versao": "v0.1.86-alpha, build-688",
+      "data": "30/12/2026",
+      "resumo": "Sem foco na janela, teclas, mouse, gamepad, hover e sons não influenciam o jogo. Ao voltar, sem clique ou tecla fantasma.",
+      "introducao": [
+        "Sem foco na janela, teclas, mouse, gamepad, hover e sons não influenciam o jogo. Ao voltar, sem clique ou tecla fantasma."
+      ],
+      "sistema": [
+        {
+          "titulo": "Splashart base e escolha de skin",
+          "texto": "A mesma build traz a splashart base nova dos 17 heróis e a escolha de skin na seleção, com a HUD da sala visível durante a escolha."
+        }
+      ],
+      "mudancas_herois": [],
+      "correcoes": [
+        {
+          "titulo": "Janela sem foco",
+          "texto": "Sem foco na janela (alt-tab), teclas, mouse, gamepad, hover e sons não influenciam o jogo."
+        },
+        {
+          "titulo": "Retorno para a janela",
+          "texto": "Ao voltar para a janela, nenhum clique ou tecla fantasma entra na partida."
+        }
+      ],
+      "fonte": "Release v0.1.86-alpha, 30/12/2026",
+      "link": "https://github.com/Sircht/arena-of-ascendants/releases/tag/build-688"
+    },
+    {
+      "id": "sirius-trovao-ancestral",
+      "categoria": "Atualização",
+      "titulo": "Sirius, o Trovão Ancestral",
+      "versao": "Diário de desenvolvimento",
+      "data": "Data não informada na fonte",
+      "resumo": "Herói novo de longo alcance com duas formas. Acertar heróis junta Energia Arcana e a tecla C o transforma em Raijin, o lobo do trovão.",
+      "introducao": [
+        "Herói novo de longo alcance com duas formas. Acertar heróis junta Energia Arcana e a tecla C o transforma em Raijin, o lobo do trovão."
+      ],
+      "sistema": [],
+      "mudancas_herois": [
+        {
+          "heroi_id": "sirius",
+          "direcao": "ajuste",
+          "selo": "Novo herói",
+          "justificativa": "Herói novo de longo alcance com duas formas. Acertar heróis junta Energia Arcana e a tecla C o transforma em Raijin, o lobo do trovão.",
+          "alteracoes": [
+            {
+              "habilidade": "Centelha Arcana, Lança do Trovão, Julgamento Celestial e Transposição Voltaica",
+              "atributo": "Forma Sirius",
+              "antigo": "",
+              "novo": "",
+              "texto": "Centelha Arcana no básico, Lança do Trovão no Q segurando para carregar, Julgamento Celestial no E caindo por cima de parede e atordoando no centro, Transposição Voltaica no Shift sem levar dano no caminho."
+            },
+            {
+              "habilidade": "Presas Voltaicas, Rugido Trovejante, Caçada Celestial, Salto Fulminante e Ira de Raijin",
+              "atributo": "Forma Raijin",
+              "antigo": "",
+              "novo": "",
+              "texto": "Presas Voltaicas, Rugido Trovejante, Caçada Celestial com três lobos, Salto Fulminante e Ira de Raijin, feixe que gira devagar."
+            },
+            {
+              "habilidade": "Energia Arcana",
+              "atributo": "Retorno de forma",
+              "antigo": "",
+              "novo": "",
+              "texto": "Oito segundos sem acertar e a energia começa a cair. No zero, Raijin volta a ser Sirius."
+            }
+          ]
+        }
+      ],
+      "correcoes": [],
+      "fonte": "Diário de desenvolvimento, CHANGELOG do repo",
+      "link": "https://github.com/Sircht/arena-of-ascendants/blob/main/CHANGELOG.md"
+    },
+    {
+      "id": "boreas-coveiro-espectral",
+      "categoria": "Atualização",
+      "titulo": "Skin Coveiro Espectral do Boreas",
+      "versao": "Diário de desenvolvimento",
+      "data": "Data não informada na fonte",
+      "resumo": "Chapéu de aba larga, casaco rasgado, braço de osso aceso e lanterna de almas no lugar do cajado. Só visual, os números são os mesmos.",
+      "introducao": [
+        "Chapéu de aba larga, casaco rasgado, braço de osso aceso e lanterna de almas no lugar do cajado. Só visual, os números são os mesmos."
+      ],
+      "sistema": [],
+      "mudancas_herois": [
+        {
+          "heroi_id": "boreas",
+          "direcao": "ajuste",
+          "selo": "Ajuste visual",
+          "justificativa": "Skin nova, só visual. Os números são os mesmos.",
+          "alteracoes": [
+            {
+              "habilidade": "Habilidades da skin Coveiro Espectral",
+              "atributo": "Visual",
+              "antigo": "",
+              "novo": "",
+              "texto": "As skills mudam de cara em verde de alma: a Lança deixa fios de espírito, a Muralha vira fileira de lápides de gelo e a suprema abre uma cova de onde sobem almas."
+            },
+            {
+              "habilidade": "Dano, área, tempo e vida da muralha",
+              "atributo": "Números",
+              "antigo": "Sem mudança",
+              "novo": "Sem mudança",
+              "texto": "Dano, área, tempo e vida da muralha não mudam."
+            }
+          ]
+        }
+      ],
+      "correcoes": [],
+      "fonte": "Diário de desenvolvimento, CHANGELOG do repo",
+      "link": "https://github.com/Sircht/arena-of-ascendants/blob/main/CHANGELOG.md"
+    },
+    {
+      "id": "raijin-peso",
+      "categoria": "Balanceamento",
+      "titulo": "Raijin maior, com mais peso, e Sirius mais lento conjurando",
+      "versao": "Diário de desenvolvimento",
+      "data": "Data não informada na fonte",
+      "resumo": "O lobo ficou cerca de 40 por cento maior e ganhou peso no movimento. Carregar a Lança do Trovão e conjurar o Julgamento Celestial seguram mais o Sirius.",
+      "introducao": [
+        "O lobo ficou cerca de 40 por cento maior e ganhou peso no movimento. Carregar a Lança do Trovão e conjurar o Julgamento Celestial seguram mais o Sirius."
+      ],
+      "sistema": [],
+      "mudancas_herois": [
+        {
+          "heroi_id": "sirius",
+          "direcao": "nerf",
+          "selo": "Reduzido",
+          "justificativa": "O lobo ficou cerca de 40 por cento maior e ganhou peso no movimento. A área em que Raijin leva dano não mudou.",
+          "alteracoes": [
+            {
+              "habilidade": "Lança do Trovão (Q)",
+              "atributo": "Velocidade ao carregar",
+              "antigo": "70 por cento",
+              "novo": "25 por cento",
+              "texto": "Carregar a Lança do Trovão deixa o Sirius mais lento."
+            },
+            {
+              "habilidade": "Julgamento Celestial (E)",
+              "atributo": "Tempo de conjuração, só na forma humana",
+              "antigo": "0,3 segundo",
+              "novo": "0,5 segundo",
+              "texto": "Conjurar o Julgamento Celestial segura o Sirius por mais tempo."
+            },
+            {
+              "habilidade": "Julgamento Celestial (E)",
+              "atributo": "Velocidade ao conjurar, só na forma humana",
+              "antigo": "40 por cento",
+              "novo": "15 por cento",
+              "texto": "Durante a conjuração, o Sirius anda mais devagar."
+            }
+          ]
+        }
+      ],
+      "correcoes": [],
+      "fonte": "Diário de desenvolvimento, CHANGELOG do repo",
+      "link": "https://github.com/Sircht/arena-of-ascendants/blob/main/CHANGELOG.md"
+    },
+    {
+      "id": "aurelia-tempo-maca",
+      "categoria": "Correções",
+      "titulo": "Golpe da Aurelia no tempo da maça",
+      "versao": "Diário de desenvolvimento",
+      "data": "Data não informada na fonte",
+      "resumo": "O corte de luz do básico agora sai junto com a maça e gira para o mesmo lado que ela. Só visual.",
+      "introducao": [
+        "O corte de luz do básico agora sai junto com a maça e gira para o mesmo lado que ela. Só visual."
+      ],
+      "sistema": [],
+      "mudancas_herois": [
+        {
+          "heroi_id": "aurelia",
+          "direcao": "correcao",
+          "selo": "Corrigido",
+          "justificativa": "Correção visual do tempo do golpe. Dano, alcance e tempo do ataque não mudam.",
+          "alteracoes": [
+            {
+              "habilidade": "Ataque básico",
+              "atributo": "Tempo e lado do corte de luz",
+              "antigo": "Corte depois do movimento, para o lado contrário",
+              "novo": "Corte junto com a maça, para o mesmo lado",
+              "texto": "Vale para a Aurelia normal e para a Guardiã Lunar."
+            }
+          ]
+        }
+      ],
+      "correcoes": [],
+      "fonte": "Diário de desenvolvimento, CHANGELOG do repo",
+      "link": "https://github.com/Sircht/arena-of-ascendants/blob/main/CHANGELOG.md"
+    },
+    {
+      "id": "heroi-que-cai-cor",
+      "categoria": "Correções",
+      "titulo": "Herói que cai mantém a cor",
+      "versao": "Diário de desenvolvimento",
+      "data": "Data não informada na fonte",
+      "resumo": "O corpo de quem morre não fica mais branco no chão. Nenhum número de luta mudou.",
+      "introducao": [
+        "O corpo de quem morre não fica mais branco no chão. Nenhum número de luta mudou."
+      ],
+      "sistema": [],
+      "mudancas_herois": [],
+      "correcoes": [
+        {
+          "titulo": "Cor do corpo ao cair",
+          "texto": "O clarão do último golpe travava aceso até o corpo sumir. Gelo e invisibilidade travavam do mesmo jeito."
+        },
+        {
+          "titulo": "Números de luta",
+          "texto": "Corrigido sem tocar em dano, vida ou tempo de retorno."
+        }
+      ],
+      "fonte": "Diário de desenvolvimento, CHANGELOG do repo",
+      "link": "https://github.com/Sircht/arena-of-ascendants/blob/main/CHANGELOG.md"
+    }
+  ]
+}

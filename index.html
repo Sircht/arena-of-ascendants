@@ -3,82 +3,170 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Arena of Ascendants — PVP de arena em Godot 4</title>
-<meta name="description" content="Arena of Ascendants: PVP de arena top-down 2.5D (HD-2D) em pixel art de fantasia épica, feito em Godot 4. Seis heróis, Modo Caos com draft de cartas, cidade-lobby e multiplayer LAN.">
-<style>
-:root{--bg:#0b0a14;--panel:#17142a;--line:#342c5c;--text:#f2eefc;--muted:#b9b0d8;--gold:#f5c86b;--violet:#9b6bff}
-*{box-sizing:border-box}
-body{margin:0;background:radial-gradient(1000px 500px at 50% -10%,#35235f 0,var(--bg) 60%);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.6}
-main{max-width:1040px;margin:0 auto;padding:0 20px 64px}
-header{text-align:center;padding:56px 0 24px}
-h1{font-size:clamp(2.2rem,6vw,4rem);margin:0 0 8px;letter-spacing:.02em;color:var(--gold)}
-.tagline{color:var(--muted);font-size:1.15rem;max-width:760px;margin:0 auto}
-.keyart{width:100%;height:auto;border:1px solid var(--line);border-radius:16px;margin:28px 0 8px;box-shadow:0 24px 60px rgba(0,0,0,.55)}
-.cta{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;margin:28px 0 8px}
-.cta a{display:inline-block;padding:13px 26px;border-radius:999px;text-decoration:none;font-weight:700}
-.cta .primary{background:linear-gradient(135deg,var(--violet),#5b3df0);color:#fff}
-.cta .secondary{border:1px solid var(--line);color:var(--text)}
-h2{color:var(--gold);margin:48px 0 14px;font-size:1.7rem}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px 20px}
-.card h3{margin:0 0 4px;font-size:1.15rem}
-.card .title{color:var(--violet);font-style:italic;margin:0 0 8px}
-.card p{margin:0;color:var(--muted)}
-ul{color:var(--muted);padding-left:22px}
-li{margin:6px 0}
-strong{color:var(--text)}
-footer{border-top:1px solid var(--line);margin-top:56px;padding-top:20px;color:var(--muted);text-align:center;font-size:.92rem}
-footer a{color:var(--gold)}
-</style>
+<title>Arena of Ascendants, PvP de arena 3D</title>
+<meta name="description" content="Arena of Ascendants: PvP de arena 3D em Godot para Windows. Dezessete heróis, rodada de 120 segundos, cartas entre rodadas e escolha de skin na seleção. Baixe a build mais recente.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/site.css">
 </head>
 <body>
-<main>
-<header>
-<h1>Arena of Ascendants</h1>
-<p class="tagline">PVP de arena top-down 2.5D (HD-2D) em pixel art de fantasia épica, feito em Godot 4 para Windows. Seis heróis com kits completos lutam em arenas com zona que fecha, buffs no mapa e — no Modo Caos — draft de cartas que transformam a build a cada rodada.</p>
-<img class="keyart" src="docs/key-art.jpg" alt="Key art dos seis heróis de Arena of Ascendants">
-<div class="cta">
-<a class="primary" href="https://github.com/Sircht/arena-of-ascendants/releases/latest">Baixar a build mais recente (Windows)</a>
-<a class="secondary" href="https://github.com/Sircht/arena-of-ascendants">Ver o projeto no GitHub</a>
-</div>
+<a class="pular" href="#herois">Pular para os heróis</a>
+<header class="topo">
+  <a class="marca" href="#inicio" aria-label="Arena of Ascendants, início">ARENA OF <strong>ASCENDANTS</strong></a>
+  <nav class="menu" aria-label="Principal">
+    <a href="#inicio">Início</a>
+    <a href="#herois">Heróis</a>
+    <a href="#patch-notes">Patch Notes</a>
+    <a href="#comunidade">Comunidade</a>
+  </nav>
+  <a class="botao botao-ouro botao-topo" data-link-download href="https://github.com/Sircht/arena-of-ascendants/releases/latest/download/ArenaOfAscendants-Setup.exe">Baixar</a>
 </header>
 
-<h2>Heróis</h2>
-<div class="grid">
-<div class="card"><h3>Valeron</h3><p class="title">a Lâmina de Brasa</p><p>Guerreiro de espada e fogo; combos, controle e o Quebra-Terra.</p></div>
-<div class="card"><h3>Lyra</h3><p class="title">a Flecha do Vento</p><p>Arqueira de tiro carregado, flecha perfurante e armadilhas.</p></div>
-<div class="card"><h3>Thalion</h3><p class="title">o Coração do Inverno</p><p>Mago de gelo; acumula Frio até congelar, muralha e Zero Absoluto.</p></div>
-<div class="card"><h3>Nyxar</h3><p class="title">o Arauto do Eclipse</p><p>Mago sombrio de orbes teleguiados, corrente de almas e buraco negro.</p></div>
-<div class="card"><h3>Brom</h3><p class="title">o Inabalável</p><p>Tanque de martelo e fúria; vira o Colosso na suprema.</p></div>
-<div class="card"><h3>Vesper</h3><p class="title">a Sem-Rosto</p><p>Assassina de adagas gêmeas; invisibilidade, marca da morte e execução.</p></div>
-</div>
-<p>Cada herói tem ataque básico, habilidades no Q e no E, suprema no R e dash no Shift.</p>
+<main id="inicio">
+  <section class="palco" aria-label="Herói em destaque">
+    <div class="palco-arte" aria-hidden="true">
+      <img id="palco-img-a" alt="">
+      <img id="palco-img-b" alt="">
+      <div class="palco-veu"></div>
+      <span class="palco-letra" id="palco-letra">V</span>
+    </div>
+    <div class="palco-texto">
+      <p class="olho" id="palco-olho">Lutador, dificuldade 1 de 3</p>
+      <h1 id="palco-nome">VALERON</h1>
+      <p class="palco-titulo" id="palco-titulo">o Cavaleiro da Chama Eterna</p>
+      <p class="palco-frase" id="palco-frase">Avança, aguenta o tranco e pune quem erra.</p>
+      <p class="palco-jogo">PvP de arena 3D para Windows, feito em Godot. Dezessete heróis, rodada de 120 segundos, vitória só por pontos e cartas entre rodadas que mudam a sua build.</p>
+      <div class="acoes">
+        <a class="botao botao-ouro" data-link-download href="https://github.com/Sircht/arena-of-ascendants/releases/latest/download/ArenaOfAscendants-Setup.exe">Baixar para Windows</a>
+        <a class="botao botao-contorno" href="#herois">Ver heróis</a>
+      </div>
+      <p class="palco-meta" id="palco-meta">Carregando a build mais recente.</p>
+    </div>
+    <div class="palco-seletor" role="tablist" aria-label="Trocar herói do palco" id="palco-seletor"></div>
+    <button class="palco-pausa" id="palco-pausa" type="button" aria-pressed="false">Pausar rotação</button>
+  </section>
 
-<h2>Modos de jogo</h2>
-<ul>
-<li><strong>1x1 e 3x3</strong> — vagas vazias são preenchidas por bots.</li>
-<li><strong>Modo Caos</strong> — todos contra todos com draft de cartas entre rodadas: cartas comuns, raras, lendárias e malditas, com níveis ao repetir.</li>
-<li><strong>Treino</strong> — sala para testar heróis, skills e números.</li>
-<li><strong>Cidade de Pedraluz</strong> — lobby jogável com Portal da Fila, Salão dos Heróis, Taverna, Mercado, Quadro de Missões e Fonte dos Desejos.</li>
-</ul>
+  <section class="faixa" aria-label="O jogo em números">
+    <div><strong>17</strong><span>heróis jogáveis</span></div>
+    <div><strong>120s</strong><span>por rodada</span></div>
+    <div><strong>Cartas</strong><span>entre rodadas</span></div>
+    <div><strong>Solo e sala</strong><span>Ascensão e rede</span></div>
+  </section>
 
-<h2>Sistemas</h2>
-<ul>
-<li>Contas locais com XP, nível, conquistas, missões, perfil e histórico/KDA por herói; ouro por partida e materiais de progressão.</li>
-<li>Oficina de cosméticos e mercado entre jogadores, com ordens de compra e venda.</li>
-<li>Mapas variados — Ruínas Celestes, Floresta, Deserto, Gelo, Vulcão e Jardim Flutuante — com editor de mapas próprio.</li>
-<li>Interface em português e inglês.</li>
-<li>Multiplayer por rede local/virtual (LAN, Hamachi, Radmin, ZeroTier) via ENet/UDP na porta 7777, com anfitrião autoritativo.</li>
-<li>Pacote de áudio completo: centenas de efeitos sonoros, ambientes por bioma e músicas de seleção, combate e cidade.</li>
-</ul>
+  <section class="secao" id="herois">
+    <p class="olho">Elenco</p>
+    <h2>Dezessete heróis, um só sai de pé</h2>
+    <p class="secao-intro">Busque pelo nome ou filtre pelo papel. Abra a ficha para ver a splash, a história e as cinco habilidades de cada herói.</p>
+    <div class="ferramentas">
+      <label class="busca"><span>Buscar herói</span><input id="busca-heroi" type="search" placeholder="Nome, título ou papel" autocomplete="off"></label>
+      <div class="filtros" id="filtros-papel" role="group" aria-label="Filtrar por papel"></div>
+    </div>
+    <p class="contagem" id="contagem-herois" aria-live="polite"></p>
+    <div class="grade" id="grade-herois"></div>
+    <p class="vazio" id="herois-vazio" hidden>Nenhum herói com esse nome ou papel. Limpe a busca para ver o elenco inteiro.</p>
+  </section>
 
-<h2>Como jogar</h2>
-<p>Baixe a build de Windows mais recente na página de releases do projeto, ou clone o repositório e abra a pasta no Godot 4.x (project.godot), rodando com F5. Para jogar em rede, um jogador hospeda e os demais entram pelo IP do anfitrião na porta 7777.</p>
+  <section class="secao secao-modos" aria-label="Como se joga">
+    <p class="olho">Como se joga</p>
+    <h2>Ascensão, rodada curta, decisão toda hora</h2>
+    <div class="modos">
+      <article><span>01</span><h3>Escolha e skin</h3><p>Confirme o herói e use os segundos seguintes para escolher a skin, com a sua equipe e os adversários ainda na tela.</p></article>
+      <article><span>02</span><h3>Rodada de 120 segundos</h3><p>Vitória só por pontos. Quando o relógio zera, a zona aperta e mata até alguém cair, empate não existe.</p></article>
+      <article><span>03</span><h3>Carta entre rodadas</h3><p>Toda rodada termina com escolha de carta. A build muda no meio da partida e o herói que você conhece vira outro problema.</p></article>
+      <article><span>04</span><h3>Solo ou sala com amigos</h3><p>Jogue a Ascensão solo contra bots ou hospede uma sala e chame a galera. O Dojo fica aberto para treinar kit sem fog.</p></article>
+    </div>
+  </section>
+
+  <section class="secao" id="patch-notes">
+    <p class="olho">Atualizações</p>
+    <h2>Patch Notes</h2>
+    <p class="secao-intro">O que mudou de verdade, direto da release publicada e do diário de desenvolvimento do projeto. Filtre por categoria, por herói ou pelo tipo de mudança.</p>
+    <div class="filtros" id="filtros-patch" role="group" aria-label="Filtrar patch notes por categoria"></div>
+    <div class="ferramentas ferramentas-patch">
+      <label class="busca"><span>Herói afetado</span><select id="filtro-heroi-patch"></select></label>
+      <label class="busca"><span>Tipo de mudança</span><select id="filtro-tipo-patch"></select></label>
+    </div>
+    <p class="contagem" id="contagem-notas" aria-live="polite"></p>
+    <div class="notas" id="lista-notas"></div>
+    <p class="vazio" id="notas-vazio" hidden>Nenhuma nota com esses filtros. Limpe um filtro para ver mais.</p>
+    <article class="leitura" id="leitura-nota" hidden>
+      <button class="fechar" id="fechar-nota" type="button">Fechar leitura</button>
+      <p class="olho" id="leitura-meta"></p>
+      <h3 id="leitura-titulo"></h3>
+      <p class="leitura-resumo" id="leitura-resumo"></p>
+      <div class="leitura-grade">
+        <nav class="sumario" id="leitura-sumario" aria-label="Sumário da nota"></nav>
+        <div id="leitura-corpo"></div>
+      </div>
+      <p><a id="leitura-link" href="#" target="_blank" rel="noopener">Ver a fonte no GitHub</a></p>
+    </article>
+  </section>
+
+  <section class="secao download" id="download">
+    <p class="olho">Download</p>
+    <h2>Entre na arena hoje</h2>
+    <div class="download-caixa">
+      <div>
+        <p class="download-versao" id="download-versao">Build mais recente</p>
+        <ul class="download-dados" id="download-dados"></ul>
+        <ol class="passos">
+          <li>Baixe o instalador e execute. Ele instala o jogo, cria os atalhos e o desinstalador.</li>
+          <li>Se o Windows SmartScreen avisar editor desconhecido, clique em Mais informações e depois em Executar assim mesmo. O instalador ainda não tem certificado de assinatura.</li>
+          <li>Abra o launcher. Ele confere e baixa as atualizações sozinho nas próximas vezes.</li>
+        </ol>
+      </div>
+      <div class="download-acao">
+        <a class="botao botao-ouro botao-grande" data-link-download href="https://github.com/Sircht/arena-of-ascendants/releases/latest/download/ArenaOfAscendants-Setup.exe">Baixar para Windows</a>
+        <a class="link-discreto" id="link-release" href="https://github.com/Sircht/arena-of-ascendants/releases/latest" target="_blank" rel="noopener">Ver a release no GitHub</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="secao" id="comunidade">
+    <p class="olho">Comunidade</p>
+    <h2>Jogue, assista, ajude a testar</h2>
+    <p class="secao-intro">O jogo está em alpha e cresce com playtest de verdade. Quem entra agora ajuda a decidir o que fica.</p>
+    <div class="comunidade">
+      <a class="cartao-link" data-link="discord" href="https://discord.gg/SbBP7geYQZ" target="_blank" rel="noopener"><strong>Discord</strong><span>Patch notes, salas de voz e gente para jogar.</span></a>
+      <a class="cartao-link" data-link="youtube" href="https://www.youtube.com/@ArenaOfAscendantsGame" target="_blank" rel="noopener"><strong>YouTube</strong><span>Vídeos de desenvolvimento e das builds novas.</span></a>
+      <a class="cartao-link" data-link="github" href="https://github.com/Sircht/arena-of-ascendants" target="_blank" rel="noopener"><strong>GitHub</strong><span>Releases, código e o diário de desenvolvimento.</span></a>
+    </div>
+  </section>
+
+  <section class="chamada-final">
+    <h2>A próxima rodada começa com você dentro</h2>
+    <a class="botao botao-ouro botao-grande" data-link-download href="https://github.com/Sircht/arena-of-ascendants/releases/latest/download/ArenaOfAscendants-Setup.exe">Baixar Arena of Ascendants</a>
+  </section>
+</main>
 
 <footer>
-<p>Arena of Ascendants — projeto em desenvolvimento ativo, feito em Godot 4 (GDScript).<br>
-Todos os direitos reservados. Código e builds em <a href="https://github.com/Sircht/arena-of-ascendants">github.com/Sircht/arena-of-ascendants</a>.</p>
+  <p><strong>Arena of Ascendants</strong>, por Sircht Interactive. Projeto em desenvolvimento ativo, feito em Godot.</p>
+  <p><a href="#herois">Heróis</a> · <a href="#patch-notes">Patch Notes</a> · <a href="#download">Download</a> · <a href="#comunidade">Comunidade</a></p>
 </footer>
-</main>
+
+<div class="ficha-fundo" id="ficha-fundo" hidden>
+  <article class="ficha" role="dialog" aria-modal="true" aria-labelledby="ficha-nome">
+    <button class="fechar" id="fechar-ficha" type="button">Fechar</button>
+    <div class="ficha-arte"><img id="ficha-img" alt=""></div>
+    <div class="ficha-corpo">
+      <p class="olho" id="ficha-olho"></p>
+      <h3 id="ficha-nome"></h3>
+      <p class="palco-titulo" id="ficha-titulo"></p>
+      <p id="ficha-frase"></p>
+      <p class="ficha-terra" id="ficha-terra"></p>
+      <p id="ficha-lore"></p>
+      <h4>Habilidades</h4>
+      <ul class="habilidades" id="ficha-habilidades"></ul>
+      <div class="ficha-nav">
+        <button type="button" id="ficha-anterior">Herói anterior</button>
+        <span id="ficha-posicao"></span>
+        <button type="button" id="ficha-proximo">Próximo herói</button>
+      </div>
+    </div>
+  </article>
+</div>
+
+<script src="js/site.js" defer></script>
 </body>
 </html>

@@ -1,0 +1,761 @@
+{
+ "_LEIA": "Dados dos herois do site. Fonte: data/balance.json, data/personagens_lore.json e data/splash_base.json do jogo. Arte aponta para a cena.webp da main, trocar a splash no jogo atualiza o site. Heroi em destaque no topo e a lista palco.",
+ "palco": [
+  "valeron",
+  "aurelia",
+  "atlas",
+  "vesper",
+  "selenne",
+  "sirius"
+ ],
+ "herois": [
+  {
+   "id": "aion",
+   "classe_interna": "aion",
+   "nome": "Aion",
+   "titulo": "o Último Éon",
+   "papel": "Controle",
+   "dificuldade": 3.0,
+   "frase": "Tecla C troca de forma (recarga de 6 s). Tecelão das Eras é frágil e seguro de longe. Ponteiro do Ocaso é combo de espada forte e exposto, golpeando no lugar. Passiva Última Hora marca, gera Areia e amplia a próxima skill.",
+   "terra": "Anterior às eras",
+   "lore": "Aion é o sétimo, primordial do tempo, anterior às eras. De longe é o Tecelão das Eras, círculos de conjuração nas mãos e aura de relógio celestial nas costas. De perto vira o Ponteiro do Ocaso, espada ponteiro dourada e ponteiros como lanças nas costas. A tecla C troca a forma e o kit inteiro.",
+   "cor": "#c9a2ff",
+   "foco": [
+    0.21,
+    0.22
+   ],
+   "arte": "https://raw.githubusercontent.com/Sircht/arena-of-ascendants/main/assets/aion/cena.webp",
+   "habilidades": [
+    {
+     "tecla": "Básico",
+     "nome": "Ponteiro",
+     "desc": "Tecelão das Eras: projétil de areia de. Ponteiro do Ocaso: combo de espada de no lugar, sem avanço, e + de dano por acerto seguido (até vezes). Terceiro acerto seguido no mesmo alvo solta onda de areia e lentidão. Passiva Última Hora: a cada s marca o inimigo visível mais perto por s; acertar o marcado reduz recargas e gera Areia ( = próxima skill ampliada)."
+    },
+    {
+     "tecla": "Q",
+     "nome": "Corte do Segundo",
+     "desc": "Tecelão das Eras: projétil de areia de que atravessa o primeiro alvo, com dano reduzido no segundo. Ponteiro do Ocaso: dash de cortando quem atravessar, de dano, sem invulnerável. Com Areia cheia, volta cortando na volta."
+    },
+    {
+     "tecla": "E",
+     "nome": "Bolha de Duração",
+     "desc": "Tecelão das Eras: Bolha de Duração longe e maior por s, inimigo lento e sem recarregar, aliado recarrega rápido. Ponteiro do Ocaso: arremessa o ponteiro em linha (); se acertar um inimigo, teleporta para trás dele, causa de dano, marca o alvo por s e deixa lento. Parede bloqueia. Se errar, a recarga cai para s. Com Areia cheia, o dano do arremesso sobe."
+    },
+    {
+     "tecla": "R, suprema",
+     "nome": "Fim das Eras",
+     "desc": "Tecelão das Eras: canaliza s (interrompível) e para o tempo numa área mirada de longe por s, dano no fim pelo tempo parado. Ponteiro do Ocaso: canaliza s e chama ponteiros como lanças na área perto, de dano cada uma."
+    },
+    {
+     "tecla": "Shift",
+     "nome": "Passo Anterior",
+     "desc": "Um holograma seu repete o que você fez há s. O dash volta exatamente para o holograma. Não recupera vida."
+    }
+   ]
+  },
+  {
+   "id": "anthares",
+   "classe_interna": "anthares",
+   "nome": "Anthares",
+   "titulo": "o Rei da Estrela Vermelha",
+   "papel": "Lutador",
+   "dificuldade": 2.0,
+   "frase": "Quanto mais ele acerta, mais longe a lâmina alcança.",
+   "terra": "O reino debaixo da estrela vermelha",
+   "lore": "No reino de Anthares não existe noite: uma estrela vermelha gigante ocupa metade do céu e nunca se põe. O rei acendeu a própria lança nela e desde então julga tudo do mesmo jeito, um contra um, longe de todo mundo. Não tem corte, não tem exército e não aceita ajuda. Quem ele chama entra no anel e só um sai.",
+   "cor": "#ff5a3c",
+   "foco": [
+    0.42,
+    0.2
+   ],
+   "arte": "https://raw.githubusercontent.com/Sircht/arena-of-ascendants/main/assets/anthares/cena.webp",
+   "habilidades": [
+    {
+     "tecla": "Básico",
+     "nome": "Corte Real",
+     "desc": "Dois cortes largos e um de cima para baixo, mais pesado. A lâmina acesa alcança mais longe."
+    },
+    {
+     "tecla": "Q",
+     "nome": "Maré de Fogo",
+     "desc": "Uma onda de fogo corre em linha reta e atravessa todos os inimigos no caminho."
+    },
+    {
+     "tecla": "E",
+     "nome": "Exílio",
+     "desc": "Estocada longa que espeta o primeiro inimigo e arremessa ele para onde está o mouse."
+    },
+    {
+     "tecla": "R, suprema",
+     "nome": "Duelo Real",
+     "desc": "Trava no inimigo mais perto do mouse e leva só ele para outro plano por s. Ninguém de fora acerta nem cura vocês dois. As lanças fecham até ficarem cara a cara, e o último golpe desce. A marca no chão avisa s antes: correr para longe, esquivar na hora ou atordoar o Anthares faz a ult falhar, e metade da barra volta. Sem alvo no alcance, ela não sai."
+    },
+    {
+     "tecla": "Shift",
+     "nome": "Marcha do Rei",
+     "desc": "Anda mais rápido por s. Nada empurra, atordoa ou deixa ele lento, e o chão queima atrás dele."
+    }
+   ]
+  },
+  {
+   "id": "atlas",
+   "classe_interna": "atlas",
+   "nome": "Atlas",
+   "titulo": "o Guardião Celestial",
+   "papel": "Tanque",
+   "dificuldade": 2.0,
+   "frase": "Tanque controlador de zona: puxa todo mundo para a órbita, levanta pilares destrutíveis e derruba o firmamento. Parado, ganha placas que reduzem o dano. Andar derruba as placas.",
+   "terra": "O Firmamento Partido",
+   "lore": "Atlas carrega a esfera do céu nas costas desde que o firmamento rachou. O corpo dele é pedra cinza maciça em tons facetados, placa sobre placa, sem cor nenhuma: a única cor que ele carrega é o céu azul da esfera, os anéis e o selo dourados. Ele não persegue ninguém. Ele decide onde a luta acontece, puxa todo mundo para a órbita e, quando a esfera cai, o céu cai junto.",
+   "cor": "#57c8ff",
+   "foco": [
+    0.68,
+    0.22
+   ],
+   "arte": "https://raw.githubusercontent.com/Sircht/arena-of-ascendants/main/assets/atlas/cena.webp",
+   "habilidades": [
+    {
+     "tecla": "Básico",
+     "nome": "Socos do Firmamento",
+     "desc": "Socos alternados de pedra com o tronco girando junto, um braço de cada vez. O terceiro é marretada dos dois punhos para baixo, com dano em volta dele. Passiva Placas do Firmamento: parado, ganha 1 placa a cada s (até ), cada placa reduz o dano recebido em. Andar derruba as placas."
+    },
+    {
+     "tecla": "Q",
+     "nome": "Órbita Celeste",
+     "desc": "A esfera gira e puxa quem está na área marcada para o centro dela por s, com dano por tick e lentidão."
+    },
+    {
+     "tecla": "E",
+     "nome": "Pilares do Firmamento",
+     "desc": "Ele bate as palmas e a parede de pedra cinza emerge do chão: pilares em arco barram passagem e tiro por s e têm vida própria, dá para derrubar. Pilar que surge onde um inimigo está joga ele para cima, com dano e atordoamento."
+    },
+    {
+     "tecla": "R, suprema",
+     "nome": "Queda do Firmamento",
+     "desc": "Ergue o braço alcançando o céu e puxa a gravidade para baixo na frente: o firmamento cai na área marcada, só dano pesado em área, sem puxar ninguém."
+    },
+    {
+     "tecla": "Shift",
+     "nome": "Marcha do Colosso",
+     "desc": "Corrida gradual controlada pelo mouse por s: sai pesado, acelera sem parar e vira cada vez pior conforme embala. O WASD não comanda a corrida. Ao encostar em inimigo, reboca ele na frente empurrando enquanto corre, soltando no fim, na distância máxima ou na parede. Bater na parede com o inimigo rebocado dá dano extra e atordoa mais. O impacto joga quem estiver perto para cima, mais forte quanto mais velocidade juntou. Apertar Shift de novo encerra batendo no chão."
+    }
+   ]
+  },
+  {
+   "id": "aurelia",
+   "classe_interna": "aurelia",
+   "nome": "Aurelia",
+   "titulo": "a Paladina da Aurora",
+   "papel": "Suporte",
+   "dificuldade": 2.0,
+   "frase": "Briga na linha de frente e transforma luz em cura e barreira. Na ult, abre as asas, drena os inimigos em volta e cura o time.",
+   "terra": "A última vigília antes do amanhecer",
+   "lore": "Aurelia jurou ficar de guarda até a noite acabar, e a noite demorou. Quando a luz enfim veio, entrou nela e não saiu mais. Briga na linha de frente com maça e escudo, cura quem está ao lado enquanto bate e, na hora pior, abre as asas e toma de volta a luz dos inimigos. Onde ela pisa, a noite acaba.",
+   "cor": "#ffd76b",
+   "foco": [
+    0.22,
+    0.22
+   ],
+   "arte": "https://raw.githubusercontent.com/Sircht/arena-of-ascendants/main/assets/aurelia/cena.webp",
+   "habilidades": [
+    {
+     "tecla": "Básico",
+     "nome": "Maça da Aurora",
+     "desc": "Três golpes de maça em sequência. Passiva Luz da Aurora: o terceiro que acerta cura da vida dela e da vida do aliado mais ferido por perto. Sem aliado ferido, a cura dela é maior."
+    },
+    {
+     "tecla": "Q",
+     "nome": "Golpe Solar",
+     "desc": "Um círculo de luz cai onde ela mira: fere os inimigos e cura da vida dos aliados que estiverem dentro. Se ela estiver dentro, cura da vida dela."
+    },
+    {
+     "tecla": "E",
+     "nome": "Égide da Aurora",
+     "desc": "Barreira de da vida nela e no aliado mais perto da mira, por s. No fim, do que sobrar vira cura. Sem aliado por perto, a barreira dela é maior."
+    },
+    {
+     "tecla": "R, suprema",
+     "nome": "Ascensão Seráfica",
+     "desc": "Abre as asas por s e drena a luz de todos em volta: cura ela e os aliados na área. Cada inimigo drenado estica o tempo, até s. R de novo solta a luz acumulada: fere em volta e dá um último pulso de cura. Sozinha, a cura do time fica com ela."
+    },
+    {
+     "tecla": "Shift",
+     "nome": "Queda do Julgamento",
+     "desc": "Salta e crava a maça onde cai: a onda de choque fere e empurra quem está em volta."
+    }
+   ]
+  },
+  {
+   "id": "boreas",
+   "classe_interna": "mag",
+   "nome": "Boreas",
+   "titulo": "o Guardião do Instante Branco",
+   "papel": "Controle",
+   "dificuldade": 2.0,
+   "frase": "Congela o ritmo da luta. Três acúmulos de Frio congelam.",
+   "terra": "Nivareth",
+   "lore": "Boreas uniu a própria essência a um cristal de Nivareth para salvar a irmã. O gelo obedece à vontade dele, em estilhaços, lança e muralha. A habilidade suprema se chama Zero Absoluto; o nome popular é O Silêncio Absoluto.",
+   "cor": "#7fe3ff",
+   "foco": [
+    0.42,
+    0.22
+   ],
+   "arte": "https://raw.githubusercontent.com/Sircht/arena-of-ascendants/main/assets/mag/cena.webp",
+   "habilidades": [
+    {
+     "tecla": "Básico",
+     "nome": "Estilhaço",
+     "desc": "Escolha o ponto: um estilhaço de gelo cai ali e explode em área, com Frio. Passiva Ritmo Glacial: cada ataque seguido conjura mais rápido, até vezes. Parar de atacar zera."
+    },
+    {
+     "tecla": "Q",
+     "nome": "Lança de Gelo",
+     "desc": "Lenta e forte, aplica Frio."
+    },
+    {
+     "tecla": "E",
+     "nome": "Muralha de Gelo",
+     "desc": "Blocos que barram tiros e passagem. Dá para quebrar."
+    },
+    {
+     "tecla": "R, suprema",
+     "nome": "Zero Absoluto",
+     "desc": "Zona gigante que causa dano, lentifica e acumula Frio."
+    },
+    {
+     "tecla": "Shift",
+     "nome": "Blink",
+     "desc": "Teleporte curto na direção do movimento."
+    }
+   ]
+  },
+  {
+   "id": "daiken",
+   "classe_interna": "daiken",
+   "nome": "Daiken",
+   "titulo": "o Monge das Ondas",
+   "papel": "Lutador",
+   "dificuldade": 3.0,
+   "frase": "Lutador de mobilidade e ritmo: tres badaladas em sequencia, dash com escudo de onda, giro que para o ar e aura que amplia o combo antes da onda final em cone. Sem sino fisico, so ondas sonoras e aura. Passiva Ressonancia: cada skill carrega a proxima palma.",
+   "terra": "Mosteiro do pátio grande (sem nome informado)",
+   "lore": "Daiken, o Monge das Ondas, transformou o exercício de um balde furado em ritmo e palmas. Aperfeiçoou as palmas para levar o som através dos ossos. No Tribunal da Ascensão, busca alcance para fazer uma montanha inteira ouvir um pedido de socorro.",
+   "cor": "#ffb35c",
+   "foco": [
+    0.62,
+    0.24
+   ],
+   "arte": "https://raw.githubusercontent.com/Sircht/arena-of-ascendants/main/assets/daiken/cena.webp",
+   "habilidades": [
+    {
+     "tecla": "Básico",
+     "nome": "Palmas em Ritmo",
+     "desc": "Combo rápido de três palmas. Passiva Ressonância: usar skill carrega a próxima palma com onda dourada e dano extra."
+    },
+    {
+     "tecla": "Q",
+     "nome": "Três Badaladas",
+     "desc": "Sequência de três palmas com passinho para frente e onda sonora em anel. A terceira bate no chão, onda maior e levanta quem estiver na frente. Janela curta entre badaladas."
+    },
+    {
+     "tecla": "E",
+     "nome": "Toque que Para o Ar",
+     "desc": "Giro de corpo inteiro que solta onda em volta, atordoa bem curto quem estiver perto e dá velocidade de saída."
+    },
+    {
+     "tecla": "R, suprema",
+     "nome": "Grande Badalada",
+     "desc": "Ativa a aura por s: combo maior, com mais alcance e dano. Apertar R de novo solta a onda espiritual em cone na frente e encerra a aura."
+    },
+    {
+     "tecla": "Shift",
+     "nome": "Passo do Sino",
+     "desc": "Mortal de verdade no Shift, arco de s com escudo de onda da palma. Atravessa inimigo, não atravessa parede nem pilar, sem invulnerabilidade."
+    }
+   ]
+  },
+  {
+   "id": "ember",
+   "classe_interna": "vorana",
+   "nome": "Ember",
+   "titulo": "a Faísca Errante",
+   "papel": "Atiradora",
+   "dificuldade": 2.0,
+   "frase": "Atira com o dedo, nunca fica parada e gira cuspindo fogo.",
+   "terra": "Coroa Ígnea; sem endereço fixo",
+   "lore": "Ember, a Faísca Errante, nunca dormiu duas noites no mesmo lugar. O fogo mora nos dedos dela: aponta como quem brinca, atira como quem não erra. Entrou na arena por curiosidade, ficou pela bagunça e só para de girar quando não sobra ninguém de pé.",
+   "cor": "#ff7a45",
+   "foco": [
+    0.28,
+    0.3
+   ],
+   "arte": "https://raw.githubusercontent.com/Sircht/arena-of-ascendants/main/assets/vorana/cena.webp",
+   "habilidades": [
+    {
+     "tecla": "Básico",
+     "nome": "Dedo no Gatilho",
+     "desc": "Tiros rápidos de fogo, uma mão de cada vez, sem parar de andar. Passiva: tiro em alvo com Brasa explode em área."
+    },
+    {
+     "tecla": "Q",
+     "nome": "Tiro Engatilhado",
+     "desc": "Tiro carregado que atravessa todos e deixa Brasa por s. O próximo tiro no alvo explode a Brasa em área."
+    },
+    {
+     "tecla": "E",
+     "nome": "Aro de Fogo",
+     "desc": "Gira e abre um aro de fogo em volta: empurra e deixa lento. Se acertar alguém, ganha escudo."
+    },
+    {
+     "tecla": "R, suprema",
+     "nome": "Pião de Fogo",
+     "desc": "Dash até o mouse girando, com rajada de fogo em volta. Aperte R de novo: até dashes em s. O último explode."
+    },
+    {
+     "tecla": "Shift",
+     "nome": "Risca-Fósforo",
+     "desc": "Dash até o mouse riscando o chão. A trilha queima por s."
+    }
+   ]
+  },
+  {
+   "id": "gravithar",
+   "classe_interna": "gravion",
+   "nome": "Gravithar",
+   "titulo": "o Gume Suspenso",
+   "papel": "Assassino",
+   "dificuldade": 3.0,
+   "frase": "Planta lâminas no chão e aparece onde elas estão.",
+   "terra": "O penhasco onde nada cai",
+   "lore": "Gravithar cresceu num penhasco em que as pedras flutuam e aprendeu cedo que cair é uma escolha. Seis lâminas seguem as mãos dele como se tivessem saudade. Não corre atrás de ninguém: crava o caminho antes, deixa o outro achar que escapou e aparece na lâmina que já estava lá. A cicatriz no rosto é da única vez em que errou a conta.",
+   "cor": "#b18cff",
+   "foco": [
+    0.42,
+    0.3
+   ],
+   "arte": "https://raw.githubusercontent.com/Sircht/arena-of-ascendants/main/assets/gravion/cena.webp",
+   "habilidades": [
+    {
+     "tecla": "Básico",
+     "nome": "Lâmina Cravada",
+     "desc": "Arremessa uma lâmina que corta e fica cravada por s, até no chão. Nunca acabam: a mais antiga dá lugar à nova."
+    },
+    {
+     "tecla": "Q",
+     "nome": "Desvio",
+     "desc": "Esfera que você guia: aperte Q de novo e ela dobra até o mouse. Estoura e arremessa. Quem bate na parede ou em outro inimigo leva mais e fica atordoado."
+    },
+    {
+     "tecla": "E",
+     "nome": "Retorno",
+     "desc": "Todas as lâminas cravadas voltam para a mão cortando o caminho, até por inimigo. Duas ou mais no mesmo alvo deixam uma marca por s."
+    },
+    {
+     "tecla": "R, suprema",
+     "nome": "Suspensão",
+     "desc": "Onda que segue o mouse, ergue quem estiver na área por s e derruba com seis lâminas. Elas ficam cravadas em volta de onde ele caiu."
+    },
+    {
+     "tecla": "Shift",
+     "nome": "Atração",
+     "desc": "É puxado até a lâmina cravada mais perto do mouse, cortando no caminho. Sem lâmina por perto, lança uma, espera ela cravar e voa até ela. Cortar um inimigo marcado gasta a marca e zera a recarga."
+    }
+   ]
+  },
+  {
+   "id": "lyra",
+   "classe_interna": "arc",
+   "nome": "Lyra",
+   "titulo": "a Flecha do Horizonte",
+   "papel": "Atiradora",
+   "dificuldade": 2.0,
+   "frase": "Mantém distância e cobra cada erro de posição.",
+   "terra": "Serynth",
+   "lore": "Lyra aprendeu a atirar entre as correntes altas do Arquipélago de Serynth, onde errar um tiro era virar caça. Ninguém sabe de onde vem a flecha dela, só sabem que ela já está a caminho. Veio à arena atrás de um rival que nunca errou um tiro.",
+   "cor": "#8fe388",
+   "foco": [
+    0.68,
+    0.28
+   ],
+   "arte": "https://raw.githubusercontent.com/Sircht/arena-of-ascendants/main/assets/arc/cena.webp",
+   "habilidades": [
+    {
+     "tecla": "Básico",
+     "nome": "Tiro",
+     "desc": "Toque para tiro rápido. Segure para carregar: dano, alcance e precisão sobem com a carga. Soltar antes não guarda progresso."
+    },
+    {
+     "tecla": "Q",
+     "nome": "Flecha Perfurante",
+     "desc": "Atravessa todos e causa mais dano de longe."
+    },
+    {
+     "tecla": "E",
+     "nome": "Armadilha",
+     "desc": "Espinhos que prendem por s quem pisar."
+    },
+    {
+     "tecla": "R, suprema",
+     "nome": "Chuva de Flechas",
+     "desc": "Área grande que machuca por s."
+    },
+    {
+     "tecla": "Shift",
+     "nome": "Rolamento",
+     "desc": "Rola para trás e dispara uma flecha."
+    }
+   ]
+  },
+  {
+   "id": "magnus",
+   "classe_interna": "brom",
+   "nome": "Magnus",
+   "titulo": "o Coração da Montanha",
+   "papel": "Tanque",
+   "dificuldade": 1.0,
+   "frase": "Apanha, se enfurece e vira um colosso.",
+   "terra": "Coroa Ígnea",
+   "lore": "Magnus desceu da Coroa Ígnea com barba, bigode e um martelo moldado de um pilar primordial. Quanto mais apanha, mais a fúria cresce, até o Colosso despertar. Quem ouve o rugido dele de perto já perdeu metade da luta. A habilidade suprema se chama Colosso de Fúria; entre os clãs, o nome popular é O Colosso do Fundamento.",
+   "cor": "#ff9a3c",
+   "foco": [
+    0.28,
+    0.38
+   ],
+   "arte": "https://raw.githubusercontent.com/Sircht/arena-of-ascendants/main/assets/brom/cena.webp",
+   "habilidades": [
+    {
+     "tecla": "Básico",
+     "nome": "Martelada",
+     "desc": "Duas marteladas. A segunda é pesada e atordoa rapidinho."
+    },
+    {
+     "tecla": "Q",
+     "nome": "Terremoto",
+     "desc": "Crava o martelo no chão: dano em volta e deixa lento."
+    },
+    {
+     "tecla": "E",
+     "nome": "Rugido",
+     "desc": "Fica imparável, cura um pouco, ganha Fúria e deixa lento quem está perto."
+    },
+    {
+     "tecla": "R, suprema",
+     "nome": "Colosso de Fúria",
+     "desc": "Com a Fúria no ápice, vira o Colosso: maior, mais dano, menos dano recebido, imparável e marteladas em onda de choque."
+    },
+    {
+     "tecla": "Shift",
+     "nome": "Avalanche",
+     "desc": "Corrida de ombro curta que empurra quem estiver na frente."
+    }
+   ]
+  },
+  {
+   "id": "mori",
+   "classe_interna": "mori",
+   "nome": "Mori",
+   "titulo": "o Coveiro que Não Enterra Ninguém",
+   "papel": "Tanque",
+   "dificuldade": 2.0,
+   "frase": "Segura golpe com o escudo de caixão, cura com lírios e divide a dor dos aliados pela lanterna. Sozinho, a lanterna cuida dele.",
+   "terra": "O cemitério que ficou vazio",
+   "lore": "Mori era o coveiro de uma cidade que acabou. Quando não sobrou ninguém para enterrar, ele pegou a pá, um escudo feito de tampa de caixão e uma lanterna, e saiu atrás de quem ainda estava de pé. Pede desculpa quando acerta, planta lírio onde outros plantariam lápide e não deixa ninguém cair enquanto a vela dele estiver acesa.",
+   "cor": "#b7e3c0",
+   "foco": [
+    0.42,
+    0.28
+   ],
+   "arte": "https://raw.githubusercontent.com/Sircht/arena-of-ascendants/main/assets/mori/cena.webp",
+   "habilidades": [
+    {
+     "tecla": "Básico",
+     "nome": "Pá Fúnebre",
+     "desc": "Dois golpes de pá em sequência. Acertar um herói solta uma pétala que cura o mais ferido do Elo, ou o próprio Mori. Passiva Chama Teimosa: o golpe que mataria o Mori deixa ele com 1 de vida, escudo por s e mais velocidade. Volta em s."
+    },
+    {
+     "tecla": "Q",
+     "nome": "Jazigo de Lírios",
+     "desc": "Crava a pá e o chão se abre: dano em volta e um jardim por s. Cura da vida por segundo nos aliados e nele, que anda mais rápido lá dentro. Inimigos levam dano e andam mais devagar, e o primeiro que atravessar de dash fica preso."
+    },
+    {
+     "tecla": "E",
+     "nome": "Elo da Lanterna",
+     "desc": "Liga na hora todos os aliados por perto por s: cura da vida por segundo em cada um e divide o dano por igual entre os ligados. O elo acompanha e só quebra em quem se afasta. A Chama Teimosa também salva um ligado. E de novo: a luz puxa o Mori até um deles, com um escudo. Sozinho, planta a lanterna, que leva do dano dele, e o E puxa até ela."
+    },
+    {
+     "tecla": "R, suprema",
+     "nome": "Vigília Eterna",
+     "desc": "Crava a pá e acende as velas por s. Dentro do círculo ninguém morre, nem inimigo: quem chega a da vida não leva mais dano nem recebe cura até acabar. No fim, cura da vida dele e dos aliados que ficaram. A zona ainda mata."
+    },
+    {
+     "tecla": "Shift",
+     "nome": "Marcha Fúnebre",
+     "desc": "Avança com o escudo de caixão, fere quem atropelar e segue com ele erguido por s, mesmo atacando. Segura tiro de frente, reduz do dano que vem de frente e dá escudo ao aliado logo atrás."
+    }
+   ]
+  },
+  {
+   "id": "nocthar",
+   "classe_interna": "dk",
+   "nome": "Nocthar",
+   "titulo": "o Herdeiro do Eclipse",
+   "papel": "Assassino",
+   "dificuldade": 3.0,
+   "frase": "Puxa, some e reaparece onde ninguém espera.",
+   "terra": "Névaris",
+   "lore": "Nocthar sobreviveu à contenção em Névaris ao se vincular a uma relíquia de Vaerun. Comanda orbes umbrais e correntes entre essências enquanto busca Cartas para alcançar os domínios esquecidos do Primordial.",
+   "cor": "#a678ff",
+   "foco": [
+    0.62,
+    0.3
+   ],
+   "arte": "https://raw.githubusercontent.com/Sircht/arena-of-ascendants/main/assets/dk/cena.webp",
+   "habilidades": [
+    {
+     "tecla": "Básico",
+     "nome": "Orbes",
+     "desc": "Orbe sombrio teleguiado que atravessa um inimigo."
+    },
+    {
+     "tecla": "Q",
+     "nome": "Corrente de Almas",
+     "desc": "Puxa o alvo até você e atordoa."
+    },
+    {
+     "tecla": "E",
+     "nome": "Passo Sombrio",
+     "desc": "Marca um ponto. Aperte de novo em até s para teleportar e explodir."
+    },
+    {
+     "tecla": "R, suprema",
+     "nome": "Eclipse",
+     "desc": "Buraco negro que suga e explode atordoando."
+    },
+    {
+     "tecla": "Shift",
+     "nome": "Névoa",
+     "desc": "Dash com invencibilidade que deixa rastro que lentifica."
+    }
+   ]
+  },
+  {
+   "id": "selenne",
+   "classe_interna": "solenne",
+   "nome": "Selenne",
+   "titulo": "a Guardiã do Sol Nascente",
+   "papel": "Suporte",
+   "dificuldade": 2.0,
+   "frase": "Cura o time a tiros de espingarda. O aliado no caminho não atrapalha: ele se cura e deixa o tiro mais forte.",
+   "terra": "O farol no fim da noite",
+   "lore": "Selenne cuidava do farol mais alto da costa, onde o sol encosta primeiro. Quando a escuridão subiu, os remédios acabaram e só sobrou a luz: ela guardou o amanhecer em frascos de vidro, carregou a espingarda do avô com ele e atirou no primeiro ferido que viu. Funcionou. Desde então cura à distância, mira em quem está atrás e só fica brava com quem se abaixa.",
+   "cor": "#ffd76b",
+   "foco": [
+    0.24,
+    0.3
+   ],
+   "arte": "https://raw.githubusercontent.com/Sircht/arena-of-ascendants/main/assets/solenne/cena.webp",
+   "habilidades": [
+    {
+     "tecla": "Básico",
+     "nome": "Fragmentos Solares",
+     "desc": "Dois tiros em leque e a recarga. Cada tiro fere os inimigos e cura da vida do primeiro aliado no caminho, no mínimo, e da vida do segundo, no mínimo."
+    },
+    {
+     "tecla": "Q",
+     "nome": "Luz Concentrada",
+     "desc": "Raio que atravessa todo mundo na linha. Fere os inimigos, cura da vida do primeiro aliado e dos outros."
+    },
+    {
+     "tecla": "E",
+     "nome": "Essência do Alvorecer",
+     "desc": "Joga um frasco que deixa luz no chão por s. Aliado na luz cura da vida por segundo e recebe a mais de qualquer cura. Inimigo na luz sofre anticura de, recebe só o resto de qualquer cura, e causa a menos de dano."
+    },
+    {
+     "tecla": "R, suprema",
+     "nome": "Nascer do Sol",
+     "desc": "Carrega por s e solta um cone enorme: fere os inimigos, cura da vida dos aliados e tira deles a lentidão e o atordoamento. Se ela for atordoada antes, o tiro não sai e metade da barra volta."
+    },
+    {
+     "tecla": "Shift",
+     "nome": "Propulsão Solar",
+     "desc": "Atira para a frente e o coice joga ela para trás. Fere e empurra quem está perto na frente e recarrega os dois canos na hora."
+    }
+   ]
+  },
+  {
+   "id": "sirius",
+   "classe_interna": "sirius",
+   "nome": "Sirius",
+   "titulo": "o Trovão Ancestral",
+   "papel": "Controle",
+   "dificuldade": 3.0,
+   "frase": "Junta energia acertando de longe e vira Raijin, o lobo do trovão.",
+   "terra": "",
+   "lore": "",
+   "cor": "#6fc3ff",
+   "foco": [
+    0.38,
+    0.3
+   ],
+   "arte": "https://raw.githubusercontent.com/Sircht/arena-of-ascendants/main/assets/sirius/cena.webp",
+   "habilidades": [
+    {
+     "tecla": "Básico",
+     "nome": "Centelha Arcana",
+     "desc": "Faísca rápida do cajado, para no primeiro inimigo. Acertar herói dá de energia."
+    },
+    {
+     "tecla": "Q",
+     "nome": "Lança do Trovão",
+     "desc": "Segure para carregar e solte para atirar: mais carga, mais dano e mais longe. Atravessa todos os inimigos. Acertar herói dá de energia."
+    },
+    {
+     "tecla": "E",
+     "nome": "Julgamento Celestial",
+     "desc": "O raio sobe do cajado e cai onde você mirar, por cima de paredes. O centro atordoa por s, a borda fere menos e atrasa. Acertar herói dá de energia."
+    },
+    {
+     "tecla": "R, suprema",
+     "nome": "Ira de Raijin",
+     "desc": "Só como Raijin, com a barra da ult cheia e de energia. Um feixe de até s que gira devagar para a mira e fere mais quem fica nele. R de novo encerra."
+    },
+    {
+     "tecla": "Shift",
+     "nome": "Transposição Voltaica",
+     "desc": "Vira uma esfera de raio e atravessa inimigos, sem levar dano no caminho. Não passa por paredes."
+    }
+   ]
+  },
+  {
+   "id": "tekton",
+   "classe_interna": "tekton",
+   "nome": "Tekton",
+   "titulo": "o Arquiteto Astral",
+   "papel": "Controle",
+   "dificuldade": 3.0,
+   "frase": "Ergue obeliscos e fecha o espaço entre eles.",
+   "terra": "",
+   "lore": "",
+   "cor": "#5ff2e0",
+   "foco": [
+    0.55,
+    0.24
+   ],
+   "arte": "https://raw.githubusercontent.com/Sircht/arena-of-ascendants/main/assets/tekton/cena.webp",
+   "habilidades": [
+    {
+     "tecla": "Básico",
+     "nome": "Prisma",
+     "desc": "Tiro de luz rápido. Se tocar um obelisco seu, dobra para o inimigo mais perto dali e causa a mais. Na ult, ricocheteia por todos os pilares antes de ir ao jogador."
+    },
+    {
+     "tecla": "Q",
+     "nome": "Erguer Obelisco",
+     "desc": "Um obelisco cai onde você mirar, fere e joga para o lado. Ele fica de pé, até três. O quarto dá lugar ao mais antigo. Guarda cargas, cada uma volta em s."
+    },
+    {
+     "tecla": "E",
+     "nome": "Fechar a Linha",
+     "desc": "As linhas entre os obeliscos acendem por s. Quem ficar na linha leva dano por ticks e fica preso por s uma vez. Com um obelisco só, a linha vai dele até você."
+    },
+    {
+     "tecla": "R, suprema",
+     "nome": "Pirâmide Celeste",
+     "desc": "Três obeliscos viram uma prisão por s: dentro ela fere e atrasa, a parede atordoa, e no fim tudo desaba. Obelisco que faltar cai em volta do mouse. Quebrar um deles abre a saída e cancela o desabamento."
+    },
+    {
+     "tecla": "Shift",
+     "nome": "Trânsito Astral",
+     "desc": "Viaja até o obelisco mais perto do mouse, por cima de tudo, e ele se quebra. Sem obelisco ao alcance, desliza um pouco."
+    }
+   ]
+  },
+  {
+   "id": "valeron",
+   "classe_interna": "war",
+   "nome": "Valeron",
+   "titulo": "o Cavaleiro da Chama Eterna",
+   "papel": "Lutador",
+   "dificuldade": 1.0,
+   "frase": "Avança, aguenta o tranco e pune quem erra.",
+   "terra": "Fortalezas orientais de Asterion",
+   "lore": "Valeron foi o último capitão da Guarda de Ferro, tropa da Legião do Sol Imperial na fortaleza. A muralha caiu, mas ele não. Luta de perto com combo de espada, guarda que devolve golpe e terra que racha sob o inimigo, para provar que a Guarda ainda existe enquanto ele estiver de pé.",
+   "cor": "#ff8a4c",
+   "foco": [
+    0.28,
+    0.32
+   ],
+   "arte": "https://raw.githubusercontent.com/Sircht/arena-of-ascendants/main/assets/war/cena.webp",
+   "habilidades": [
+    {
+     "tecla": "Básico",
+     "nome": "Combo",
+     "desc": "3 golpes em arco. O terceiro é o mais forte."
+    },
+    {
+     "tecla": "Q",
+     "nome": "Golpe Sísmico",
+     "desc": "Cone com atraso que atordoa. Super armor durante o golpe."
+    },
+    {
+     "tecla": "E",
+     "nome": "Guarda de Ferro",
+     "desc": "Segure para bloquear. Nos primeiros s vira parry e atordoa."
+    },
+    {
+     "tecla": "R, suprema",
+     "nome": "Quebra-Terra",
+     "desc": "Salta até o cursor e esmaga a área."
+    },
+    {
+     "tecla": "Shift",
+     "nome": "Investida",
+     "desc": "Avanço de ombro que empurra quem estiver na frente."
+    }
+   ]
+  },
+  {
+   "id": "vesper",
+   "classe_interna": "ves",
+   "nome": "Vesper",
+   "titulo": "a Lâmina entre Sombras",
+   "papel": "Assassino",
+   "dificuldade": 3.0,
+   "frase": "Entra pelas costas, mata em 3 segundos e some.",
+   "terra": "Terraços Inferiores de Asterion",
+   "lore": "Vesper usa máscara branca lisa com uma única fenda vertical, capuz preto e adagas ciano. Caça em silêncio nos Terraços Inferiores, marca a presa com o olho da morte e aparece nas costas dela antes do primeiro grito.",
+   "cor": "#67e8f9",
+   "foco": [
+    0.42,
+    0.32
+   ],
+   "arte": "https://raw.githubusercontent.com/Sircht/arena-of-ascendants/main/assets/ves/cena.webp",
+   "habilidades": [
+    {
+     "tecla": "Básico",
+     "nome": "Corte Duplo",
+     "desc": "2 cortes rápidos e um giro que empurra. Passiva: pelas costas e pontos de Sombra ( pontos = explosão)."
+    },
+    {
+     "tecla": "Q",
+     "nome": "Corte em X",
+     "desc": "2 cortes em X. No alvo marcado o 2º corte dobra e deixa lento."
+    },
+    {
+     "tecla": "E",
+     "nome": "Marca da Morte",
+     "desc": "Marca o inimigo mais perto do mouse por s: + de dano nele. Matar o marcado recarrega o dash."
+    },
+    {
+     "tecla": "R, suprema",
+     "nome": "Dança das Lâminas",
+     "desc": "Some s invisível e invencível, aparece na área e dá 3 cortes. O último executa quem ficar abaixo de. Se não matar, volta."
+    },
+    {
+     "tecla": "Shift",
+     "nome": "Passo Sombrio",
+     "desc": "Blink curto. Mirando no marcado, aparece nas costas dele. Fica invisível por s."
+    }
+   ]
+  }
+ ]
+}
