@@ -1,6 +1,15 @@
 {
   "_leia": "Efeitos do BOREAS (visual + som). Guia: docs/EFEITOS_SKILL.md. basico = o estilhaço de gelo que cai no ponto clicado e explode; a queda dura exatamente a conjuração, então acelera junto com a passiva Ritmo Glacial. r = Zero Absoluto; a nevasca e os cristais da borda são a cena assets/mag/efeitos/zero_absoluto.gd, e o estouro final é só visual.",
   "terra": 1,
+  "variantes": {
+    "espectral": {
+      "paleta": {"principal": "3fe0c0", "nucleo": "eafff8", "gelo": "9af7e0", "fundo": "0f7f78", "lasca": "35cfb4", "nevoa": "9fe8d8"},
+      "cenas": [
+        {"de": "res://assets/mag/efeitos/estilhaco_gelo.tscn", "cena": "res://assets/mag/efeitos/estilhaco_alma.tscn"},
+        {"de": "res://assets/mag/efeitos/zero_absoluto.tscn", "cena": "res://assets/mag/efeitos/cova_das_almas.tscn"}
+      ]
+    }
+  },
   "paleta": {"principal": "7fdcff", "nucleo": "f2fdff", "gelo": "a9ecff", "fundo": "2f7fdc", "lasca": "5cbcff", "nevoa": "c9ecfa"},
   "skills": {
     "basico": {
@@ -48,6 +57,13 @@
         {"tipo": "som", "som": "mag_muralha_quebra", "ancora": "ponto", "vol_db": -1, "tom": 0.85},
         {"tipo": "som", "som": "gelo_estala", "ancora": "ponto", "vol_db": -5},
         {"tipo": "tremor", "ancora": "ponto", "forca": 5}
+      ]
+    },
+    "s_alma": {
+      "nome": "Shift da skin Coveiro Espectral: fumaça de alma onde ele estava e atrás dele (o vulto é arena3d/boreas_espectral_3d.gd)",
+      "preparo": [
+        {"usa": "poeira_2d", "ancora": "ponto", "tamanho_m": 2.4, "vida": 0.5, "cor": "@nevoa:0.6", "nucleo": "@nucleo"},
+        {"tipo": "particulas", "forma": "fumaca", "ancora": "dono", "segue": true, "quantidade": 9, "vida": 0.5, "velocidade": [0.3, 1.0], "direcao": [0, 1, 0], "abertura_graus": 70, "gravidade": -0.8, "freio": 2.0, "tamanhos_m": [0.35, 0.7], "cresce": 1.4, "espalha_m": 0.4, "altura_m": 0.9, "cor": "@principal:0.55", "importancia": "enfeite"}
       ]
     },
     "e": {

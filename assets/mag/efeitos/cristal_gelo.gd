@@ -7,7 +7,7 @@ const CORES := [Color("2f7fdc"), Color("5cbcff"), Color("b8f0ff")]   # base, cor
 const CONTORNO := Color("0d2360")
 
 
-static func malha(gelo: Material, contorno_m: float) -> ArrayMesh:
+static func malha(gelo: Material, contorno_m: float, cores := CORES, contorno := CONTORNO) -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var ponta := Vector3(0.04, 1.0, 0.02)
@@ -19,9 +19,9 @@ static func malha(gelo: Material, contorno_m: float) -> ArrayMesh:
 		var baixo1 := Vector3(cos(a1) * 0.36, -0.08, sin(a1) * 0.36)
 		var meio0 := Vector3(cos(a0) * 0.5, 0.58, sin(a0) * 0.5)
 		var meio1 := Vector3(cos(a1) * 0.5, 0.58, sin(a1) * 0.5)
-		var c0: Color = (CORES[0] as Color).lerp(CORES[1], luz)
-		var c1: Color = (CORES[1] as Color).lerp(CORES[2], luz)
-		var c2: Color = (CORES[2] as Color).lerp(Color.WHITE, luz)
+		var c0: Color = (cores[0] as Color).lerp(cores[1], luz)
+		var c1: Color = (cores[1] as Color).lerp(cores[2], luz)
+		var c2: Color = (cores[2] as Color).lerp(Color.WHITE, luz)
 		for v in [[baixo0, c0], [meio1, c1], [meio0, c1], [baixo0, c0], [baixo1, c0], [meio1, c1], [meio0, c1], [meio1, c1], [ponta, c2]]:
 			st.set_normal((Vector3(v[0].x, 0.0, v[0].z) + Vector3.UP * (0.6 if v[0] == ponta else 0.0)).normalized())
 			st.set_color(v[1])
@@ -29,7 +29,7 @@ static func malha(gelo: Material, contorno_m: float) -> ArrayMesh:
 	var borda := StandardMaterial3D.new()
 	borda.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	borda.cull_mode = BaseMaterial3D.CULL_FRONT
-	borda.albedo_color = CONTORNO
+	borda.albedo_color = contorno
 	borda.grow = true
 	borda.grow_amount = contorno_m
 	gelo.next_pass = borda

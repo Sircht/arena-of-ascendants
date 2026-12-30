@@ -1,3 +1,10 @@
+## Próxima versão: skin Coveiro Espectral do Boreas
+- Skin lendária do Boreas: chapéu de aba larga, casaco rasgado com gola de pele, braço de osso aceso e uma lanterna de almas no lugar do cajado.
+- As skills mudam de cara, em verde de alma: a Lança deixa fios de espírito, a Muralha vira uma fileira de lápides de gelo, o Shift deixa o vulto dele para trás e a ult abre uma cova de onde sobem almas, com lápides na borda da área.
+- Só visual: dano, área, tempo e vida da muralha são os mesmos. O modelo é um pouco mais leve que o do Boreas normal.
+- Aparece na Coleção como "Em breve". Para liberar numa conta: `item dar skin_boreas_espectral` no console de admin.
+- Onde mexer: `data/skins_boreas.json`, `variantes` em `data/efeitos_skill/mag.json`, `assets/mag/efeitos/cova_das_almas.gd` e `muralha_lapides.gd`, `ferramentas/blender/boreas/coveiro.py` (modelo).
+
 ## Próxima versão: Raijin maior e com mais peso
 - Raijin ficou uns 40% maior, azul escuro por dentro e claro nas bordas. A área em que ele leva dano não mudou.
 - O lobo ganhou peso: dá o bote quando morde, recua no rugido, deita nas curvas, estica no salto e assenta na queda. As patas soltam descargas no chão e a corrida deixa um rastro de raio.

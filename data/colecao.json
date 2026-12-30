@@ -324,6 +324,15 @@
         "preco": 0,
         "arte": "res://assets/colecao/avatares/lunar.webp",
         "descricao": "Enquanto a lua estiver no alto, ninguém passa."
+      },
+      {
+        "id": "ico_avatar_coveiro",
+        "tipo": "icone",
+        "nome": "Coveiro Espectral",
+        "raridade": "lendario",
+        "preco": 0,
+        "arte": "res://assets/colecao/avatares/coveiro.webp",
+        "descricao": "Toda cova dele tem quem responda."
       }
     ]
   },
@@ -360,6 +369,16 @@
         "avatar": "ico_avatar_lunar",
         "heroi": "aurelia",
         "skin": "lunar"
+      },
+      {
+        "id": "skin_boreas_espectral",
+        "tipo": "skin",
+        "nome": "Coveiro Espectral",
+        "raridade": "lendario",
+        "arte": "res://assets/mag/arte_boreas_espectral.webp",
+        "avatar": "ico_avatar_coveiro",
+        "heroi": "mag",
+        "skin": "espectral"
       }
     ]
   },

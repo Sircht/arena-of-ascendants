@@ -1,5 +1,6 @@
 """BOREAS - gera assets/mag/3d/boreas.glb (malha, UV, textura, rig e clipes).
-Uso: python ferramentas/blender/boreas/gerar.py [saida.glb] [--sem-clipes]
+Uso: python ferramentas/blender/boreas/gerar.py [saida.glb] [--sem-clipes] [--espectral]
+--espectral = skin Coveiro Espectral (peças e cores em coveiro.py), mesmo esqueleto e mesmos clipes.
 Precisa de: pip install bpy numpy pillow (Python 3.13) ou rodar dentro do Blender 5."""
 import json
 import math
@@ -20,12 +21,17 @@ import pintura
 
 RAIZ = os.path.abspath(os.path.join(AQUI, "../../.."))
 args = [a for a in sys.argv[1:] if not a.startswith("--")]
-SAIDA = os.path.abspath(args[0]) if args else os.path.join(RAIZ, "assets/mag/3d/boreas.glb")
+SAIDA = os.path.abspath(args[0]) if args else os.path.join(RAIZ, "assets/mag/3d", "boreas_espectral.glb" if "--espectral" in sys.argv else "boreas.glb")
+ESPECTRAL = "--espectral" in sys.argv
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 cena = bpy.context.scene
 cena.render.fps = 30
-pecas = malha.montar()
+if ESPECTRAL:
+    import coveiro
+    pecas = coveiro.montar()
+else:
+    pecas = malha.montar()
 
 # normais para fora, peca a peca
 for p in pecas:
@@ -98,7 +104,7 @@ for p, n in zip(pecas, nor):
 
 ilhas = pintura.empacotar(pecas)
 os.makedirs(os.path.dirname(SAIDA), exist_ok=True)
-TEX = os.path.join(tempfile.gettempdir(), "boreas_pintura.png") if "--rascunho" in sys.argv else os.path.join(os.path.dirname(os.path.abspath(__file__)), "boreas_pintura.png")
+TEX = os.path.join(tempfile.gettempdir(), "boreas_pintura.png") if "--rascunho" in sys.argv or ESPECTRAL else os.path.join(os.path.dirname(os.path.abspath(__file__)), "boreas_pintura.png")
 im = pintura.pintar(pecas, ilhas, nor, ao, TEX)
 TEXJ = os.path.join(tempfile.gettempdir(), "boreas_pintura.jpg")
 im.save(TEXJ, quality=93, subsampling=0)
@@ -116,7 +122,7 @@ def material(nome, emissao):
     b.inputs["Roughness"].default_value = .85
     b.inputs["Metallic"].default_value = 0
     if emissao:
-        b.inputs["Emission Color"].default_value = (.10, .42, .85, 1)
+        b.inputs["Emission Color"].default_value = (.10, .80, .62, 1) if ESPECTRAL else (.10, .42, .85, 1)
         b.inputs["Emission Strength"].default_value = emissao
     m.use_backface_culling = nome != "Boreas_tecido"
     return m
@@ -204,5 +210,5 @@ rel = {"tris": tris, "altura_total_m": round(max(zs), 3), "z_min": round(min(zs)
        "malhas": {o.name: sum(len(q.vertices) - 2 for q in o.data.polygons) for o in obs}, "materiais": list(MATS),
        "textura_px": pintura.TAM, "bytes_glb": os.path.getsize(SAIDA), "clipes": clipes}
 if "--rascunho" not in sys.argv:
-    json.dump(rel, open(os.path.join(os.path.dirname(SAIDA), "boreas_relatorio.json"), "w"), indent=1, ensure_ascii=False)
+    json.dump(rel, open(os.path.join(os.path.dirname(SAIDA), "boreas_espectral_relatorio.json" if ESPECTRAL else "boreas_relatorio.json"), "w"), indent=1, ensure_ascii=False)
 print("GLB", SAIDA, rel["bytes_glb"])

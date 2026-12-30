@@ -9,6 +9,7 @@ extends SceneTree
 #     ou uma receita direto: daiken/q1, exemplo/area, exemplo/embalo
 #   opções: dojo | n=60 (lutadores) | impacto=0.3 (receita direto) | variante=ampliado
 #           forma=1 (Aion no Ponteiro do Ocaso) | alvo=war (herói do alvo) | mira_x=60 mira_y=30 (px, a partir do herói)
+#           skin=espectral (skin do herói, id em data/skins_<heroi>.json)
 #           recorte=0.4 (fração do quadro na foto, 1 = tela inteira) | seg=2.0 | parados (multidao) | junto=exemplo/mao (receita por cima da animação)
 
 const CTRL := preload("res://nucleo/controles.gd")
@@ -57,6 +58,7 @@ func _rodar(pasta: String, cenas: String) -> void:
 	outro = sim.P[1]
 	sim.sfx.enabled = true
 	m.bot = false
+	m.skin_eq = str(op.get("skin", ""))
 	base = cena.CENTRO + (Vector2(0, 40) if op.has("dojo") else Vector2(-60.0, 90.0))
 	var mira := Vector2(float(op.get("mira_x", 110.0)), float(op.get("mira_y", 60.0)))
 	sim.mira3d = func() -> Vector2: return Vector2(m.x, m.y) + mira

@@ -59,6 +59,8 @@ const Anthares3D := preload("res://arena3d/anthares_3d.gd")
 const Solenne3D := preload("res://arena3d/solenne_3d.gd")
 const ChaoVivo := preload("res://arena3d/chao_vivo_3d.gd")   # rastros que queimam e áreas que ficam no chão
 const MuralhaGelo := preload("res://assets/mag/efeitos/muralha_gelo.gd")
+const MuralhaLapides := preload("res://assets/mag/efeitos/muralha_lapides.gd")
+const BoreasEspectral3D := preload("res://arena3d/boreas_espectral_3d.gd")
 const MAPA_RUNAS := preload("res://arena3d/mapa_runas.gd")   # Ilhas Partidas: mapa da Disputa das Runas
 const RUNAS_3D := preload("res://arena3d/runas_3d.gd")
 const MAPA_DOJO := preload("res://arena3d/mapa_dojo.gd")   # Dojo: mapa único e novo do treino (16/12)
@@ -121,6 +123,8 @@ var _obeliscos: Node3D = null    # obeliscos, linhas, tiro e pirâmide do Tekton
 var _anthares: Node3D = null     # onda, anel e sala do duelo do Anthares
 var _solenne: Node3D = null      # tiros, frasco, luz no chão e mira da ult da Solenne
 var _muralha: Node3D = null      # parede de gelo do Boreas
+var _lapides: Node3D = null      # a mesma parede na skin Coveiro Espectral
+var _vultos: Node3D = null       # vulto do Shift da skin Coveiro Espectral
 var _chao_rachado: Node3D
 var _pilar_cfg := {}         # data/atlas_3d.json -> pilares + cores
 var firmamento_pool: Array = []   # meteoro de ceu da ult do Atlas (R)
@@ -1566,16 +1570,24 @@ func _sincronizar_corpo(corpo: Node3D, m, dt: float) -> void:
 func _sincronizar_gelo() -> void:
 	var paredes: Array = sim.paredes_na_tela()
 	var gelos: Array = []
+	var lapides: Array = []
 	var pilares: Array = []
 	for parede in paredes:
 		if parede.get("atlas_pilar", false):
 			pilares.append(parede)
+		elif str(parede.get("skin", "")) != "":
+			lapides.append(parede)
 		else:
 			gelos.append(parede)
 	if _muralha == null:
 		_muralha = MuralhaGelo.new()
 		add_child(_muralha)
 	_muralha.sincronizar(gelos, Callable(self, "_mundo"), get_process_delta_time())
+	if _lapides == null and not lapides.is_empty():
+		_lapides = MuralhaLapides.new()
+		add_child(_lapides)
+	if _lapides != null:
+		_lapides.sincronizar(lapides, Callable(self, "_mundo"), get_process_delta_time())
 	while pilar_pool.size() < pilares.size():
 		pilar_pool.append(_criar_pilar_atlas(str(pilares[pilar_pool.size()].get("skin", ""))))
 	var pil: Dictionary = _cfg_pilar().get("pilares", {})
@@ -1754,6 +1766,10 @@ func atualizar_cena(dt: float) -> void:
 			firmamento.visible = false
 		if _muralha != null:
 			_muralha.visible = false
+		if _lapides != null:
+			_lapides.visible = false
+		if _vultos != null:
+			_vultos.visible = false
 		if buffs3d != null:
 			buffs3d.visible = false
 		if meteoro3d != null:
@@ -1808,6 +1824,7 @@ func atualizar_cena(dt: float) -> void:
 	_sincronizar_obeliscos(dt)
 	_sincronizar_anthares(dt)
 	_sincronizar_solenne(dt)
+	_sincronizar_vultos(dt)
 	_sincronizar_sirius(dt)
 	_chao_vivo.atualizar(sim, _mundo, dt)
 	_drenar_vfx_piloto()
@@ -1959,6 +1976,19 @@ func _sincronizar_solenne(dt: float) -> void:
 	_solenne.atualizar(sim, _mundo, func(m) -> bool:
 		var i: int = sim.P.find(m)
 		return i >= 0 and i < corpos.size() and corpos[i].visible, dt)
+
+
+# vulto que o Boreas Coveiro Espectral deixa no Shift: só existe se houver um na partida
+func _sincronizar_vultos(dt: float) -> void:
+	if _vultos == null:
+		if not sim.P.any(func(m): return m.cls == "mag" and _skin(m) == "espectral"):
+			return
+		_vultos = BoreasEspectral3D.new()
+		add_child(_vultos)
+	_vultos.visible = true
+	_vultos.atualizar(sim, _skin, func(m):
+		var i: int = sim.P.find(m)
+		return corpos[i].get_node_or_null("Modelo3D") if i >= 0 and i < corpos.size() and corpos[i].visible else null, dt)
 
 
 # cristal, tambores, tiros e feixe do Sirius: só existe se houver um na partida
