@@ -189,7 +189,7 @@ static func filtrar(g, f: String) -> void:
 	g.sfx.play("click", -6.0)
 
 static func carta_visivel(g, cls: String) -> bool:
-	return filtro == "" or str(g.BAL.get(cls, {}).get("papel", "")) == filtro
+	return FF.tem_papel(g.BAL.get(cls, {}), filtro)
 
 # habilidades do destaque, fileira embaixo do nome (direita)
 static func skill_rect(i: int) -> Rect2:
@@ -589,7 +589,7 @@ static func draw_roster(g, cls: String, mp: Vector2) -> void:
 		VIS.moldura(g, r, sel, hov)
 		var nome: String = "ALEATÓRIO" if aleatorio else str(g.BAL.get(c3, {}).get("heroi", c3)).to_upper()
 		VIS.V.texto(g, nome, Vector2(r.get_center().x,r.end.y-19), 16, r.size.x-6, VIS.OURO if sel else CREAM)
-		var sub := "" if aleatorio else str(g.BAL.get(c3, {}).get("papel", "")).to_upper()
+		var sub := "" if aleatorio else FF.rotulo(g.BAL.get(c3, {}))
 		if sub != "":
 			UI.text(g, sub, Vector2(r.position.x, r.end.y - 7), 11, Color(0.7, 0.82, 0.95),
 				HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
@@ -780,7 +780,7 @@ static func draw_identity(g, cls: String, col: Color, data: Dictionary) -> void:
 	UI.title(g, hero, Vector2(624, 436), 44, Color(GOLD, slide), HORIZONTAL_ALIGNMENT_CENTER, 328.0, true)
 	var dif := int(data.get("dificuldade", 1))
 	var estrelas := "dificuldade %d/3" % dif
-	var papel_txt := str(data.get("papel", "")).to_upper()
+	var papel_txt := FF.rotulo(data)
 	var classe_txt := str(data.get("nome", "")).to_upper()
 	var sub := papel_txt + "  ·  " + estrelas if papel_txt == classe_txt else "%s  ·  %s  ·  %s" % [papel_txt, classe_txt, estrelas]
 	UI.text(g, sub, Vector2(624, 458), 15, Color(col.lightened(0.4), slide), HORIZONTAL_ALIGNMENT_CENTER, 328.0)

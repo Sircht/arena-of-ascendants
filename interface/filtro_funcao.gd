@@ -22,13 +22,36 @@ static func simbolo(funcao: String) -> Texture2D:
 	return _tex.get("todos" if funcao == "" else funcao)
 
 
+## Classes do herói: "papeis" quando tem mais de uma (Mori é Suporte e Tanque),
+## senão o "papel" único de sempre. Save, rede e balanceamento não leem isto.
+static func papeis_de(bd: Dictionary) -> Array:
+	var lista = bd.get("papeis", [])
+	if lista is Array and not lista.is_empty():
+		return lista.map(func(p): return str(p))
+	var papel := str(bd.get("papel", ""))
+	return [papel] if papel != "" else []
+
+
+static func tem_papel(bd: Dictionary, filtro: String) -> bool:
+	return filtro == "" or filtro in papeis_de(bd)
+
+
+## Rótulo das classes para a tela: "SUPORTE / TANQUE". trad = mapa papel -> texto
+## do idioma (data/textos_selecao.json, funcoes); sem trad, caixa alta direto.
+static func rotulo(bd: Dictionary, trad: Dictionary = {}) -> String:
+	var partes: Array = []
+	for p in papeis_de(bd):
+		partes.append(str(trad.get(p, str(p).to_upper())))
+	return " / ".join(partes)
+
+
 ## Funções dos heróis da lista, sem repetir, na ordem em que aparecem.
 static func funcoes(bal: Dictionary, herois: Array) -> Array:
 	var out: Array = []
 	for cls in herois:
-		var papel := str(bal.get(cls, {}).get("papel", ""))
-		if papel != "" and not papel in out:
-			out.append(papel)
+		for papel in papeis_de(bal.get(cls, {})):
+			if not papel in out:
+				out.append(papel)
 	return out
 
 

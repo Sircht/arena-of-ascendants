@@ -194,11 +194,11 @@ func clicar_barra(p: Vector2) -> void:
 ## A carta aparece na grade com a busca e o filtro atuais? (nome, classe e função entram)
 func carta_visivel(cls: String) -> bool:
 	var bd: Dictionary = g.BAL.get(cls, {}) if g != null else {}
-	if filtro != "" and str(bd.get("papel", "")) != filtro:
+	if not FF.tem_papel(bd, filtro):
 		return false
 	if busca.strip_edges() == "":
 		return true
-	var alvo := (nome_heroi(cls) + " " + str(bd.get("nome", "")) + " " + str(bd.get("papel", ""))).to_lower()
+	var alvo := (nome_heroi(cls) + " " + str(bd.get("nome", "")) + " " + " ".join(FF.papeis_de(bd))).to_lower()
 	return busca.strip_edges().to_lower() in alvo
 
 
@@ -635,8 +635,7 @@ func _grade() -> void:
 		elif not aleatorio and not ok:
 			sub = tx("em_breve")
 		elif not aleatorio:
-			var papel := str(g.BAL.get(cls, {}).get("papel", ""))
-			sub = str(T.get(idioma(), {}).get("funcoes", {}).get(papel, papel.to_upper()))
+			sub = FF.rotulo(g.BAL.get(cls, {}), T.get(idioma(), {}).get("funcoes", {}))
 		if sub != "":
 			texto(sub, Vector2(r.get_center().x, r.end.y - 9.0 * k), 17.0,
 				cor("bloqueado") if travado else cor("texto_suave"), "negrito", "centro")
@@ -755,12 +754,11 @@ func _destaque(cena := false) -> void:
 	var en := idioma() == "en"
 	texto_peca("nome_heroi", nome_heroi(cls).to_upper(), Color(1, 1, 1, ease), Vector2((1.0 - ease) * 40.0, 0))
 
-	var papel := str(bd.get("papel", ""))
 	var funcoes: Dictionary = T.get(idioma(), {}).get("funcoes", {})
 	var classe := str(bd.get("nome", ""))
 	var dif := int(bd.get("dificuldade", 1))
 	var estrelas := ("difficulty %d/3" if en else "dificuldade %d/3") % dif
-	var papel_txt := str(funcoes.get(papel, papel.to_upper()))
+	var papel_txt := FF.rotulo(bd, funcoes)
 	var classe_txt := (IDIOMA.t(classe) if en else classe).to_upper()
 	# faixa só com função e classe: com a dificuldade junto o texto vazava da faixa
 	# (print do Aion em 15/12/2026). Dificuldade desce para a linha do título.
