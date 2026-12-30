@@ -29,8 +29,8 @@
   "papeis": {
     "todos": "res://assets/ui/simbolos/05_papeis/simbolo_todos.svg",
     "Lutador": "res://assets/ui/classes/classe_guerreiro.svg",
-    "Atiradora": "res://assets/ui/classes/classe_atirador.svg",
-    "Controle": "res://assets/ui/classes/classe_mago.svg",
+    "Atirador": "res://assets/ui/classes/classe_atirador.svg",
+    "Mago": "res://assets/ui/classes/classe_mago.svg",
     "Assassino": "res://assets/ui/classes/classe_assassino.svg",
     "Tanque": "res://assets/ui/classes/classe_tanque.svg",
     "Suporte": "res://assets/ui/classes/classe_suporte.svg"

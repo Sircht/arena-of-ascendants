@@ -90,7 +90,7 @@ static func _da_sala(lista: Array, sala: Dictionary, cfg: Dictionary) -> void:
 		if sou and str(cfg.get("my_cls", "")) != "":
 			item["cls"] = str(cfg["my_cls"])
 		# na sala, cada jogador manda as skins de todos os heróis: vale a do herói escolhido
-		item["skin"] = str((j.get("skins", {}) as Dictionary).get(item["cls"], ""))
+		item["skin"] = str(j.get("skin_partida", (j.get("skins", {}) as Dictionary).get(item["cls"], "")))
 		lista.append(item)
 
 
@@ -117,7 +117,7 @@ static func do_jogo(g) -> Dictionary:
 	var perfil: Dictionary = g.prof if g.prof is Dictionary else {}
 	out["jogadores"] = da_partida({"acc_name": g.acc_name, "acc_title": g.acc_title, "acc_guild": g.acc_guild, "my_cls": g.my_cls, "mode": modo, "foe_cls": g.foe_cls, "ally_cls": g.ally_cls,
 		"ffa_duplas": g.ffa_duplas, "visual": COL.visual(perfil), "bot_names": g.nomes_bots,
-		"skin": load("res://nucleo/skins_heroi.gd").equipada(g.my_cls, perfil)})["jogadores"]
+		"skin": g.skin_solo if g.get("skin_solo") != null and g.skin_solo != "@equipada" else load("res://nucleo/skins_heroi.gd").equipada(g.my_cls, perfil)})["jogadores"]
 	if modo == "runas":
 		return out   # da_partida já pôs os aliados
 	var amigos: Array = []

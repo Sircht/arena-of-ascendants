@@ -82,4 +82,6 @@ static func na_luta(g, m) -> String:
 		return ""
 	if g.P.is_empty() or m != g.P[0]:
 		return ""
+	if g.get("skin_solo") != null and g.skin_solo != "@equipada" and str(m.cls) == g.my_cls:
+		return g.skin_solo
 	return equipada(str(m.cls), g.prof)

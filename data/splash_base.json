@@ -1,0 +1,73 @@
+{
+ "_LEIA": "Splashart base de cena inteira de cada heroi: assets/<cls>/cena.webp, aprovada por Christopher em 30/12/2026. foco = centro do heroi na arte [x,y] em fracao, para palco, selecao de skin e qualquer tela que recorte a cena nao cortarem rosto, arma e silhueta. Trocar a arte e trocar o cena.webp e conferir o foco aqui.",
+ "foco": {
+  "aion": [
+   0.21,
+   0.22
+  ],
+  "anthares": [
+   0.42,
+   0.2
+  ],
+  "atlas": [
+   0.68,
+   0.22
+  ],
+  "aurelia": [
+   0.22,
+   0.22
+  ],
+  "mag": [
+   0.42,
+   0.22
+  ],
+  "daiken": [
+   0.62,
+   0.24
+  ],
+  "vorana": [
+   0.28,
+   0.3
+  ],
+  "gravion": [
+   0.42,
+   0.3
+  ],
+  "arc": [
+   0.68,
+   0.28
+  ],
+  "brom": [
+   0.28,
+   0.38
+  ],
+  "mori": [
+   0.42,
+   0.28
+  ],
+  "dk": [
+   0.62,
+   0.3
+  ],
+  "solenne": [
+   0.24,
+   0.3
+  ],
+  "sirius": [
+   0.38,
+   0.3
+  ],
+  "tekton": [
+   0.55,
+   0.24
+  ],
+  "war": [
+   0.28,
+   0.32
+  ],
+  "ves": [
+   0.42,
+   0.32
+  ]
+ }
+}

@@ -77,9 +77,56 @@ static func _corpo(sim, falha: Callable) -> void:
 				falha.call("falta o osso %s" % normal.esqueleto.get_bone_name(i))
 		if _triangulos(skin) > _triangulos(normal):
 			falha.call("a skin ficou mais pesada que o Boreas normal")
+		_visual_v3(sim, normal, skin, falha)
 		_vulto(sim, skin, falha)
 	normal.free()
 	skin.free()
+
+
+## V3: só a skin ganha material mascarado e efeitos, com rastro limitado à corrida.
+static func _visual_v3(sim, normal, skin, falha: Callable) -> void:
+	if normal._coveiro != null or skin._coveiro == null:
+		falha.call("a V3 precisa existir só no Coveiro")
+		return
+	var visual = skin._coveiro
+	if visual._mascaras.size() != 2 or visual._enfeite == null:
+		falha.call("faltou o recorte da capa ou dos anéis/filamentos do cajado")
+		return
+	for mi: MeshInstance3D in skin.malhas:
+		for i in range(mi.mesh.get_surface_count()):
+			var m := mi.get_active_material(i)
+			if m is ShaderMaterial and m.shader == visual.MATERIAL:
+				if str(mi.name) not in ["Boreas_tecido", "Boreas_cajado"]:
+					falha.call("shader do Coveiro atingiu outra malha")
+	var cam := Camera3D.new()
+	sim.add_child(cam)
+	cam.position = Vector3(0, 4, 5)
+	cam.look_at(Vector3.ZERO)
+	var antes: Vector3 = skin.position
+	for i in range(12):
+		skin.position = antes + Vector3(i * .09, 0, 0)
+		visual.passo(true, true, cam, .02, 1., skin._brilho)
+	if visual._rastro.mesh.get_surface_count() != 1 or visual._rastro.pontos.size() > 12:
+		falha.call("rastro curto da lanterna não existe ou cresceu indefinidamente")
+	for i in range(15):
+		visual.passo(false, true, cam, .02, 1., skin._brilho)
+	if not visual._rastro.pontos.is_empty():
+		falha.call("rastro não expirou ao parar")
+	visual.passo(true, true, cam, .02, 1., skin._brilho)
+	skin.position += Vector3(10, 0, 0)
+	visual.passo(true, true, cam, .02, 1., skin._brilho)
+	if visual._rastro.pontos.size() != 1:
+		falha.call("rastro costurou um teleporte")
+	skin.hide()
+	if not visual._rastro.pontos.is_empty():
+		falha.call("rastro não limpou quando o modelo ficou invisível")
+	skin.show()
+	skin.position = antes
+	visual.passo(false, false, cam, .02, 1., skin._brilho)
+	if visual._enfeite.visible:
+		falha.call("filamentos continuaram acesos no estado oculto/morto")
+	visual.passo(false, true, cam, .02, 1., skin._brilho)
+	cam.free()
 
 
 ## O vulto nasce no Shift, no lugar de onde ele saiu, e some sozinho.
@@ -116,6 +163,17 @@ static func _efeitos(falha: Callable) -> void:
 		var cenas: Array = (EFEITOS.receita("mag/" + par[0], par[1])["preparo"] as Array).filter(func(c): return c.has("cena"))
 		if cenas.size() != 1 or not str(cenas[0]["cena"]).ends_with(par[2] + ".tscn"):
 			falha.call("%s da skin '%s' não usa a cena %s" % par)
+	var basico_normal: Array = EFEITOS.receita("mag/basico")["impacto"]
+	var basico_pele: Array = EFEITOS.receita("mag/basico", "espectral")["impacto"]
+	if not basico_normal.any(func(c): return c.get("quantidade", 0) == 12):
+		falha.call("impacto do Boreas normal mudou")
+	if basico_pele.any(func(c): return c.get("quantidade", 0) == 12) or not basico_pele.any(func(c): return str(c.get("cena", "")).ends_with("estilhaco_impacto_alma.tscn")):
+		falha.call("impacto híbrido não substituiu as lascas rígidas")
+	var imp = load("res://assets/mag/efeitos/estilhaco_impacto_alma.tscn").instantiate()
+	imp.andar(.2, .46, 0.)
+	if imp.get_child_count() != 6:
+		falha.call("impacto híbrido deveria ter 5 lascas e uma alma")
+	imp.free()
 	var cova = COVA.instantiate()
 	cova.andar(0.1, 5.5, 0.5)
 	if cova.cristais_em_pe() > 0:
@@ -154,6 +212,9 @@ static func _luta(sim, falha: Callable) -> void:
 		falha.call("a skin mudou números da luta: %s e %s" % vistos)
 	var no = LAPIDES.new()
 	no.sincronizar(sim.walls, func(x, y): return Vector3(x, 0, y) / 24.0, 0.03)
+	var mat_lapide := no._mm.mesh.surface_get_material(0) as ShaderMaterial
+	if mat_lapide == null or not mat_lapide.shader.resource_path.ends_with("boreas_lapide_alma.gdshader") or mat_lapide.next_pass != null:
+		falha.call("E não usa o shader translúcido exclusivo, ou mantém o contorno opaco")
 	if no.em_pe() != sim.walls.size():
 		falha.call("uma lápide por bloco: %d de %d" % [no.em_pe(), sim.walls.size()])
 	no.sincronizar([], func(x, y): return Vector3(x, 0, y), 0.03)

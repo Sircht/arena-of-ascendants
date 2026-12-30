@@ -1,7 +1,23 @@
 {
  "_LEIA": "Arte da aparência original de um herói na Coleção, quando não é a do herói na seleção, e o enquadramento da arte nos cartões. foco_cartao: [x, y, aproximação], x e y de 0 a 1 dizem que parte da arte fica no cartão; a chave é o id do item. 'original' vale para as aparências originais e 'padrao' para o resto. Trocar a arte de uma skin exclusiva é em data/colecao.json.",
  "artes_originais": {
-  "atlas": "res://assets/atlas/splash-atlas-original-dinamica-perfeita.webp"
+  "aion": "res://assets/aion/cena.webp",
+  "anthares": "res://assets/anthares/cena.webp",
+  "atlas": "res://assets/atlas/cena.webp",
+  "aurelia": "res://assets/aurelia/cena.webp",
+  "mag": "res://assets/mag/cena.webp",
+  "daiken": "res://assets/daiken/cena.webp",
+  "vorana": "res://assets/vorana/cena.webp",
+  "gravion": "res://assets/gravion/cena.webp",
+  "arc": "res://assets/arc/cena.webp",
+  "brom": "res://assets/brom/cena.webp",
+  "mori": "res://assets/mori/cena.webp",
+  "dk": "res://assets/dk/cena.webp",
+  "solenne": "res://assets/solenne/cena.webp",
+  "sirius": "res://assets/sirius/cena.webp",
+  "tekton": "res://assets/tekton/cena.webp",
+  "war": "res://assets/war/cena.webp",
+  "ves": "res://assets/ves/cena.webp"
  },
  "foco_cartao": {
   "skin_atlas_alpha": [
@@ -45,8 +61,88 @@
    1.25
   ],
   "original_atlas": [
-   0.5,
-   0.3,
+   0.81,
+   0.0,
+   1.0
+  ],
+  "original_aion": [
+   0.0,
+   0.0,
+   1.0
+  ],
+  "original_anthares": [
+   0.36,
+   0.0,
+   1.0
+  ],
+  "original_aurelia": [
+   0.02,
+   0.0,
+   1.0
+  ],
+  "original_mag": [
+   0.36,
+   0.0,
+   1.0
+  ],
+  "original_daiken": [
+   0.71,
+   0.0,
+   1.0
+  ],
+  "original_vorana": [
+   0.12,
+   0.0,
+   1.0
+  ],
+  "original_gravion": [
+   0.36,
+   0.0,
+   1.0
+  ],
+  "original_arc": [
+   0.81,
+   0.0,
+   1.0
+  ],
+  "original_brom": [
+   0.12,
+   0.0,
+   1.0
+  ],
+  "original_mori": [
+   0.36,
+   0.0,
+   1.0
+  ],
+  "original_dk": [
+   0.71,
+   0.0,
+   1.0
+  ],
+  "original_solenne": [
+   0.05,
+   0.0,
+   1.0
+  ],
+  "original_sirius": [
+   0.29,
+   0.0,
+   1.0
+  ],
+  "original_tekton": [
+   0.59,
+   0.0,
+   1.0
+  ],
+  "original_war": [
+   0.12,
+   0.0,
+   1.0
+  ],
+  "original_ves": [
+   0.36,
+   0.0,
    1.0
   ]
  }

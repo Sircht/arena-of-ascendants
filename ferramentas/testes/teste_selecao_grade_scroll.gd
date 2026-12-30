@@ -40,7 +40,7 @@ class JogoFalso:
 	func _init() -> void:
 		var bal_real = JSON.parse_string(FileAccess.get_file_as_string("res://data/balance.json"))
 		for cls in ORDER:
-			BAL[cls] = {"papel": str(bal_real.get(cls, {}).get("papel", "")), "heroi": str(bal_real.get(cls, {}).get("heroi", cls))}
+			BAL[cls] = {"papel": str(bal_real.get(cls, {}).get("papel", "")), "papeis": bal_real.get(cls, {}).get("papeis", []), "heroi": str(bal_real.get(cls, {}).get("heroi", cls))}
 			FR[cls] = {"idle": ["idle0", "idle1", "idle2"]}
 
 	func go_hub() -> void:
