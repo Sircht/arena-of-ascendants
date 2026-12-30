@@ -1,7 +1,7 @@
 extends SceneTree
 # Fluxo completo do cliente Supabase com transporte falso, sem rede e sem
 # tocar nas contas reais: cadastro reserva nome, nome repetido é recusado,
-# login baixa perfil, progresso sobe e, sem rede, cai para a conta local.
+# login baixa perfil, progresso sobe e, sem rede, preserva a fila da sessão.
 # Rode: godot --headless --path . -s res://ferramentas/testar_supabase.gd
 
 const SUPA := preload("res://nucleo/supabase_cliente.gd")
@@ -127,7 +127,7 @@ func _rodar() -> void:
 	var caminho_contas := "user://teste_supabase_contas.cfg"
 	var contas = ACC.new(caminho_contas)
 	var cliente = SUPA.new(contas, {"ligado": true, "url": "https://teste.supabase.co",
-		"chave_publica": "sb_publishable_teste", "fallback_offline": true})
+		"chave_publica": "sb_publishable_teste", "fallback_offline": false})
 	cliente.fila_path = "user://teste_supabase_fila.cfg"
 	cliente.sessao_path = "user://teste_supabase_sessao.cfg"
 	cliente.esquecer_sessao()
@@ -175,14 +175,20 @@ func _rodar() -> void:
 	r = await cliente.entrar("local@teste.com", "senha123")
 	_checar(not bool(r["ok"]) and r["erro"] == "senha_incorreta" and not cliente.logado_online(),
 		"senha local correta não pode mascarar recusa online")
-	r = cliente.entrar_offline("local@teste.com", "senha123")
-	_checar(bool(r["ok"]) and r["modo"] == "offline" and not cliente.logado_online(),
-		"modo offline explícito continua disponível para a conta local")
-	# conta antiga pelo nome, sem e-mail: entra local e marca para vincular e-mail
+	# Conta antiga sem e-mail não entra na build online.
 	contas.register("AntigoTeste", "senha123", "senha123")
 	r = await cliente.entrar("AntigoTeste", "senha123")
-	_checar(bool(r["ok"]) and r["nome"] == "AntigoTeste" and bool(r.get("sem_email", false)),
-		"conta antiga tinha que entrar e pedir para vincular e-mail")
+	_checar(not bool(r["ok"]) and r["erro"] == "email_invalido" and not cliente.logado_online(),
+		"conta antiga sem e-mail não pode abrir o hub online")
+	# Configuração offline explícita permanece disponível só para desenvolvimento.
+	cliente.config["ligado"] = false
+	r = await cliente.entrar("AntigoTeste", "senha123")
+	_checar(bool(r["ok"]) and r["modo"] == "offline", "build offline de desenvolvimento deve continuar funcionando")
+	cliente.config["ligado"] = true
+	cliente.config["chave_publica"] = ""
+	r = await cliente.entrar("local@teste.com", "senha123")
+	_checar(not bool(r["ok"]) and r["erro"] == "servidor_indisponivel", "configuração inválida não deve abrir conta local")
+	cliente.config["chave_publica"] = "sb_publishable_teste"
 	# cadastro não cria segunda identidade para e-mail ou nome que já existem neste PC
 	r = await cliente.cadastrar("local@teste.com", "OutroNome", "senha123", "senha123")
 	_checar(not bool(r["ok"]) and r["erro"] == "email_em_uso", "cadastro com e-mail local tinha que ser recusado")
@@ -238,16 +244,19 @@ func _rodar() -> void:
 		"dois pedidos simultâneos precisam compartilhar uma única renovação")
 	atrasar_refresh = false
 	vencido = false
-	# entrar com a nuvem atrasada não apaga o que foi jogado neste PC, e sobe o que faltava
+	# Cache local nunca vence o servidor, nem por XP maior ou empatado.
 	contas.save_profile("Saint", {"xp": 1500, "gold": 70})
 	cliente._apagar_pendente()
 	r = await cliente.entrar("saint@teste.com", "senha123")
-	_checar(int(contas.get_profile("Saint").get("xp", 0)) == 1500 and int(banco["saint"]["progresso"].get("xp", 0)) == 1500,
-		"login com a nuvem atrasada apagou o progresso do PC")
-	# XP empatado: a skin equipada no hub depois da última partida não pode voltar atrás
-	contas.save_profile("Saint", {"xp": 1500, "gold": 70, "equip": {"skin": "skin_atlas_alpha"}})
+	_checar(int(contas.get_profile("Saint").get("xp", 0)) == 900 and int(banco["saint"]["progresso"].get("xp", 0)) == 900,
+		"XP local maior não pode substituir a nuvem")
+	# O servidor recebeu uma skin em outro PC, enquanto existe gravação antiga pendente neste.
+	cliente._guardar_pendente("Saint", {"xp": 1500, "gold": 70, "colecao": []}, "")
+	banco["saint"]["progresso"]["colecao"] = ["skin_atlas_alpha"]
+	banco["saint"]["versao"] += 1
 	r = await cliente.entrar("saint@teste.com", "senha123")
-	_checar(str(banco["saint"]["progresso"].get("equip", {}).get("skin", "")) == "skin_atlas_alpha", "empate de XP desfez o que mudou no hub")
+	_checar("skin_atlas_alpha" in contas.get_profile("Saint").get("colecao", []) and "skin_atlas_alpha" in banco["saint"]["progresso"].get("colecao", []),
+		"fila antiga não pode apagar skin entregue pelo servidor")
 	# e com a nuvem adiantada (jogou em outro PC) vale a nuvem
 	banco["saint"]["progresso"] = {"xp": 2000, "gold": 5}
 	r = await cliente.entrar("saint@teste.com", "senha123")
