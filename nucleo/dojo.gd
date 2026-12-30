@@ -104,6 +104,7 @@ static func trazer(g, cls: String, skin := "", avisar := true) -> void:
 		g.proj = g.proj.filter(func(p): return p["o"] != velho)
 		g.areas = g.areas.filter(func(a): return a["o"] != velho)
 		g.P[g.P.find(velho)] = m
+		g.descartar_lutador(velho)
 	else:
 		g.P.append(m)
 	g.dojo_sim_cls = cls
