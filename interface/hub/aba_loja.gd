@@ -38,7 +38,7 @@ static func opcoes() -> Array:
 
 # faixa dos filtros da parte geral, à direita do título
 static func vista_rect() -> Rect2:
-	return Rect2(E.dir() - 330.0, 372.0, 330.0, 24.0)
+	return Rect2(E.dir() - 460.0, 372.0, 460.0, 24.0)
 
 
 static func filtro_rect(i: int) -> Rect2:
@@ -217,6 +217,7 @@ static func _geral(g, mp: Vector2) -> void:
 static func click(g, mp: Vector2) -> void:
 	var s := C.subaba_em(opcoes(), mp)
 	if s != "":
+		GOLD.fechar_previa()
 		secao = s
 		if s in ["gold", "comprar_gold"] and NUCLEO_GOLD.estado != "ok":
 			NUCLEO_GOLD.carregar(g)

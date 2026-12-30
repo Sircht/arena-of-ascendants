@@ -22,6 +22,7 @@ const COMPRA := preload("res://interface/hub/painel_compra_gold.gd")
 const COLUNAS := 4
 static var filtro := "todos"     # geral premium: todos ou nome do herói
 static var _pos := 0
+static var _previa: Dictionary = {}
 
 
 static func texto_saldo() -> String:
@@ -95,6 +96,9 @@ static func botao_rect(r: Rect2) -> Rect2:
 static func draw(g, mp: Vector2, modo := "gold") -> void:
 	if modo == "comprar_gold":
 		_comprar(g, mp)
+		return
+	if not _previa.is_empty():
+		_ver_arte(g, mp)
 		return
 	var info := "%s · %s" % [TX.t("loja.semana"), TX.t("loja.renova", [D.duracao(int(COL.loja()["faltam_semana_s"]))])]
 	_cabeca(g, "loja.rotativa", info, 118)
@@ -223,21 +227,63 @@ static func _geral_conjunto(g, r: Rect2, c: Dictionary, mp: Vector2) -> void:
 # skin real ainda sem venda no servidor: vitrine honesta com Em breve, sem fingir compra
 static func _skin(g, r: Rect2, s: Dictionary, mp: Vector2) -> void:
 	var cor := COL.cor_raridade(str(s["raridade"]))
-	C.painel(g, r)
-	var ar := Rect2(r.position + Vector2(12, 10), Vector2(r.size.x - 24, 74))
-	var tex := MINI.cartao(str(s["arte"]), ar.size, Vector2(0.5, 0.35))
+	var sobre := r.has_point(mp)
+	var ar := Rect2(r.position, Vector2(r.size.x, r.size.y - 70))
+	g.draw_rect(r, Color("#102345") if sobre else Color("#08142d"))
+	var tex := MINI.cartao(str(s["arte"]), ar.size, Vector2(0.5, 0.15))
 	if tex != null:
 		g.draw_texture_rect(tex, ar, false)
 	else:
 		C.carregando(g, ar)
-	g.draw_rect(ar, Color(cor, 0.75), false, 1.2)
-	C.nobre(g, str(s["nome"]), Vector2(r.position.x + 12, ar.end.y + 18), E.T_DESTAQUE, E.MARFIM, HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 24)
-	C.texto(g, "%s · %s" % [str(s["heroi"]), COL.raridade(str(s["raridade"])).get("nome", "")], Vector2(r.position.x + 12, ar.end.y + 32), E.T_LEGENDA + 1, cor.lightened(0.2), HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 24)
-	var b := botao_rect(r)
+	g.draw_line(ar.end - Vector2(ar.size.x, 0), ar.end, cor, 2)
+	g.draw_rect(r, E.OURO_CLARO if sobre else Color(cor, 0.55), false, 2 if sobre else 1)
+	var x := r.position.x + 10
+	var w := r.size.x - 20
+	C.nobre(g, str(s["nome"]), Vector2(x, ar.end.y + 20), E.T_SECAO, E.MARFIM, HORIZONTAL_ALIGNMENT_LEFT, w)
+	C.texto(g, "%s · %s" % [s["heroi"], COL.raridade(str(s["raridade"])).get("nome", "")], Vector2(x, ar.end.y + 37), E.T_CORPO, cor.lightened(0.25), HORIZONTAL_ALIGNMENT_LEFT, w)
+	_preco_skin(g, s, Vector2(x, r.end.y - 10), w)
+	if sobre:
+		var selo := Rect2(ar.get_center() - Vector2(48, 14), Vector2(96, 28))
+		g.draw_rect(selo, Color("#06112bf2"))
+		C.etiqueta(g, selo, TX.t("personagens.ver_arte"), E.OURO_CLARO, E.T_CORPO)
+
+
+static func _preco_skin(g, s: Dictionary, pos: Vector2, w: float) -> void:
 	if str(s["id"]) in g.prof.get("colecao", []):
-		C.etiqueta(g, b, TX.t("loja.adquirido"), E.BOM, E.T_CORPO)
+		C.texto(g, TX.t("loja.adquirido"), pos, E.T_CORPO, E.BOM)
+		return
+	C.icone(g, "gold", pos + Vector2(8, -5), 17, E.OURO)
+	C.texto(g, D.milhar(int(s["preco_gold"])), pos + Vector2(22, 0), E.T_DESTAQUE, E.OURO_CLARO)
+	C.texto(g, TX.t("loja.gold.em_breve"), pos, E.T_CORPO, E.TEXTO, HORIZONTAL_ALIGNMENT_RIGHT, w)
+
+
+static func fechar_previa() -> bool:
+	if _previa.is_empty():
+		return false
+	_previa = {}
+	return true
+
+
+static func _fechar_rect() -> Rect2:
+	return Rect2(E.dir() - 40, 111, 36, 36)
+
+
+static func _ver_arte(g, mp: Vector2) -> void:
+	var r := Rect2(E.esq(), 109, E.largura(), 452)
+	g.draw_rect(r, Color("#040b1c"))
+	var tex := MINI.inteira(str(_previa["arte"]))
+	if tex != null:
+		var tam := tex.get_size() * minf(r.size.x / tex.get_width(), r.size.y / tex.get_height())
+		g.draw_texture_rect(tex, Rect2(r.get_center() - tam * 0.5, tam), false)
 	else:
-		C.botao(g, b, "%s · %s" % [TX.t("loja.gold.saldo", [D.milhar(int(s["preco_gold"]))]), TX.t("loja.gold.em_breve")], mp, "principal", false, E.T_CORPO, "gold")
+		C.carregando(g, r)
+	g.draw_rect(r, E.OURO, false, 1)
+	var x := r.position.x + 14
+	g.draw_rect(Rect2(x - 13, r.end.y - 70, 254, 69), Color("#060e24ed"))
+	C.nobre(g, str(_previa["nome"]), Vector2(x, r.end.y - 46), E.T_SECAO, E.MARFIM)
+	C.texto(g, str(_previa["heroi"]), Vector2(x, r.end.y - 29), E.T_CORPO, E.TEXTO)
+	_preco_skin(g, _previa, Vector2(x, r.end.y - 10), 228)
+	C.botao_icone(g, _fechar_rect(), "fechar", mp)
 
 
 static func _botao(g, r: Rect2, c: Dictionary, mp: Vector2) -> void:
@@ -309,6 +355,11 @@ static func click(g, mp: Vector2, modo := "comprar_gold") -> void:
 				g.sfx.play("click")
 				return
 		return
+	if not _previa.is_empty():
+		if _fechar_rect().has_point(mp):
+			fechar_previa()
+			g.sfx.play("click")
+		return
 	var fs := filtros()
 	for i in range(fs.size()):
 		if filtro_rect(i, fs.size()).has_point(mp):
@@ -324,7 +375,12 @@ static func click(g, mp: Vector2, modo := "comprar_gold") -> void:
 	var itens := geral()
 	for k in range(COLUNAS):
 		var i := _pos * COLUNAS + k
-		if i < itens.size() and str(itens[i].get("_tipo", "")) == "conjunto" and botao_rect(geral_rect(k)).has_point(mp):
+		if i >= itens.size() or not geral_rect(k).has_point(mp):
+			continue
+		if itens[i].get("_tipo") == "skin":
+			_previa = itens[i]
+			g.sfx.play("click")
+		elif botao_rect(geral_rect(k)).has_point(mp):
 			_abrir_compra(g, itens[i])
 			return
 
@@ -341,4 +397,6 @@ static func _abrir_compra(g, c: Dictionary) -> void:
 
 
 static func wheel(_g, d: int) -> void:
+	if not _previa.is_empty():
+		return
 	_pos = C.rolar(_pos, d, C.linhas_ate(geral().size(), COLUNAS, 1))

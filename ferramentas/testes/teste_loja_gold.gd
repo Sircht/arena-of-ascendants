@@ -223,6 +223,15 @@ static func _tela(sim) -> void:
 	if J.aberto():
 		_falha("pacote pago com dinheiro clicou antes da hora")
 	L.click(sim, L.C.subaba_rect(1, L.opcoes()).get_center())
+	var filtros: Array = L.GOLD.filtros()
+	if filtros.size() > 1:
+		L.click(sim, L.GOLD.filtro_rect(1, filtros.size()).get_center())
+		L.click(sim, L.GOLD.geral_rect(0).get_center())
+		if J.aberto() or not _compras(pedidos).is_empty():
+			_falha("ver a arte da skin abriu compra ou cobrou")
+		if not UIH.voltar(sim) or L.GOLD.filtro != filtros[1]:
+			_falha("voltar da arte deve preservar o filtro")
+		L.click(sim, L.GOLD.filtro_rect(0, filtros.size()).get_center())
 	var bt: Vector2 = L.GOLD.botao_rect(L.GOLD.conjunto_rect(0, GOLD.conjuntos().size())).get_center()
 	L.click(sim, bt)
 	if not J.aberto() or not _compras(pedidos).is_empty():
