@@ -26,6 +26,7 @@ static func rodar(sim) -> Array:
 	_so_o_servidor_decide(sim)
 	_queda_de_rede(sim)
 	_repor(sim)
+	_retomar_no_resgate(sim)
 	_sessao_vencida(sim)
 	_item_solto()
 	_painel(sim)
@@ -112,9 +113,9 @@ static func _so_o_servidor_decide(sim) -> void:
 		_nada_entrou(sim, str(caso[0]))
 	pedidos = _servidor(sim, [_certo()])
 	sim.supabase.sessao = {}
-	if _resgatar(sim, "QUALQUER")["motivo"] != "sem_conta" or not pedidos.is_empty():
-		_falha("sem conta online devia avisar e não pedir nada")
-	_nada_entrou(sim, "sem conta")
+	if _resgatar(sim, "QUALQUER")["motivo"] != "sem_sessao_salva" or not pedidos.is_empty():
+		_falha("sem sessão online salva devia avisar o motivo real e não pedir nada")
+	_nada_entrou(sim, "sem sessão salva")
 
 
 static func _queda_de_rede(sim) -> void:
@@ -139,6 +140,34 @@ static func _repor(sim) -> void:
 	COD.repor(sim)
 	COD.repor(sim)
 	_entrou_uma_vez(sim, "reposição ao entrar")
+
+
+# entrou pelo "Lembrar de mim" sem sessão aberta: o resgate retoma a conta online
+# pelo código de renovação guardado e resgata, sem servidor dedicado e sem pedir senha
+static func _retomar_no_resgate(sim) -> void:
+	var pedidos := _servidor(sim, [_certo()])
+	var caminho_antes: String = sim.supabase.sessao_path
+	sim.acc_name = "Teste"
+	sim.supabase.sessao_path = "user://teste_codigos_sessao.cfg"
+	sim.supabase.lembrar_sessao("Teste")
+	sim.supabase.sessao = {}
+	sim.supabase.perfil = {}
+	sim.supabase.transporte = func(metodo: String, caminho: String, corpo: Dictionary, _aut: bool) -> Dictionary:
+		pedidos.append({"caminho": caminho, "corpo": corpo.duplicate(true)})
+		if "refresh_token" in caminho:
+			return {"codigo": 200, "dados": {"access_token": "novo", "refresh_token": "r2", "user": {"id": "teste"}}}
+		if "resgatar_codigo" in caminho:
+			return _certo()
+		if metodo == "PATCH":
+			return {"codigo": 200, "dados": [{"nome": "Teste", "versao": corpo["versao"]}]}
+		return {"codigo": 200, "dados": [{"nome": "Teste", "versao": 4, "progresso": {}}]}
+	var r: Dictionary = _resgatar(sim, "ABCD")
+	if not r["ok"] or not sim.supabase.logado_online():
+		_falha("resgate sem sessão aberta devia retomar a conta online: %s" % str(r))
+	_entrou_uma_vez(sim, "resgate retomando sessão")
+	sim.supabase.esquecer_sessao()
+	sim.supabase.sessao_path = caminho_antes
+	sim.acc_name = ""
 
 
 # o login do Supabase vence em uma hora: renova e tenta de novo, sem pedir para o jogador entrar outra vez
@@ -189,7 +218,7 @@ static func _painel(sim) -> void:
 		_falha("o campo do código aparece por cima da janela aberta")
 	if P.click(sim, r, Vector2(5, 5)):
 		_falha("o painel engoliu clique de fora")
-	for motivo in ["invalido", "ja_seu", "bloqueado", "indisponivel", "erro", "rede", "sem_conta", "sessao"]:
+	for motivo in ["invalido", "ja_seu", "bloqueado", "indisponivel", "erro", "rede", "sem_conta", "sem_sessao_salva", "sessao_vencida", "conta_diferente", "sessao"]:
 		if P.mensagem({"ok": false, "motivo": motivo, "ate": 0}).begins_with("codigo."):
 			_falha("motivo %s sem texto" % motivo)
 

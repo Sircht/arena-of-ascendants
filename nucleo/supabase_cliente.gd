@@ -386,29 +386,63 @@ func ao_entrar_conta(nome: String) -> bool:
 
 ## Entrada sem senha ("Lembrar de mim" ou automática): reabre a conta online. false = segue só neste PC.
 func retomar_sessao(nome: String) -> bool:
-	if not configurado() or not tem_sessao_lembrada(nome):
-		return false
+	return await _retomar_sessao_motivo(nome) == ""
+
+
+## Tenta deixar a conta online pronta para um pedido que exige login (resgate de código, correio).
+## Não precisa de servidor dedicado: a sessão é do Supabase Auth, retomada pelo código de renovação
+## guardado com "Lembrar de mim". Devolve {ok, motivo} com o motivo real quando não dá:
+## sem_sessao_salva (entrou só neste PC), sessao_vencida, conta_diferente, rede, indisponivel ou erro.
+func tentar_sessao_online(nome: String) -> Dictionary:
+	if logado_online():
+		var dono := str(perfil.get("nome", ""))
+		if dono == "" or dono.to_lower() == nome.to_lower():
+			return {"ok": true, "motivo": ""}
+		return {"ok": false, "motivo": "conta_diferente"}
+	if not configurado():
+		return {"ok": false, "motivo": "indisponivel"}
+	var salva := str(_sessao_lembrada().get("nome", ""))
+	if salva != "" and salva.to_lower() != nome.to_lower():
+		return {"ok": false, "motivo": "conta_diferente"}
+	if nome == "" or not tem_sessao_lembrada(nome):
+		return {"ok": false, "motivo": "sem_sessao_salva"}
+	var motivo := await _retomar_sessao_motivo(nome)
+	return {"ok": motivo == "", "motivo": motivo}
+
+
+func _retomar_sessao_motivo(nome: String) -> String:
+	if not configurado():
+		return "indisponivel"
+	if not tem_sessao_lembrada(nome):
+		return "sem_sessao_salva"
 	var r := await _requisicao("POST", "/auth/v1/token?grant_type=refresh_token", {"refresh_token": _sessao_lembrada()["refresh_token"]})
 	var http := int(r["codigo"])
 	if not tem_sessao_lembrada(nome) or logado_online():
-		return false            # saiu ou trocou de conta enquanto esperava
+		return "conta_diferente"            # saiu ou trocou de conta enquanto esperava
+	if http == 0:
+		return "rede"
 	if http in [400, 401, 403]:
 		esquecer_sessao()   # vencida ou cancelada: só a senha abre de novo
+		return "sessao_vencida"
 	if http != 200 or not r["dados"] is Dictionary:
-		return false
+		return "erro"
 	_guardar_sessao(r["dados"])
 	lembrar_sessao(nome)    # o Supabase troca o código a cada uso
 	var p := await carregar_perfil()
 	if not logado_online():
-		return false            # saiu da conta enquanto esperava
-	if not p["ok"] or str(p["nome"]).to_lower() != nome.to_lower():
+		return "conta_diferente"            # saiu da conta enquanto esperava
+	if not p["ok"]:
 		sessao = {}
 		perfil = {}
-		return false
+		return "rede" if str(p.get("erro", "")) == "sem_conexao" else "erro"
+	if str(p["nome"]).to_lower() != nome.to_lower():
+		sessao = {}
+		perfil = {}
+		return "conta_diferente"
 	_acertar_progresso()
 	_mudar_modo("online")
 	await sincronizar_pendente()
-	return true
+	return ""
 
 
 # Esqueci a senha online: o Supabase manda o e-mail de redefinição.

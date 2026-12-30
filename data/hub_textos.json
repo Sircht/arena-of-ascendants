@@ -432,7 +432,10 @@
   "erros": {
    "invalido": "Código inválido, vencido ou já usado. Confira e tente de novo.",
    "ja_seu": "Você já resgatou este código. O prêmio está na sua conta.",
-   "sem_conta": "Para resgatar, entre na sua conta com internet.",
+   "sem_conta": "Você entrou só neste PC, sem a conta online ligada. Saia e entre com e-mail e senha uma vez, marcando Lembrar de mim, e resgate de novo. O código não se perde.",
+   "sem_sessao_salva": "Sua conta online não está ligada neste PC. Saia e entre com e-mail e senha uma vez, marcando Lembrar de mim, e resgate de novo. O código não se perde.",
+   "sessao_vencida": "Sua sessão online venceu. Saia e entre com e-mail e senha para resgatar. O código não se perde.",
+   "conta_diferente": "A sessão online salva é de outra conta. Saia e entre com e-mail e senha desta conta para resgatar.",
    "sem_perfil": "Sua conta online ainda não tem nome. Saia, entre de novo e tente outra vez.",
    "sessao": "Sua sessão venceu. Saia da conta e entre de novo para resgatar.",
    "indisponivel": "O resgate de códigos ainda não está disponível.",
