@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Arena of Ascendants, redefinir senha</title>
+<style>
+body{font-family:Georgia,serif;background:#10233f;color:#f5eeda;display:flex;min-height:100vh;align-items:center;justify-content:center;margin:0}
+main{background:#17345c;border:2px solid #d8a94e;border-radius:16px;padding:32px;max-width:380px;width:90%;text-align:center}
+h1{font-size:24px;margin:0 0 8px} p{opacity:.85}
+input{width:100%;box-sizing:border-box;padding:12px;margin:8px 0;border-radius:8px;border:1px solid #d8a94e;font-size:16px}
+button{width:100%;padding:14px;margin-top:12px;border:0;border-radius:8px;background:#d8a94e;color:#10233f;font-size:16px;font-weight:bold;cursor:pointer}
+#msg{min-height:24px}
+</style>
+</head>
+<body>
+<main>
+<h1>Arena of Ascendants</h1>
+<p>Digite a senha nova da sua conta.</p>
+<input id="senha" type="password" placeholder="Senha nova" autocomplete="new-password">
+<input id="senha2" type="password" placeholder="Repita a senha nova" autocomplete="new-password">
+<button id="btn">Salvar senha nova</button>
+<p id="msg"></p>
+</main>
+<script>
+const BASE = "https://dizqindmpwsgjtkhaelb.supabase.co";
+const CHAVE = "sb_publishable_i0jgOyETfa3NTKrLSgEo9Q_FW6_CEGF";
+const msg = document.getElementById("msg");
+function tokenDaUrl() {
+  const hash = new URLSearchParams(location.hash.replace(/^#/, ""));
+  const query = new URLSearchParams(location.search);
+  return hash.get("access_token") || query.get("access_token") || "";
+}
+async function trocar() {
+  const token = tokenDaUrl();
+  const senha = document.getElementById("senha").value;
+  const senha2 = document.getElementById("senha2").value;
+  if (!token) { msg.textContent = "Link sem código de recuperação. Peça um novo no jogo, em Esqueci a senha."; return; }
+  if (senha.length < 6) { msg.textContent = "Senha curta, use pelo menos 6 caracteres."; return; }
+  if (senha !== senha2) { msg.textContent = "As senhas não conferem."; return; }
+  msg.textContent = "Salvando...";
+  try {
+    const r = await fetch(BASE + "/auth/v1/user", {
+      method: "PUT",
+      headers: { "apikey": CHAVE, "Authorization": "Bearer " + token, "Content-Type": "application/json" },
+      body: JSON.stringify({ password: senha })
+    });
+    if (r.ok) {
+      msg.textContent = "Senha salva. Volte ao jogo e entre com a senha nova.";
+      history.replaceState(null, "", location.pathname);
+    } else {
+      msg.textContent = "Link vencido ou já usado. Peça um novo no jogo, em Esqueci a senha.";
+    }
+  } catch (e) {
+    msg.textContent = "Sem conexão. Tente de novo.";
+  }
+}
+document.getElementById("btn").addEventListener("click", trocar);
+if (!tokenDaUrl()) msg.textContent = "Abra esta página pelo link que chegou no seu e-mail.";
+</script>
+</body>
+</html>
