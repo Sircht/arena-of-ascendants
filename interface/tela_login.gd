@@ -297,7 +297,7 @@ func pode_enviar() -> bool:
 # Conta online ligada (data/supabase.json)? A tela chama o cliente e espera.
 # Desligado, tudo segue nas contas locais, igual sempre foi.
 func _online():
-	if online_permitido and g != null and "supabase" in g and g.supabase != null and g.supabase.configurado():
+	if online_permitido and g != null and "supabase" in g and g.supabase != null and bool(g.supabase.config.get("ligado", true)):
 		return g.supabase
 	return null
 
@@ -445,7 +445,7 @@ func _entrar_automatico() -> void:
 
 
 func _entrar_lembrado(n: String, online) -> void:
-	if online != null and contas.email_of(n) != "":
+	if online != null:
 		aguardando = true
 		_msg(tx("conectando"), "info")
 		queue_redraw()
@@ -457,27 +457,11 @@ func _entrar_lembrado(n: String, online) -> void:
 	_depois_do_login(n, contas.email_of(n) == "")
 
 
-func _pode_offline() -> bool:
-	var online = _online()
-	return online != null and online.config.get("fallback_offline", false) and contas != null and contas.name_by_ident(campo("email")) != "" and campo("senha") != ""
-
-
 func clicar(id: String) -> void:
 	match id:
 		"entrar":
 			if pode_enviar():
 				enviar()
-			return
-		"offline":
-			if not aguardando and _pode_offline():
-				var r: Dictionary = _online().entrar_offline(campo("email"), campo("senha"))
-				if r["ok"]:
-					# Offline explícito: não restaura a sessão automaticamente neste login.
-					lembrar = false
-					automatico = false
-					_depois_do_login(r["nome"], r["sem_email"])
-				else:
-					_falhou(erro_tx(r["erro"]))
 			return
 		"check_lembrar":
 			lembrar = not lembrar
@@ -734,8 +718,6 @@ func _draw() -> void:
 	_botao("entrar", "botao_entrar", tx("enviar_email" if modo == "esqueci" and _online() != null else rotulo[modo]), "texto_botao_principal")
 	if modo == "login" and visivel("link_criar_conta"):
 		_link("criar_conta", tx("criar_conta"), peca("link_criar_conta"))
-		if _pode_offline() and not aguardando:
-			_link("offline", tx("jogar_offline"), {"x": 960, "y": 855, "tamanho": 19})
 	_peca_simples("mascote")
 	if visivel("frase"):
 		_texto(tx("frase"), peca("frase"), cor("frase"), "texto")
