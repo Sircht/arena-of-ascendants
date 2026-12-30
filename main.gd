@@ -4473,7 +4473,7 @@ func spawn_proj(o: Fighter, a: float, sp: float, rng: float, r: float, dm: float
 	# O id e a aparência só podem vir do anfitrião, nunca de extra/VFX.
 	p["id"] = _proj_seq
 	p["id_ativacao"] = _proj_seq
-	p["pele"] = PROJETEIS.pele(o.cls, str(p["src"]))
+	p["pele"] = str(SKINS_HEROI.dados(o.cls, _skin_de(o)).get("tiro_folha", PROJETEIS.pele(o.cls, str(p["src"]))))   # a skin pode ter folha própria
 	p["time"] = o.team
 	if p["pierce"] is bool:
 		p["pierce"] = 99 if p["pierce"] else 0

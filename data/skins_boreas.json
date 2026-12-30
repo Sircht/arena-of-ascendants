@@ -1,0 +1,52 @@
+{
+  "_LEIA": "Skins do Boreas (nucleo/skins_heroi.gd). modelo = mesmo esqueleto e mesmas poses do normal, com outra roupa, braço de osso e lanterna no lugar do cajado (ferramentas/blender/boreas/gerar.py --espectral, peças e cores em coveiro.py). efeito = cor dos efeitos soltos (herois/skills_mag.gd). tiro_folha = folha da Lança do Q em assets/vfx/projeteis (<nome>_aliado e <nome>_inimigo; largura em data/projeteis.json). Cor e cenas das skills: data/efeitos_skill/mag.json, variantes. Muralha de lápides: assets/mag/efeitos/muralha_lapides.gd. Ult: assets/mag/efeitos/cova_das_almas.gd. Vulto do Shift: arena3d/boreas_espectral_3d.gd. brilhos = halo da lanterna, do olho e do braço. item = id em data/colecao.json. splash = cena inteira (hub e carregamento), recorte = boneco sem fundo (seleção e versus).",
+  "skins": {
+    "espectral": {
+      "nome": "Coveiro Espectral",
+      "item": "skin_boreas_espectral",
+      "efeito": "3FE0C0",
+      "splash": "res://assets/mag/arte_boreas_espectral.webp",
+      "recorte": "res://assets/mag/splash_boreas_espectral.webp",
+      "modelo": "res://assets/mag/3d/boreas_espectral.glb",
+      "tiro_folha": "mag_espectral",
+      "brilhos": [
+        {
+          "osso": "staff",
+          "pos_m": [
+            0.578,
+            0.873,
+            1.02
+          ],
+          "raio_m": 0.55,
+          "cor": "3fe0c0a0",
+          "pulso": 0.14,
+          "papel": ""
+        },
+        {
+          "osso": "head",
+          "pos_m": [
+            0.047,
+            1.663,
+            0.164
+          ],
+          "raio_m": 0.15,
+          "cor": "6ff5dcc0",
+          "pulso": 0.08,
+          "papel": ""
+        },
+        {
+          "osso": "forearm.R",
+          "pos_m": [
+            0.462,
+            1.065,
+            -0.0
+          ],
+          "raio_m": 0.3,
+          "cor": "3fe0c070",
+          "pulso": 0.12,
+          "papel": ""
+        }
+      ]
+    }
+  }
+}

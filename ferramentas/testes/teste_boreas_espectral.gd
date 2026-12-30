@@ -1,0 +1,172 @@
+extends RefCounted
+# Boreas Coveiro Espectral: corpo próprio com os mesmos clipes e ossos, cor e cenas dos efeitos, muralha de lápides,
+# vulto do Shift, posse e avatar. O Boreas normal não muda e a luta é a mesma com ou sem a skin.
+# Devolve a lista de problemas (vazia = tudo certo).
+
+const Skins := preload("res://nucleo/skins_heroi.gd")
+const COL := preload("res://nucleo/colecao.gd")
+const VAL := preload("res://rede/validacao.gd")
+const DOJO := preload("res://nucleo/dojo.gd")
+const CONSOLE := preload("res://nucleo/admin_console.gd")
+const Visual := preload("res://arena3d/heroi_visual_3d.gd")
+const EFEITOS := preload("res://nucleo/efeitos_skill.gd")
+const LAPIDES := preload("res://assets/mag/efeitos/muralha_lapides.gd")
+const COVA := preload("res://assets/mag/efeitos/cova_das_almas.tscn")
+const VULTOS := preload("res://arena3d/boreas_espectral_3d.gd")
+const ITEM := "skin_boreas_espectral"
+
+
+static func rodar(sim) -> Array:
+	var problemas: Array = []
+	var falha := func(s: String): problemas.append("Boreas Coveiro Espectral: " + s)
+	var d: Dictionary = Skins.dados("mag", "espectral")
+	for campo in ["modelo", "splash", "recorte"]:
+		if not FileAccess.file_exists(str(d.get(campo, ""))):
+			falha.call("arquivo do campo %s não existe" % campo)
+	var recorte := Image.load_from_file(ProjectSettings.globalize_path(str(d.get("recorte", ""))))
+	if recorte == null or recorte.get_pixel(0, 0).a > 0.0 or recorte.get_width() > recorte.get_height():
+		falha.call("recorte precisa ter fundo transparente e não ser deitado")
+	var splash := Image.load_from_file(ProjectSettings.globalize_path(str(d.get("splash", ""))))
+	if splash == null or splash.get_width() < 1920 or splash.get_height() < 1080:
+		falha.call("splash menor que Full HD: aparece borrada no hub")
+	_colecao(falha)
+	_corpo(sim, falha)
+	_efeitos(falha)
+	_luta(sim, falha)
+	if VAL.limpar_skins({"mag": "espectral", "war": "espectral"}) != {"mag": "espectral"}:
+		falha.call("a sala em rede não reconhece a skin")
+	if DOJO.skins_de("mag").size() != 2:
+		falha.call("o simulador do Dojo não lista as skins certas")
+	return problemas
+
+
+static func _colecao(falha: Callable) -> void:
+	var p := {"colecao": [], "equip": {}, "gold": 0}
+	var achar := func(cat: String, id: String) -> Dictionary:
+		for it in COL.itens(p, cat, "Teste", {}, ""):
+			if str(it["id"]) == id:
+				return it
+		return {}
+	if COL.equipar(p, "skins", achar.call("skins", ITEM), "")["ok"] or achar.call("icones", "ico_avatar_coveiro")["tem"]:
+		falha.call("liberada para quem não tem")
+	if not CONSOLE.dar_item(p, ITEM)["alterou"]:
+		falha.call("o console de admin não entrega a skin")
+	COL.equipar(p, "skins", achar.call("skins", ITEM), "")
+	if Skins.equipadas(p) != {"mag": "espectral"}:
+		falha.call("equipada, não valeu só para o Boreas")
+	if not achar.call("icones", "ico_avatar_coveiro")["tem"]:
+		falha.call("o avatar não veio junto com a skin")
+	if not ResourceLoader.exists(COL.arte_do_item(ITEM)):
+		falha.call("sem miniatura na Coleção")
+
+
+static func _corpo(sim, falha: Callable) -> void:
+	var normal = Visual.new()
+	var skin = Visual.new()
+	sim.add_child(normal)
+	sim.add_child(skin)
+	normal.configurar("mag")
+	if not skin.configurar("mag", "", "espectral"):
+		falha.call("GLB não carregou")
+	else:
+		for n in normal.ap.get_animation_list():
+			if not skin.ap.has_animation(n) or absf(skin.ap.get_animation(n).length - normal.ap.get_animation(n).length) > 0.001:
+				falha.call("clipe %s falta ou dura outro tempo" % n)
+		for i in range(normal.esqueleto.get_bone_count()):
+			if skin.esqueleto.find_bone(normal.esqueleto.get_bone_name(i)) < 0:
+				falha.call("falta o osso %s" % normal.esqueleto.get_bone_name(i))
+		if _triangulos(skin) > _triangulos(normal):
+			falha.call("a skin ficou mais pesada que o Boreas normal")
+		_vulto(sim, skin, falha)
+	normal.free()
+	skin.free()
+
+
+## O vulto nasce no Shift, no lugar de onde ele saiu, e some sozinho.
+static func _vulto(sim, corpo, falha: Callable) -> void:
+	var m = sim.make_team_fighter("mag", 0, 0)
+	m.cls = "mag"
+	var falso := {"P": [m]}
+	var no = VULTOS.new()
+	sim.add_child(no)
+	var pele := func(_m): return "espectral"
+	var de := func(_m): return corpo
+	m.dash = 0.0
+	no.atualizar(falso, pele, de, 0.03)
+	var v: Dictionary = no._de[m]
+	if v["esq"].visible or v["esq"].get_child_count() < 4:
+		falha.call("o vulto aparece antes do Shift, ou sem o corpo inteiro")
+	m.dash = 0.08
+	no.atualizar(falso, pele, de, 0.03)
+	if not v["esq"].visible:
+		falha.call("o Shift não deixou vulto")
+	for i in 30:
+		no.atualizar(falso, pele, de, 0.03)
+	if v["esq"].visible:
+		falha.call("o vulto ficou na cena")
+	no.free()
+
+
+static func _efeitos(falha: Callable) -> void:
+	var receitas: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/efeitos_skill/mag.json"))
+	for cor in receitas["paleta"]:
+		if str(receitas["variantes"]["espectral"]["paleta"].get(cor, "")) in ["", str(receitas["paleta"][cor])]:
+			falha.call("a cor '%s' continua a do Boreas normal" % cor)
+	for par in [["basico", "", "estilhaco_gelo"], ["basico", "espectral", "estilhaco_alma"], ["r", "", "zero_absoluto"], ["r", "espectral", "cova_das_almas"]]:
+		var cenas: Array = (EFEITOS.receita("mag/" + par[0], par[1])["preparo"] as Array).filter(func(c): return c.has("cena"))
+		if cenas.size() != 1 or not str(cenas[0]["cena"]).ends_with(par[2] + ".tscn"):
+			falha.call("%s da skin '%s' não usa a cena %s" % par)
+	var cova = COVA.instantiate()
+	cova.andar(0.1, 5.5, 0.5)
+	if cova.cristais_em_pe() > 0:
+		falha.call("lápides da ult de pé antes da hora")
+	cova.andar(2.0, 5.5, 0.5)
+	if cova.cristais_em_pe() != COVA_LAPIDES:
+		falha.call("faltam lápides na borda da ult")
+	cova.free()
+
+
+const COVA_LAPIDES := 8
+
+
+## Mesmos blocos, mesma vida e mesmo tiro: só a aparência muda.
+static func _luta(sim, falha: Callable) -> void:
+	var antes: Array = [sim.walls.duplicate(), sim.proj.duplicate()]
+	var vistos := []
+	for pele in ["", "espectral"]:
+		var m = sim.make_team_fighter("mag", 0, 0)
+		m.cls = "mag"
+		m.skin_eq = pele
+		sim.walls.clear()
+		sim.proj.clear()
+		sim.SK["mag"].e_wall(sim, m)
+		sim.SK["mag"].q_lance(sim, m)
+		var w: Dictionary = sim.walls[0].duplicate()
+		if str(w["skin"]) != pele:
+			falha.call("a muralha não leva a skin de quem lançou")
+		if sim.proj.is_empty() or str(sim.proj[0]["pele"]) != ("mag" if pele == "" else "mag_espectral"):
+			falha.call("a Lança com a skin '%s' usa a folha errada" % pele)
+		elif sim.proj_visual.textura(str(sim.proj[0]["pele"]), true) == null or sim.proj_visual.textura(str(sim.proj[0]["pele"]), false) == null:
+			falha.call("falta a folha da Lança")
+		else:
+			vistos.append([sim.walls.size(), w["hp"], w["t"], w["r"], sim.proj[0]["dmg"], sim.proj[0]["r"], sim.proj[0]["rng"]])
+	if vistos.size() == 2 and vistos[0] != vistos[1]:
+		falha.call("a skin mudou números da luta: %s e %s" % vistos)
+	var no = LAPIDES.new()
+	no.sincronizar(sim.walls, func(x, y): return Vector3(x, 0, y) / 24.0, 0.03)
+	if no.em_pe() != sim.walls.size():
+		falha.call("uma lápide por bloco: %d de %d" % [no.em_pe(), sim.walls.size()])
+	no.sincronizar([], func(x, y): return Vector3(x, 0, y), 0.03)
+	if no.em_pe() != 0:
+		falha.call("a muralha acabou e a lápide ficou")
+	no.free()
+	sim.walls.assign(antes[0])
+	sim.proj.assign(antes[1])
+
+
+static func _triangulos(raiz: Node) -> int:
+	var n := 0
+	for mi in raiz.find_children("*", "MeshInstance3D", true, false):
+		for s in range(mi.mesh.get_surface_count()):
+			n += (mi.mesh.surface_get_arrays(s)[Mesh.ARRAY_INDEX] as PackedInt32Array).size() / 3
+	return n

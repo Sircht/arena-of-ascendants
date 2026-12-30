@@ -17,6 +17,7 @@
   "larguras_px": {
    "arc": 50,
    "mag": 49,
+   "mag_espectral": 73.5,
    "dk": 51,
    "dk_q": 55,
    "war": 48,
