@@ -24,7 +24,7 @@ const STATUS := preload("res://interface/status_personagem.gd")   # efeitos espe
 
 # acumula frio; com 3 cargas o alvo congela
 static func frio(g, t, n: float, origem = null) -> void:
-	if t.na_base or g.gtime < t.congelar_cd_ate or g.gtime < float(t.get_meta("rugido_ate", 0.0)):
+	if t.inabalavel_t > 0.0 or t.na_base or g.gtime < t.congelar_cd_ate or g.gtime < float(t.get_meta("rugido_ate", 0.0)):
 		return  # mesmo alvo em cooldown: frio nao acumula (dano segue normal)
 	t.cold += n
 	g.sfx.play("mag_frio", -8.0, 0.9 + t.cold * 0.12)
@@ -36,7 +36,7 @@ static func frio(g, t, n: float, origem = null) -> void:
 
 # tipo: "stun", "frz" ou "root" (propriedades do lutador). Depois dá imunidade curta.
 static func controle(g, t, tipo: String, duracao: float, origem = null) -> void:
-	if t.imm > 0.0 or t.hp <= 0.0 or t.na_base:
+	if t.inabalavel_t > 0.0 or t.imm > 0.0 or t.hp <= 0.0 or t.na_base:
 		return
 	duracao *= CARTAS.fator_menos(g.modv(t, "tenacidade"))   # carta Vontade de Ferro: controle dura menos
 	g.boletim.somar(g, origem, "cc")
@@ -435,7 +435,7 @@ static func dano(g, alvo, valor: float, atacante, opcoes: Dictionary = {}) -> Di
 		controle(g, t, "stun", o["stun"], s)
 	if o.get("slow", 0.0) > 0.0:
 		g.lentidao(t, o["slow"], s)
-	if o.get("kb", 0.0) > 0.0 and t.armor <= 0.0:
+	if o.get("kb", 0.0) > 0.0 and t.inabalavel_t <= 0.0 and t.armor <= 0.0:
 		t.kx += cos(o["ka"]) * o["kb"]
 		t.ky += sin(o["ka"]) * o["kb"]
 	if not o.get("sem_flash", false):   # dreno contínuo: piscar a cada pulso deixaria o alvo branco o tempo todo
@@ -488,6 +488,8 @@ static func morte(g, alvo, atacante) -> void:
 	t.escudo = 0.0
 	t.escudo_t = 0.0
 	t.buff_dano_t = 0.0
+	t.agilidade_t = 0.0
+	t.inabalavel_t = 0.0
 	t.buff_vel_t = 0.0
 	t.regen = 0.0
 	t.regen_t = 0.0

@@ -1,6 +1,7 @@
 extends RefCounted
 # Interface em jogo: HUD estilo RPG, barras do topo e placa de nome/título.
 
+const POCOES := preload("res://nucleo/pocoes.gd")
 const MOLDURA := preload("res://interface/moldura.gd")   # foto redonda e moldura nítidas
 const GOLD := Color(0.94, 0.7, 0.29)
 const PANEL := Color(0.05, 0.05, 0.09, 0.88)
@@ -998,7 +999,7 @@ static func slot(g, m, idx: int, c: Vector2, r: float, compact: bool = false) ->
 			ready = secs <= 0.0
 		5:
 			secs = m.cd.get("p", 0.0)
-			frac = clampf(m.cd.get("p", 0.0) / maxf(0.1, float(g.BAL.get("pocao", {}).get("recarga", 40.0))), 0.0, 1.0)
+			frac = clampf(m.cd.get("p", 0.0) / maxf(0.1, POCOES.recarga(g.BAL.get("pocao", {}), m.pocao_tipo)), 0.0, 1.0)
 			ready = m.cd.get("p", 0.0) <= 0.0
 	var sem_energia := false
 	if m.cls == "sirius" and idx != 5:
@@ -1041,7 +1042,7 @@ static func slot(g, m, idx: int, c: Vector2, r: float, compact: bool = false) ->
 	if idx == 6:
 		cor_moldura = cor_predominante(m.cls) if m.cls != "aion" else _cor_cfg(heroi_icones("aion").get("forma", {}).get("moldura", ""), GOLD)
 	if idx == 5:
-		cor_moldura = Color(0.95, 0.25, 0.30) if m.pocao_tipo == "cura" else Color(0.4, 0.7, 1.0)
+		cor_moldura = POCOES.CATALOGO[m.pocao_tipo].cor
 	var fundo := Color(0.015, 0.02, 0.035, 0.96).lerp(Color(cor_moldura.r, cor_moldura.g, cor_moldura.b, 0.96), float(cfg.get("fundo_pronto_mistura", 0.22)))
 	var simbolo := _cor_cfg(heroi_icones(m.cls).get("cor_simbolo", ""), Color.WHITE)
 	var destaque := cor_moldura.lightened(0.28)
@@ -1963,15 +1964,13 @@ static func forma_tip(g, m, anchor: Vector2) -> void:
 # tooltip do slot de poção (6º slot do HUD)
 static func pocao_tip(g, m, anchor: Vector2) -> void:
 	var PC: Dictionary = g.BAL.get("pocao", {})
-	var cura: bool = m.pocao_tipo == "cura"
-	var col := Color(0.95, 0.25, 0.30) if cura else Color(0.4, 0.7, 1.0)
+	var tipo: String = m.pocao_tipo
+	var item: Dictionary = POCOES.CATALOGO[tipo]
+	var col: Color = item.cor
 	var rows: Array = []
-	rows.append(["TIPO", "Cura" if cura else "Escudo"])
-	if cura:
-		rows.append(["EFEITO", "Cura %d%% da vida máx na hora" % int(float(PC.get("cura_pct", 0.20)) * 100.0)])
-	else:
-		rows.append(["EFEITO", "Escudo %d%% da vida máx por %d s" % [int(float(PC.get("escudo_pct", 0.30)) * 100.0), int(float(PC.get("escudo_duracao", 3.0)))]])
-	rows.append(["RECARGA", "%d s" % int(float(PC.get("recarga", 40.0)))])
+	rows.append(["TIPO", IDIOMA.t(item.nome)])
+	rows.append(["EFEITO", POCOES.efeito(PC, tipo)])
+	rows.append(["RECARGA", "%d s" % roundi(POCOES.recarga(PC, tipo))])
 	rows.append(["TECLA", key_name(g, 5)])
 	var w := 320.0
 	var f := ThemeDB.fallback_font
@@ -1987,7 +1986,7 @@ static func pocao_tip(g, m, anchor: Vector2) -> void:
 	g.draw_rect(kb, Color(col.r * 0.45, col.g * 0.45, col.b * 0.45))
 	g.draw_rect(kb, col, false, 1.0)
 	text(g, key_name(g, 5), Vector2(kb.position.x, kb.position.y + 13.0), 10, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, kb.size.x)
-	text(g, "Poção de " + ("Cura" if cura else "Escudo"), Vector2(r.position.x + 62.0, r.position.y + 25.0), tooltip_tamanho("titulo_tamanho", 16), Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, w - 150.0, true)
+	text(g, IDIOMA.t(item.nome), Vector2(r.position.x + 62.0, r.position.y + 25.0), tooltip_tamanho("titulo_tamanho", 16), Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, w - 150.0, true)
 	text(g, "CONSUMÍVEL", Vector2(r.position.x, r.position.y + 24.0), 9, Color(col.r, col.g, col.b).lightened(0.3), HORIZONTAL_ALIGNMENT_RIGHT, w - 12.0)
 	g.draw_multiline_string(f, Vector2(r.position.x + 12.0, r.position.y + 48.0), desc, HORIZONTAL_ALIGNMENT_LEFT, w - 24.0, tooltip_tamanho("descricao_tamanho", 13), -1, Color(0.85, 0.86, 0.94))
 	draw_skill_rows(g, rows, Vector2(r.position.x + 12.0, r.position.y + 48.0 + dh + 10.0), w - 24.0, col)

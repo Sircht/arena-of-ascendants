@@ -72,6 +72,14 @@ static func rodar(sim) -> Array:
 	sala._gui_input(clique)
 	if sala.menu_pocao.aberto or g.my_pocao != "escudo" or g.net.enviados.size() != 3:
 		falha.call("seleção na sala não enviou a mudança de poção uma única vez")
+	for i in SP.TIPOS.size():
+		var id: String = SP.TIPOS[i]
+		clique.position = faixa.get_center()
+		sala._gui_input(clique)
+		clique.position = sala.menu_pocao.opcao(faixa, i).get_center()
+		sala._gui_input(clique)
+		if g.my_pocao != id or SP.guardada(g.settings) != id or g.net.enviados.back() != ["pocao", id]:
+			falha.call("falha ao selecionar, salvar ou enviar " + id)
 	sala.free()
 	var pc: Dictionary = sim.BAL["pocao"]
 	if not SP.efeito(g, "cura").contains("%d%%" % roundi(float(pc["cura_pct"]) * 100.0)) \

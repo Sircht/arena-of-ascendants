@@ -2,15 +2,14 @@ extends RefCounted
 # SELETOR DE POÇÃO: frasco equipado e janela de escolha da escolha de herói.
 # A mesma peça serve a tela contra bots (interface/ui_select.gd) e a da sala (interface/tela_selecao.gd).
 #
-# SÓ MOSTRA E GUARDA A ESCOLHA. O que cada poção faz fica em main.gd (use_pocao); os números escritos na
+# SÓ MOSTRA E GUARDA A ESCOLHA. O que cada poção faz fica em nucleo/pocoes.gd; os números escritos na
 # placa vêm de data/balance.json, bloco "pocao". Lugar e tamanho: data/selecao_layout.json, blocos
-# "selecao_solo" -> "pocao" e "pocao_sala". Arte: assets/ui/icones/pocao_*.png (ferramentas/arte_pocoes/).
+# "selecao_solo" -> "pocao" e "pocao_sala". Arte: assets/ui/icones/pocao_*.png.
 
 const UI := preload("res://interface/ui.gd")
 const VAL := preload("res://rede/validacao.gd")
-const TIPOS := VAL.POCOES
-const NOMES := {"cura": "CURA", "escudo": "ESCUDO"}
-const COR := {"cura": Color(0.96, 0.31, 0.30), "escudo": Color(0.32, 0.68, 1.0)}
+const POCOES := VAL.POCOES
+static var TIPOS := POCOES.CATALOGO.keys()
 const OURO := Color(0.98, 0.8, 0.4)
 const CLARO := Color(0.98, 0.95, 0.88)
 const LARGURA_BASE := 132.0   # a placa foi desenhada com esta largura; as outras escalam por ela
@@ -46,14 +45,11 @@ static func guardada(settings: Dictionary) -> String:
 
 # ---------------------------------------------------------------- textos
 static func efeito(g, tipo: String) -> String:
-	var pc: Dictionary = g.BAL.get("pocao", {})
-	if tipo == "escudo":
-		return UI.IDIOMA.t("%d%% da vida por %d s" % [roundi(float(pc.get("escudo_pct", 0.30)) * 100.0), roundi(float(pc.get("escudo_duracao", 3.0)))])
-	return UI.IDIOMA.t("%d%% da vida na hora" % roundi(float(pc.get("cura_pct", 0.20)) * 100.0))
+	return POCOES.efeito(g.BAL.get("pocao", {}), tipo)
 
 
 static func dica(g) -> String:
-	return UI.IDIOMA.t("POÇÃO DA PARTIDA  ·  recarga %d s" % roundi(float(g.BAL.get("pocao", {}).get("recarga", 40.0))))
+	return UI.IDIOMA.t("POÇÃO DA PARTIDA  ·  recarga %d s" % roundi(POCOES.recarga(g.BAL.get("pocao", {}), g.my_pocao)))
 
 
 # ---------------------------------------------------------------- desenho
@@ -61,7 +57,7 @@ static func dica(g) -> String:
 static func desenhar_placa(tela, g, tipo: String, r: Rect2, em_cima: bool, fonte_titulo: Font, fonte_texto: Font) -> void:
 	var s := r.size.x / LARGURA_BASE
 	var sel: bool = g.my_pocao == tipo
-	var cor: Color = COR[tipo]
+	var cor: Color = POCOES.CATALOGO[tipo].cor
 	# placa com cantos cortados; a escolhida acende na cor da poção e ganha halo dourado
 	if sel:
 		for n in 3:
@@ -76,11 +72,11 @@ static func desenhar_placa(tela, g, tipo: String, r: Rect2, em_cima: bool, fonte
 	var borda := OURO if sel else (cor.lightened(0.25) if em_cima else Color(0.91, 0.75, 0.42, 0.4))
 	tela.draw_polyline(pts + PackedVector2Array([pts[0]]), borda, (2.2 if sel else 1.3) * s, true)
 	# frasco: salta um pouco da placa quando escolhido
-	var c := r.position + Vector2(28.0 * s, r.size.y * 0.5)
-	var lado := minf(r.size.y * (1.06 if sel else 0.86), 58.0 * s)
+	var c := r.position + Vector2(27.0, 21.5) * s
+	var lado := (42.0 if sel else 39.0) * s
 	if sel:
 		var passou := clampf((Time.get_ticks_msec() - _trocou_ms) / 260.0, 0.0, 1.0)
-		lado *= 1.0 + 0.2 * sin(passou * PI)
+		lado *= 1.0 + 0.08 * sin(passou * PI)
 		for n in 4:
 			tela.draw_circle(c, (25.0 - n * 5.0) * s, Color(cor, 0.09))
 	var arte := UI.arte_pocao(tipo)
@@ -88,11 +84,15 @@ static func desenhar_placa(tela, g, tipo: String, r: Rect2, em_cima: bool, fonte
 		tela.draw_texture_rect(arte, Rect2(c - Vector2(lado, lado) * 0.5, Vector2(lado, lado)), false,
 			Color.WHITE if sel else (Color(0.92, 0.92, 0.96) if em_cima else Color(0.76, 0.77, 0.84)))
 	# nome e efeito, encolhendo se a tradução for mais comprida
-	var x := r.position.x + 55.0 * s
+	var tempo := "%d s" % roundi(POCOES.recarga(g.BAL.get("pocao", {}), tipo))
+	var selo := Rect2(r.position + Vector2(9, 41) * s, Vector2(36, 15) * s)
+	tela.draw_rect(selo, Color("#071028ee"))
+	tela.draw_string(fonte_texto, selo.position + Vector2(0, 11) * s, tempo, HORIZONTAL_ALIGNMENT_CENTER, selo.size.x, maxi(7, roundi(10*s)), CLARO)
+	var x := r.position.x + 51.0 * s
 	var cabe := r.end.x - x - 5.0 * s
 	var meio := r.position.y + r.size.y * 0.5
-	_linha(tela, fonte_titulo, UI.IDIOMA.t(NOMES[tipo]), Vector2(x, meio - 3.0 * s), cabe, 17.0 * s, OURO if sel else CLARO)
-	_linhas(tela, fonte_texto, efeito(g, tipo), Vector2(x, meio + 9.0 * s), cabe, 9.5 * s,
+	_linha(tela, fonte_titulo, UI.IDIOMA.t(POCOES.CATALOGO[tipo].nome), Vector2(x, meio - 6.0 * s), cabe - 7*s, 14.0 * s, OURO if sel else CLARO)
+	_linhas(tela, fonte_texto, efeito(g, tipo).replace(" por ", "\npor ").replace(" for ", "\nfor "), Vector2(x, meio + 5.0 * s), cabe, 9.0 * s,
 		CLARO if sel else Color(0.68, 0.77, 0.9))
 	if sel:   # visto no canto: a escolha não depende só da cor
 		var v := Vector2(r.end.x - 12.0 * s, r.position.y + 11.0 * s)
@@ -122,7 +122,7 @@ var aberto := false
 func opcao(area: Rect2, i: int) -> Rect2:
 	var s := area.size.x / 272.0
 	var linhas := ceili(TIPOS.size() / 2.0)
-	var pos := Vector2((i % 2) * 140, -12 - (linhas - floori(i / 2.0)) * 68)
+	var pos := Vector2(70 if i == TIPOS.size() - 1 and i % 2 == 0 else (i % 2) * 140, -12 - (linhas - floori(i / 2.0)) * 68)
 	return Rect2(area.position + pos * s, Vector2(132, 58) * s)
 
 
@@ -159,7 +159,7 @@ func tecla_menu(g, code: int) -> bool:
 func desenhar(tela, g, area: Rect2, mp: Vector2, titulo: Font, corpo: Font) -> void:
 	var s := area.size.x / 272.0
 	var tipo: String = g.my_pocao
-	var cor: Color = COR[tipo]
+	var cor: Color = POCOES.CATALOGO[tipo].cor
 	var meio := Vector2(area.position.x, area.get_center().y)
 	var pts := _chanfro(area, 7 * s)
 	tela.draw_colored_polygon(pts, Color("#08142c").lerp(cor, 0.22 if aberto or area.has_point(mp) else 0.10))
@@ -168,7 +168,7 @@ func desenhar(tela, g, area: Rect2, mp: Vector2, titulo: Font, corpo: Font) -> v
 	if arte != null:
 		var lado := minf(area.size.y, 54 * s)
 		tela.draw_texture_rect(arte, Rect2(meio + Vector2(30 * s, 0) - Vector2.ONE * lado / 2, Vector2.ONE * lado), false)
-	_linha(tela, titulo, UI.IDIOMA.t(NOMES[tipo]), meio + Vector2(62, -2) * s, 150*s, 17*s, OURO)
+	_linha(tela, titulo, UI.IDIOMA.t(POCOES.CATALOGO[tipo].nome), meio + Vector2(62, -2) * s, 150*s, 17*s, OURO)
 	_linha(tela, corpo, efeito(g, tipo), meio + Vector2(62, 15) * s, 160*s, 12*s, CLARO)
 	var ponta := meio + Vector2(250, 0) * s
 	var dy := (4 if aberto else -4) * s
