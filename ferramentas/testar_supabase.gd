@@ -15,6 +15,8 @@ var sem_rede := false
 var vencido := false      # o login de uma hora venceu
 var problemas: Array = []
 var resgates := 0
+var renovacoes := 0
+var atrasar_refresh := false
 var retorno_codigo := {"codigo": 200, "dados": {"ok": true, "entrega": "recibo-skin", "recompensa": {"colecao": ["skin_atlas_alpha"]}, "versao": 2}}
 class HubTeste extends RefCounted:
 	var supabase
@@ -49,6 +51,10 @@ func _transporte(metodo: String, caminho: String, corpo: Dictionary, _autenticad
 		return {"codigo": 200, "dados": {"access_token": "tok-" + id, "refresh_token": "ref",
 			"user": {"id": id, "email": email, "user_metadata": {"nome": usuarios[email]["nome"]}}}}
 	if "grant_type=refresh_token" in caminho:
+		renovacoes += 1
+		if atrasar_refresh:
+			await process_frame
+			await process_frame
 		for email in usuarios:
 			var u: Dictionary = usuarios[email]
 			if str(u.get("renova", "ref")) == str(corpo.get("refresh_token", "")) and str(u["nome"]) == "Saint":
@@ -112,6 +118,7 @@ func _initialize() -> void:
 
 
 func _rodar() -> void:
+	await process_frame # a árvore precisa estar pronta para testar concorrência
 	# sobra de uma rodada anterior faria o cadastro ser recusado
 	for sobra in ["contas", "contas2", "fila", "fila2", "sessao"]:
 		var arq := "user://teste_supabase_%s.cfg" % sobra
@@ -216,6 +223,20 @@ func _rodar() -> void:
 	SUPA.sessao["access_token"] = "velho"
 	vencido = true
 	_checar(bool((await cliente.carregar_perfil())["ok"]), "login vencido tinha que renovar sozinho")
+	# Dois pedidos simultâneos com o mesmo JWT expirado só podem rotacionar uma vez.
+	SUPA.sessao["access_token"] = "velho-outra-vez"
+	var renovacoes_antes := renovacoes
+	atrasar_refresh = true
+	var resultados: Array = []
+	(func(): resultados.append(await cliente.carregar_perfil())).call()
+	(func(): resultados.append(await cliente.carregar_perfil())).call()
+	for i in range(20):
+		if resultados.size() == 2:
+			break
+		await process_frame
+	_checar(resultados.size() == 2 and resultados.all(func(x): return x["ok"]) and renovacoes == renovacoes_antes + 1,
+		"dois pedidos simultâneos precisam compartilhar uma única renovação")
+	atrasar_refresh = false
 	vencido = false
 	# entrar com a nuvem atrasada não apaga o que foi jogado neste PC, e sobe o que faltava
 	contas.save_profile("Saint", {"xp": 1500, "gold": 70})
