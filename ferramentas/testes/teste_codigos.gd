@@ -275,4 +275,4 @@ static func _login_sem_lembrar_resgata(sim) -> void:
 		_falha("login sem Lembrar de mim não resgatou com token atual: %s" % str(r))
 	_entrou_uma_vez(sim, "login sem lembrar")
 	sim.supabase.sessao_path = caminho_antes
-	sim.acc_name = ""
+	sim.acc_name = "Teste"  # os testes seguintes rodam com a mesma identidade falsa

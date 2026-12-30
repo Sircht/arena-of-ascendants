@@ -22,20 +22,43 @@ static func simbolo(funcao: String) -> Texture2D:
 	return _tex.get("todos" if funcao == "" else funcao)
 
 
+## Classes do herói: "papeis" quando tem mais de uma (Mori é Suporte e Tanque),
+## senão o "papel" único de sempre. Save, rede e balanceamento não leem isto.
+static func papeis_de(bd: Dictionary) -> Array:
+	var lista = bd.get("papeis", [])
+	if lista is Array and not lista.is_empty():
+		return lista.map(func(p): return str(p))
+	var papel := str(bd.get("papel", ""))
+	return [papel] if papel != "" else []
+
+
+static func tem_papel(bd: Dictionary, filtro: String) -> bool:
+	return filtro == "" or filtro in papeis_de(bd)
+
+
+## Rótulo das classes para a tela: "SUPORTE / TANQUE". trad = mapa papel -> texto
+## do idioma (data/textos_selecao.json, funcoes); sem trad, caixa alta direto.
+static func rotulo(bd: Dictionary, trad: Dictionary = {}) -> String:
+	var partes: Array = []
+	for p in papeis_de(bd):
+		partes.append(str(trad.get(p, str(p).to_upper())))
+	return " / ".join(partes)
+
+
 ## Funções dos heróis da lista, sem repetir, na ordem em que aparecem.
 static func funcoes(bal: Dictionary, herois: Array) -> Array:
 	var out: Array = []
 	for cls in herois:
-		var papel := str(bal.get(cls, {}).get("papel", ""))
-		if papel != "" and not papel in out:
-			out.append(papel)
+		for papel in papeis_de(bal.get(cls, {})):
+			if not papel in out:
+				out.append(papel)
 	return out
 
 
 ## tela = quem desenha (o jogo ou a tela da sala); r = botão em pixels de quem desenha.
 static func desenhar_botao(tela, funcao: String, r: Rect2, ligado: bool, em_cima: bool, traco: float) -> void:
-	tela.draw_rect(r, Color(0.07, 0.23, 0.62, 0.95) if ligado else (Color(0.05, 0.12, 0.3, 0.95) if em_cima else Color(0.016, 0.045, 0.14, 0.85)))
-	tela.draw_rect(r, CIANO if ligado or em_cima else Color(OURO, 0.45), false, traco)
+	tela.draw_rect(r, Color(OURO,0.16) if ligado else Color(0.08,0.15,0.23,0.78) if em_cima else Color(0.02,0.06,0.11,0.6))
+	tela.draw_line(Vector2(r.position.x,r.end.y),r.end, OURO if ligado or em_cima else Color(OURO,0.26),traco)
 	var tex := simbolo(funcao)
 	if tex == null:
 		return

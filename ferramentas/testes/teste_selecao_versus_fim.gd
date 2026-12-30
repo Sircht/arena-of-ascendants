@@ -103,7 +103,7 @@ static func _busca_filtro(sim, falha: Callable) -> void:
 		if lista.is_empty():
 			falha.call("filtro %s da sala ficou sem herói" % papel)
 		for cls in lista:
-			if str(sim.BAL[cls].get("papel", "")) != papel:
+			if not tela.FF.tem_papel(sim.BAL[cls], papel):
 				falha.call("filtro %s da sala deixou %s na grade" % [papel, cls])
 		if tela.FF.simbolo(papel) == null:
 			falha.call("função %s sem símbolo em data/simbolos.json" % papel)

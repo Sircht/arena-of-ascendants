@@ -17,6 +17,13 @@ static func rodar() -> Array:
 	var testes := 0
 	var falha := func(s: String): problemas.append("Rede: " + s)
 
+	testes += 1
+	if not V.skin_partida_valida("war", "", true) or not V.skin_partida_valida("war", "alpha", false):
+		falha.call("Original ou Alpha do Valeron recusada")
+	testes += 1
+	if V.skin_partida_valida("war", "beta", true) or V.skin_partida_valida("war", [], true) or V.skin_partida_valida("war", "", 1):
+		falha.call("skin de outro herói ou tipos inválidos passaram")
+
 	# entradas inválidas viram []
 	testes += 1
 	if V.limpar_entrada([NAN, 0.0, 0.0, 0.0, false, false]) != []:
