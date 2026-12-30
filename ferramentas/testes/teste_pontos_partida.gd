@@ -104,11 +104,16 @@ static func rodar(g) -> Array:
 		problemas.append("banner e fechamento de MATCHPOINT fora do main")
 	# texto de pontos vai para a fila compacta acima das skills, nunca banner central
 	var main_txt := FileAccess.get_file_as_string("res://main.gd").replace("\r\n", "\n")
-	if not main_txt.contains('fx.pontos("+%d %s"') or main_txt.contains('fx.banner("+%d %s"'):
-		problemas.append("pontos deveriam usar fx.pontos acima das skills, nao banner central")
-	# popup de pontos e so do seu time: +100 de kill alheia nao pode parecer seu
-	if not main_txt.contains("time == P[0].team:\n\t\tfx.pontos"):
-		problemas.append("popup de pontos deveria ser so do time do jogador")
+	# Exercita o placar com jogador no segundo time, sem depender do arquivo da implementação.
+	var popups = preload("res://mundo/fx.gd").new()
+	var jogo := {"mode": "3x3", "pontos_encerrada": false, "net": g.net,
+		"pontos_time": [0, 0], "meta_pontos_partida": 1300, "P": [{"team": 1}], "fx": popups}
+	g.PLACAR_PARTIDA.somar_pontos_time(jogo, 0, 100, "RIVAL")
+	if not popups.pontos_hud.is_empty() or not popups.banners.is_empty():
+		problemas.append("popup de pontos deveria ser só do time do jogador")
+	g.PLACAR_PARTIDA.somar_pontos_time(jogo, 1, 150, "OBJETIVO")
+	if jogo.pontos_time != [100, 150] or popups.pontos_hud.size() != 1 or popups.pontos_hud[0].s != "+150 OBJETIVO" or not popups.banners.is_empty():
+		problemas.append("pontos próprios deveriam usar a fila acima das skills sem banner")
 	# texto flutuante tem dono: segue o lutador e some se ele esta escondido
 	if not main_txt.contains('"dono_ref": t') or not main_txt.contains("seen_by(visao_time(), dono)"):
 		problemas.append("texto flutuante deveria seguir o dono e respeitar fog/moita")
