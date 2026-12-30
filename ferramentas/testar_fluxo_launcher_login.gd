@@ -59,6 +59,7 @@ func rodar() -> void:
 	# Contagem determinística; eventos e desenho passam pelo motor de verdade.
 	jogo.set_process(false)
 	jogo.tela_login.set_process(false)
+	jogo.tela_login.online_permitido = false # conta local do teste, sem rede
 	jogo.draw.connect(func(): desenhos += 1)
 	checar(jogo.state == "login" and jogo.tela_login.auto_t > 0.0, "startup não iniciou auto-login")
 	checar(jogo.tela_login.campo("email") == "regressao@example.invalid", "conta lembrada não veio preenchida")
@@ -78,6 +79,7 @@ func rodar() -> void:
 	root.add_child(jogo)
 	jogo.set_process(false)
 	jogo.tela_login.set_process(false)
+	jogo.tela_login.online_permitido = false # conta local do teste, sem rede
 	jogo.draw.connect(func(): desenhos += 1)
 	checar(jogo.tela_login.auto_t > 0.0, "nova inicialização perdeu auto-login")
 	jogo.tela_login._process(2.0)
