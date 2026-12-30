@@ -152,7 +152,7 @@ func _rodar() -> void:
 	U.LOJA.secao = "gold"
 	await _salvar("loja_gold")
 	U.LOJA.secao = "prata"
-	for aba in ["perfil", "conquistas", "config"]:
+	for aba in ["perfil", "conquistas", "codigo", "config"]:
 		_aba(aba)
 		await _salvar("aba_" + aba)
 	_aba("jogar")

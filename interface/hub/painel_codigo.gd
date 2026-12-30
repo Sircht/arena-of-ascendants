@@ -1,5 +1,5 @@
 extends RefCounted
-# RESGATE DE CÓDIGO: painel solto. A tela que o usa (Configurações) passa o retângulo e chama
+# RESGATE DE CÓDIGO: painel solto. A aba que o usa (aba_codigo.gd) passa o retângulo e chama
 # draw(g, r, mp) e click(g, r, mp). Cabe em 400 x 220 ou mais. Textos: data/hub_textos.json -> codigo.
 # O código é conferido no servidor (nucleo/codigos.gd); aqui só se desenha a resposta.
 
@@ -47,6 +47,10 @@ static func _sucesso(g, r: Rect2) -> void:
 	var lista := premios(retorno["recompensa"])
 	C.icone(g, "check", r.position + Vector2(7, 7), 14.0, E.BOM)
 	C.texto(g, TX.t("codigo.recebeu"), r.position + Vector2(20, 12), E.T_CORPO, E.BOM)
+	var recado := mensagem_presente(retorno["recompensa"])
+	if recado != "":
+		C.paragrafo(g, recado, r.position + Vector2(20, 16), r.size.x - 20, E.T_CORPO, E.OURO_CLARO, 2)
+		r = Rect2(r.position + Vector2(0, 30), r.size - Vector2(0, 30))
 	var w := (r.size.x - (PREMIOS_VISIVEIS - 1) * 10.0) / PREMIOS_VISIVEIS
 	for i in range(mini(lista.size(), PREMIOS_VISIVEIS)):
 		var q := Rect2(r.position.x + i * (w + 10.0), r.position.y + 20, w, r.size.y - 20)
@@ -67,6 +71,12 @@ static func _sucesso(g, r: Rect2) -> void:
 		else:
 			C.icone(g, str(p["icone"]), arte.get_center(), 22.0, p["cor"])
 		C.texto(g, str(p["nome"]), Vector2(q.position.x + 4, q.end.y - 6), E.T_CORPO - 1, E.MARFIM, HORIZONTAL_ALIGNMENT_CENTER, q.size.x - 8)
+
+
+## Recado do presente: o que o adm escreveu no lote, ou o recado padrão quando o lote não traz um.
+static func mensagem_presente(rec: Dictionary) -> String:
+	var m := str(rec.get("mensagem", "")).strip_edges()
+	return m if m != "" else TX.t("codigo.presente_padrao")
 
 
 ## Texto do erro. O bloqueio conta o tempo na tela.

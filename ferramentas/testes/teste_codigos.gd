@@ -29,6 +29,7 @@ static func rodar(sim) -> Array:
 	_sessao_vencida(sim)
 	_item_solto()
 	_painel(sim)
+	_aba_e_presente(sim)
 	sim.supabase._apagar_pendente()
 	sim.prof = antes["prof"]
 	sim.acc_name = antes["acc_name"]
@@ -191,3 +192,36 @@ static func _painel(sim) -> void:
 	for motivo in ["invalido", "ja_seu", "bloqueado", "indisponivel", "erro", "rede", "sem_conta", "sessao"]:
 		if P.mensagem({"ok": false, "motivo": motivo, "ate": 0}).begins_with("codigo."):
 			_falha("motivo %s sem texto" % motivo)
+
+
+# a aba Resgatar código existe no grupo do Perfil, o destino navega e o presente de skin
+# existente mostra nome e recado do adm sem duplicar quem já tem
+static func _aba_e_presente(sim) -> void:
+	var ids: Array = UIH.PERFIL.opcoes().map(func(o): return o[0])
+	if ids != ["perfil", "conquistas", "codigo", "config"]:
+		_falha("subabas do Perfil sem a de código: %s" % str(ids))
+	var nav = load("res://nucleo/navegacao_hub.gd").new()
+	if not nav.selecionar_destino("codigo") or nav.aba_atual() != "codigo":
+		_falha("destino codigo não navega")
+	var r: Rect2 = UIH.ABA_CODIGO.painel_rect()
+	if not UIH.E.area().encloses(r):
+		_falha("painel da aba sai da área do hub: %s" % str(r))
+	for sk in COL.itens_skins_avulsas():
+		var nomes: Array = UIH.CODIGO.premios({"colecao": [sk["id"]]}).map(func(x): return x["nome"])
+		if nomes != [sk["nome"]]:
+			_falha("skin %s não aparece no prêmio: %s" % [sk["id"], str(nomes)])
+	var p := {"gold": 0, "colecao": ["skin_solenne_fenix"], "equip": {}}
+	COD.aplicar(p, "presente1", {"colecao": ["skin_solenne_fenix", "skin_aurelia_lunar"],
+		"mensagem": "Presente do adm!"})
+	if p["colecao"] != ["skin_solenne_fenix", "skin_aurelia_lunar"]:
+		_falha("presente duplicou ou não entregou skin: %s" % str(p["colecao"]))
+	if UIH.CODIGO.mensagem_presente({"mensagem": " Presente do adm! "}) != "Presente do adm!":
+		_falha("recado do adm não aparece no sucesso")
+	if UIH.CODIGO.mensagem_presente({}) == "" or UIH.CODIGO.mensagem_presente({}).begins_with("codigo."):
+		_falha("sem recado do lote devia mostrar o recado padrão")
+	var adm = load("res://nucleo/admin_console.gd")
+	var resp: Dictionary = adm.executar("presente", "Saint", {"gold": 0}, {"online": true})
+	if not resp["ok"] or not "\n".join(resp["linhas"]).contains("skin_solenne_fenix"):
+		_falha("comando presente não lista as skins: %s" % str(resp))
+	if adm.executar("presente", "Jogador", {"gold": 0}, {"online": true})["ok"]:
+		_falha("jogador comum não pode usar o comando presente")

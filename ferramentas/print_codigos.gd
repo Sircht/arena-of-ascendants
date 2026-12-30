@@ -5,7 +5,7 @@ extends SceneTree
 
 const CONTA := "Saint"
 const COD := preload("res://nucleo/codigos.gd")
-const PREMIO := ["Moldura Beta Tester", "Aura de Brasas"]
+const PREMIO := ["Arauto da Fênix", "Moldura Beta Tester", "Aura de Brasas"]
 var out := OS.get_environment("PROVA_SAIDA")
 var api := OS.get_environment("PROVA_API")
 var g
@@ -64,7 +64,8 @@ func _admin() -> Array:
 	j.chave.text = OS.get_environment("PROVA_ADMIN")
 	await j.conectar()
 	_conferir(j.status.text == "Conectado.", "admin conecta: " + j.status.text)
-	j.nome.text = "Natal 2026"
+	j.nome.text = "Presente do adm"
+	j.mensagem.text = "Um presente do adm para você. Obrigado por jogar!"
 	j.quantidade.value = 5
 	j.ouro.value = 150
 	for grupo in j.itens.get_root().get_children():
@@ -134,7 +135,7 @@ func _resgatar(codigo: String) -> void:
 	U.CAMPOS.de(g, "codigo").text = codigo
 	for i in range(3):
 		await process_frame
-	U.click(g, U.CODIGO.botao_rect(U.CONFIG.codigo_painel()).get_center())
+	U.click(g, U.CODIGO.botao_rect(U.ABA_CODIGO.painel_rect()).get_center())
 	await _esperar(func(): return not COD.ocupado and not U.CODIGO.retorno.is_empty())
 
 
@@ -153,7 +154,7 @@ func _jogo(codigos: Array) -> void:
 	g.supabase.sessao = {"access_token": OS.get_environment("PROVA_JOGADOR"), "refresh_token": "", "user_id": OS.get_environment("PROVA_CONTA")}
 	await g.supabase.carregar_perfil()
 	g.go_hub()
-	g.UIH.set_tab(g, "config")
+	g.UIH.set_tab(g, "codigo")
 	var P = g.UIH.CODIGO
 	var ouro := int(g.prof["gold"])
 	P.retorno = {}
@@ -172,7 +173,9 @@ func _jogo(codigos: Array) -> void:
 	_conferir(P.retorno["motivo"] == "rede" and int(g.prof["gold"]) == ouro, "sem rede nao entrega nada")
 	sem_rede = false
 	await _resgatar(codigos[0].to_lower())
-	_conferir(P.retorno["ok"] and int(g.prof["gold"]) == ouro + 150 and "moldura_beta_tester" in g.prof["colecao"], "resgate entrou no jogo aberto")
+	_conferir(P.retorno["ok"] and int(g.prof["gold"]) == ouro + 150 and "moldura_beta_tester" in g.prof["colecao"]
+		and "skin_solenne_fenix" in g.prof["colecao"], "resgate entrou no jogo aberto, com a skin do presente")
+	_conferir(P.mensagem_presente(P.retorno["recompensa"]).contains("presente do adm"), "recado do adm aparece no sucesso")
 	await _print("jogo_4_sucesso")
 	await _esperar(func(): return int(g.supabase.perfil.get("versao", 0)) >= 3)
 	_conferir(int(g.supabase.perfil["progresso"].get("gold", 0)) == ouro + 150, "conta online com o mesmo ouro, sem conflito de versao")
@@ -189,7 +192,7 @@ func _jogo(codigos: Array) -> void:
 	await COD.repor(g)
 	await COD.repor(g)
 	_conferir(int(g.prof["gold"]) == ouro + 150 and "moldura_beta_tester" in g.prof["colecao"], "recibo repoe o premio uma vez")
-	g.UIH.set_tab(g, "config")
+	g.UIH.set_tab(g, "codigo")
 	for i in range(4):
 		await _resgatar("XXXX-XXXX-XXXX-XXXX")
 	_conferir(P.retorno["motivo"] == "bloqueado", "chute bloqueado: " + P.mensagem(P.retorno))

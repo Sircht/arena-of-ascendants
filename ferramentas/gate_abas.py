@@ -18,6 +18,7 @@ chk("equipar" not in json.dumps(txt["personagens"]).lower() and "colecao.equipar
 chk(".sort" in per and 'CAMPOS.texto(g, "herois")' in per,"Personagens alfabetica e pesquisa")
 chk("func fechar_rect" in det and "PALCO.cena" in det and "colecao.equipar" in det,"Colecao detalhe splash equipar")
 chk(pathlib.Path("data/loja.json").exists() and not re.search(r'"preco"\s*:',loj),"Loja precos somente dos dados")
+chk('"codigo", TX.t("codigo.titulo"), "presente"' in ler(H+"aba_perfil.gd") and pathlib.Path(H+"aba_codigo.gd").exists(),"Resgatar codigo com subaba propria no Perfil")
 chk("Primeira Luz" in ler("data/correio.json") and "Primeira Luz" not in cor,"Correio com a carta nos dados")
 for p in ["interface/ui_hub.gd"]+[H+n for n in ["estilo.gd","componentes.gd","dados.gd","textos.gd","cabecalho.gd","aba_jogar.gd","aba_personagens.gd","aba_missoes.gd","aba_colecao.gd","colecao_detalhe.gd","aba_loja.gd","painel_correio.gd"]]+["data/colecao_layout.json","data/loja.json","data/hub_textos.json"]:
     chk(pathlib.Path(p).exists(),"modular "+p)

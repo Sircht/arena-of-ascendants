@@ -33,13 +33,14 @@ const PERFIL := preload("res://interface/hub/aba_perfil.gd")
 const CONQUISTAS := preload("res://interface/hub/aba_conquistas.gd")
 const CONFIG := preload("res://interface/hub/aba_config.gd")
 const CODIGO := preload("res://interface/hub/painel_codigo.gd")
+const ABA_CODIGO := preload("res://interface/hub/aba_codigo.gd")
 const CORREIO := preload("res://interface/hub/painel_correio.gd")
 const AMIGOS := preload("res://interface/hub/painel_amigos.gd")
 const GUILD := preload("res://interface/hub/painel_guild.gd")
 const OURO := preload("res://interface/hub/painel_ouro.gd")
 
 const ABAS := {"jogar": JOGAR, "herois": PERSONAGENS, "missoes": MISSOES, "colecao": COLECAO, "loja": LOJA,
-	"perfil": PERFIL, "conquistas": CONQUISTAS, "config": CONFIG}
+	"perfil": PERFIL, "conquistas": CONQUISTAS, "codigo": ABA_CODIGO, "config": CONFIG}
 # tecla -> aba do topo
 const TECLAS := {KEY_1: "jogar", KEY_2: "herois", KEY_3: "missoes", KEY_4: "colecao", KEY_5: "loja"}
 

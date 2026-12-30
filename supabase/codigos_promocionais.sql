@@ -118,12 +118,18 @@ returns int language sql stable set search_path = '' as $$
     end - clock_timestamp())))::int;
 $$;
 
--- Recompensa aceita: ouro (1 a 100000), ids da Coleção e ids do Mercado. Mais nada.
+-- Recompensa aceita: ouro (1 a 100000), ids da Coleção, ids do Mercado e a mensagem do presente
+-- (texto curto que o jogador lê ao resgatar; nunca entra no progresso). Mais nada.
 create or replace function public.codigos_recompensa_valida(r jsonb)
 returns boolean language plpgsql immutable set search_path = '' as $$
 declare campo text;
 begin
-  if r is null or jsonb_typeof(r) <> 'object' or r = '{}'::jsonb or (r - array['ouro', 'colecao', 'mercado']) <> '{}'::jsonb then
+  if r is null or jsonb_typeof(r) <> 'object' or r = '{}'::jsonb or (r - array['ouro', 'colecao', 'mercado', 'mensagem']) <> '{}'::jsonb
+     or not (r ?| array['ouro', 'colecao', 'mercado']) then
+    return false;
+  end if;
+  if r ? 'mensagem' and (jsonb_typeof(r->'mensagem') <> 'string'
+      or char_length(trim(r->>'mensagem')) not between 1 and 200) then
     return false;
   end if;
   if r ? 'ouro' and (jsonb_typeof(r->'ouro') <> 'number' or (r->>'ouro') !~ '^[1-9][0-9]{0,5}$' or (r->>'ouro')::int > 100000) then

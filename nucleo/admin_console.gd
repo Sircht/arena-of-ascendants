@@ -9,7 +9,7 @@ const COLECAO := preload("res://nucleo/colecao.gd")
 const SUPREMO := "Saint"
 const EMAIL_SUPREMO := "christopher.jsc@icloud.com"
 const CARGOS := ["admin", "moderador"]
-const TODOS := ["ajuda", "status", "gold", "loja", "amigos", "item", "cargos", "hub", "obs", "balance", "limpar", "fechar"]
+const TODOS := ["ajuda", "status", "gold", "loja", "amigos", "item", "presente", "cargos", "hub", "obs", "balance", "limpar", "fechar"]
 
 ## Tecla crase (bind principal) em qualquer layout. No ABNT2 ela NAO e a tecla
 ## fisica QUOTELEFT (essa e o apostrofo no canto): e a dead key a direita do P,
@@ -51,7 +51,7 @@ static func pode(cargo: String, comando: String) -> bool:
 		"saint":
 			return comando in TODOS
 		"admin":
-			return comando in ["ajuda", "status", "gold", "loja", "amigos", "item", "hub", "obs", "balance", "limpar", "fechar"]
+			return comando in ["ajuda", "status", "gold", "loja", "amigos", "item", "presente", "hub", "obs", "balance", "limpar", "fechar"]
 		"moderador":
 			return comando in ["ajuda", "status", "loja", "amigos", "limpar", "fechar"]
 	return false
@@ -62,6 +62,7 @@ static func ajuda(cargo: String) -> Array:
 	if pode(cargo, "gold"):
 		l.append("gold <n> - define seu Gold (sem cobranca)")
 		l.append("item listar | item dar <id> - lista/da item da loja (sem cobranca)")
+		l.append("presente - codigo de presente com skins: como gerar o lote e quais skins existem")
 		l.append("hub <acao> [heroi] - acoes do antigo painel do lobby (hub listar)")
 		l.append("obs bots - partida local so de bots em fantasma (obs listar)")
 		l.append("balance listar | balance <campo> <valor> | balance salvar")
@@ -188,6 +189,16 @@ static func executar(texto: String, nome: String, prof: Dictionary, ctx: Diction
 			var linhas := ["Loja do jogador: %s. Itens (item dar <id>, sem cobranca):" % ("aberta" if bool(ctx.get("loja_aberta", false)) else "fechada")]
 			for it in itens_loja():
 				linhas.append("%s - %s [%s]" % [it["id"], it["nome"], it["tipo"]])
+			return {"ok": true, "linhas": linhas, "alterou": false}
+		"presente":
+			# Gerar codigo pede a chave secreta do Supabase, que nunca entra no jogo: o lote sai
+			# da ferramenta admin e o jogador resgata na aba Resgatar codigo, uma vez so.
+			var linhas := ["Presente do adm: abra ferramentas/codigos_promocionais.bat, conecte com a chave secreta,",
+				"marque as skins no grupo Skins, escreva a mensagem, gere 1 codigo por pessoa e salve o arquivo.",
+				"O jogador resgata em Perfil > Resgatar codigo. Cada codigo vale uma vez e nao duplica skin.",
+				"Skins que ja existem para presentear:"]
+			for sk in COLECAO.itens_skins_avulsas():
+				linhas.append("%s - %s" % [sk["id"], sk["nome"]])
 			return {"ok": true, "linhas": linhas, "alterou": false}
 		"amigos":
 			return {"ok": true, "linhas": ["Amigos online: %d" % int(ctx.get("amigos", 0))], "alterou": false}

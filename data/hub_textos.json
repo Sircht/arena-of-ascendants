@@ -424,6 +424,8 @@
   "resgatar": "Resgatar",
   "resgatando": "Conferindo...",
   "recebeu": "Resgatado! Já está na sua conta:",
+  "presente": "Recebeu um código de presente do adm? Cole aqui. Ele vale uma única vez e o prêmio entra direto na sua conta, sem duplicar o que você já tem.",
+  "presente_padrao": "Um presente do adm para você. Obrigado por jogar Arena of Ascendants!",
   "e_mais": "e mais %d",
   "bloqueado": "Muitas tentativas. Tente de novo em %s.",
   "liberado": "Você já pode tentar de novo.",

@@ -1,13 +1,12 @@
 extends RefCounted
-# CONFIGURAÇÕES: as mesmas abas do menu do ESC (interface/ui_config.gd), o resgate de código
-# (painel próprio, interface/hub/painel_codigo.gd) e a conta.
+# CONFIGURAÇÕES: as mesmas abas do menu do ESC (interface/ui_config.gd) e a conta.
+# Resgatar código tem subaba própria no grupo do Perfil (interface/hub/aba_codigo.gd).
 
 const CFG := preload("res://interface/ui_config.gd")
 const NAV := preload("res://nucleo/navegacao_hub.gd")
 const E := preload("res://interface/hub/estilo.gd")
 const C := preload("res://interface/hub/componentes.gd")
 const TX := preload("res://interface/hub/textos.gd")
-const CODIGO := preload("res://interface/hub/painel_codigo.gd")
 const PERFIL := preload("res://interface/hub/aba_perfil.gd")
 
 static func lista_rect() -> Rect2:
@@ -23,13 +22,9 @@ static func linhas(admin := false) -> Array:
 static func origem() -> Vector2:
 	return lista_rect().position + Vector2(18.0, 20.0)
 
-static func codigo_painel() -> Rect2:
-	var x := lista_rect().end.x + E.VAO
-	return Rect2(x, 108.0, E.dir() - x, 220.0)
-
 static func conta_painel() -> Rect2:
-	var r := codigo_painel()
-	return Rect2(r.position.x, r.end.y + E.VAO, r.size.x, E.BASE - r.end.y - E.VAO)
+	var x := lista_rect().end.x + E.VAO
+	return Rect2(x, 108.0, E.dir() - x, E.BASE - 108.0)
 
 static func sair_rect() -> Rect2:
 	var r := conta_painel()
@@ -41,7 +36,6 @@ static func draw(g, mp: Vector2) -> void:
 	C.painel(g, lista_rect())
 	CFG.draw_abas(g, origem(), largura(), mp)
 	C.texto(g, TX.t("config.salvo"), Vector2(lista_rect().position.x, lista_rect().end.y - 20.0), E.T_CORPO, E.APAGADO, HORIZONTAL_ALIGNMENT_CENTER, lista_rect().size.x)
-	CODIGO.draw(g, codigo_painel(), mp)
 	var c := conta_painel()
 	C.painel(g, c)
 	C.icone(g, "perfil", c.position + Vector2(33, 34), 24.0)
@@ -59,8 +53,6 @@ static func click(g, mp: Vector2) -> void:
 	if PERFIL.click_subabas(g, mp):
 		return
 	if CFG.click_abas(g, origem(), mp):
-		return
-	if CODIGO.click(g, codigo_painel(), mp):
 		return
 	if sair_rect().has_point(mp):
 		if g.navegacao_hub.pedir_sair_da_conta() == NAV.ACAO_CONFIRMAR_SAIDA:

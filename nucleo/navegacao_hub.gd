@@ -7,7 +7,7 @@ extends RefCounted
 ##
 ## Regras:
 ## - a barra visível é jogar, herois, missoes, colecao e loja. Perfil,
-##   conquistas, config e cidade são destinos ocultos já existentes,
+##   conquistas, codigo, config e cidade são destinos ocultos já existentes,
 ##   não abas novas;
 ## - a engrenagem fica separada da barra e abre o overlay de
 ##   configurações sem trocar a aba atual;
@@ -19,7 +19,7 @@ extends RefCounted
 ##   continuam com quem chama, fora desta regra.
 
 const ABAS_VISIVEIS: Array[String] = ["jogar", "herois", "missoes", "colecao", "loja"]
-const DESTINOS: Array[String] = ["jogar", "herois", "missoes", "colecao", "loja", "config", "perfil", "conquistas", "cidade"]
+const DESTINOS: Array[String] = ["jogar", "herois", "missoes", "colecao", "loja", "config", "perfil", "conquistas", "codigo", "cidade"]
 const ABA_INICIAL := "jogar"
 
 const ACAO_NENHUMA := "nenhuma"
