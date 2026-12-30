@@ -295,3 +295,9 @@ print(refs.filter(func(r): return r.get_ref() != null).size())
 ```
 
 Prioridades seguintes: (1) ciclo de vida individual no Dojo, incluindo troca de simulador e remoção de dummies; (2) mapear as seis retenções residuais da suíte e outros testes com elencos temporários; (3) perfil de CPU e GPU em hardware real, incluindo FPS, p95 de quadro, draw calls e VRAM em 3x3 e Caos, antes de mexer em qualidade visual; (4) validar LAN até fim natural com perda de pacotes/latência assimétrica e corrigir erros de importação em frente isolada.
+
+## Porte para a main — 30/12/2026
+
+A série acima foi reaplicada sobre `origin/main` em `ed19a81d`. Os commits de placar e fluidos entraram primeiro, depois os 20 patches. A extração de `queue_press` e `press_skill` preservou as regras atuais do Sirius, inclusive Lança, Raijin e `lanca_segura`. O porte também removeu duas linhas duplicadas no fim de `draw_combo`, que impediam o `main.gd` de carregar.
+
+Godot 4.7.2 no Windows, depois da importação: ciclo de lutadores 0/42, fluidos OK e regressão focada sem falhas. A suíte completa saiu 1 com os mesmos 5 problemas da `origin/main` neste PC (três textos do hub sem inglês e quatro falhas do teste de códigos). Não houve medição nova de FPS ou GPU. A troca de herói no Dojo continua pendente.
