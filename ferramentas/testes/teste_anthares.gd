@@ -6,6 +6,8 @@ const SA := preload("res://herois/skills_anthares.gd")
 
 
 static func _grupo(sim, lugares: Array, classes: Array) -> Array:
+	# Cada cenário descarta somente os lutadores temporários do anterior.
+	sim.desvincular_elenco()
 	var saida: Array = []
 	for i in classes.size():
 		var m = sim.make_fighter(classes[i], sim.CENTER.x + lugares[i].x, i > 0)
@@ -89,6 +91,8 @@ static func rodar(sim) -> Array:
 		if not c:
 			p.append("Anthares: " + txt)
 	var salvo := [sim.P, sim.mode, sim.gtime, sim.obstacles, sim.obstacles_tiro]
+	# O elenco salvo não pertence ao teste e será restaurado intacto.
+	sim.P = []
 	sim.mode = "ffa"
 	sim.obstacles = []
 	sim.obstacles_tiro = []
@@ -256,6 +260,7 @@ static func rodar(sim) -> Array:
 
 	_planos(sim, ok)
 
+	sim.desvincular_elenco()
 	sim.P = salvo[0]
 	sim.mode = salvo[1]
 	sim.gtime = salvo[2]
