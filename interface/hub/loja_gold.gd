@@ -1,7 +1,7 @@
 extends RefCounted
 # ABAS GOLD E COMPRAR GOLD DA LOJA, estrutura fechada por Christopher em 30/12/2026:
 #   GOLD: parte rotativa premium com os destaques de data/loja_catalogo.json e parte geral
-#     premium com todos os conjuntos e as skins reais ainda sem venda no servidor (Em breve).
+#     premium com demais conjuntos e as skins reais ainda sem venda no servidor (Em breve).
 #     Saldo, preço e compra dos conjuntos são do servidor (nucleo/loja_gold.gd).
 #   COMPRAR GOLD: pacotes separados do resto. Com o pagamento desligado mostram Em breve
 #     e não clicam. Nenhuma cobrança ligada por esta tela.
@@ -42,10 +42,13 @@ static func rotativa() -> Array:
 	return out.slice(0, mini(3, out.size()))
 
 
-## Geral premium: todos os conjuntos e as skins do catálogo, com filtro por herói.
+## Geral premium: demais conjuntos e as skins do catálogo, com filtro por herói.
 static func geral() -> Array:
 	var out: Array = []
+	var destaques := rotativa().map(func(item): return str(item["id"]))
 	for c in GOLD.conjuntos():
+		if str(c["id"]) in destaques:
+			continue
 		out.append(c.merged({"_tipo": "conjunto", "heroi": ""}))
 	for s in COL.catalogo_loja().get("geral", {}).get("gold_skins", []):
 		out.append(s.merged({"_tipo": "skin"}))
@@ -71,17 +74,17 @@ static func conjunto_rect(i: int, n: int) -> Rect2:
 
 static func geral_rect(k: int) -> Rect2:
 	var w := (E.largura() - 14.0 - (COLUNAS - 1) * 12.0) / COLUNAS
-	return Rect2(E.esq() + (k % COLUNAS) * (w + 12.0), 404.0 + int(k / COLUNAS) * 158.0, w, 148.0)
+	return Rect2(E.esq() + (k % COLUNAS) * (w + 12.0), 378.0 + int(k / COLUNAS) * 184.0, w, 174.0)
 
 
 static func filtro_rect(i: int, n: int) -> Rect2:
-	var faixa := Rect2(E.dir() - 430.0, 372.0, 430.0, 24.0)
+	var faixa := Rect2(E.dir() - 430.0, 346.0, 430.0, 24.0)
 	return C.segmento_rect(faixa, i, n)
 
 
 static func pacote_rect(i: int, n: int) -> Rect2:
 	var w := (E.largura() - (n - 1) * E.VAO) / maxi(1, n)
-	return Rect2(E.esq() + i * (w + E.VAO), 232.0, w, 232.0)
+	return Rect2(E.esq() + i * (w + E.VAO), 208.0, w, 268.0)
 
 
 static func botao_rect(r: Rect2) -> Rect2:
@@ -100,12 +103,12 @@ static func draw(g, mp: Vector2, modo := "gold") -> void:
 		C.vazio(g, conjunto_rect(0, 1), "molduras", TX.t("loja.gold.vazia"), TX.t("loja.gold.vazia_info"))
 	for i in range(lista.size()):
 		_conjunto(g, conjunto_rect(i, lista.size()), lista[i], mp)
-	_cabeca(g, "loja.geral", TX.t("loja.gold.conjuntos_info"), 388, false)
+	_cabeca(g, "loja.geral", TX.t("loja.gold.conjuntos_info"), 362, false)
 	var fs := filtros()
 	var nomes: Array = []
 	for f in fs:
 		nomes.append(TX.t("loja.filtro_todos") if f == "todos" else f)
-	C.segmentos(g, Rect2(E.dir() - 430.0, 372.0, 430.0, 24.0), nomes, fs.find(filtro), mp)
+	C.segmentos(g, Rect2(E.dir() - 430.0, 346.0, 430.0, 24.0), nomes, fs.find(filtro), mp)
 	_geral(g, mp)
 	var aviso := TX.t("loja.gold.sem_vantagem") if GOLD.estado in ["ok", "parado"] else TX.t("loja.gold.avisos." + GOLD.estado)
 	C.texto(g, aviso, Vector2(E.esq(), 572), E.T_LEGENDA + 1, E.APAGADO if GOLD.estado in ["ok", "parado"] else E.INFO, HORIZONTAL_ALIGNMENT_CENTER, E.largura())
@@ -163,7 +166,7 @@ static func _conjunto(g, r: Rect2, c: Dictionary, mp: Vector2) -> void:
 
 # item vendido sozinho: arte grande, nome e descrição
 static func _item_unico(g, r: Rect2, c: Dictionary, cor: Color) -> void:
-	var ar := Rect2(r.position + Vector2(12, 36), Vector2(118, 118))
+	var ar := Rect2(r.position + Vector2(12, 34), Vector2(112, 112))
 	var id := str(c["arte"])
 	var tex := MINI.inteira(COL.arte_do_item(id))
 	if tex != null:
@@ -172,7 +175,7 @@ static func _item_unico(g, r: Rect2, c: Dictionary, cor: Color) -> void:
 		C.carregando(g, ar)
 	var x := ar.end.x + 12.0
 	var w := r.end.x - x - 12.0
-	var y := r.position.y + 66.0
+	var y := r.position.y + 58.0
 	for l in C.linhas(str(COL.item_exclusivo(id).get("nome_curto", c["nome"])), w, E.T_SECAO, 2):
 		C.nobre(g, l, Vector2(x, y), E.T_SECAO, E.MARFIM, HORIZONTAL_ALIGNMENT_LEFT, w)
 		y += 19.0
@@ -184,7 +187,7 @@ static func _item_unico(g, r: Rect2, c: Dictionary, cor: Color) -> void:
 static func _geral(g, mp: Vector2) -> void:
 	var itens := geral()
 	if itens.is_empty():
-		C.vazio(g, Rect2(E.esq(), 404, E.largura(), 148), "molduras", TX.t("loja.gold.vazia"), TX.t("loja.gold.vazia_info"))
+		C.vazio(g, Rect2(E.esq(), 378, E.largura(), 174), "molduras", TX.t("loja.gold.vazia"), TX.t("loja.gold.vazia_info"))
 		return
 	var maximo := C.linhas_ate(itens.size(), COLUNAS, 1)
 	_pos = clampi(_pos, 0, maximo)
@@ -196,7 +199,7 @@ static func _geral(g, mp: Vector2) -> void:
 			_skin(g, geral_rect(k), itens[i], mp)
 		else:
 			_geral_conjunto(g, geral_rect(k), itens[i], mp)
-	C.rolagem(g, Rect2(E.dir() - 5.0, 404, 5, 148), _pos, maximo, 1)
+	C.rolagem(g, Rect2(E.dir() - 5.0, 378, 5, 174), _pos, maximo, 1)
 
 
 static func _geral_conjunto(g, r: Rect2, c: Dictionary, mp: Vector2) -> void:
@@ -221,7 +224,7 @@ static func _geral_conjunto(g, r: Rect2, c: Dictionary, mp: Vector2) -> void:
 static func _skin(g, r: Rect2, s: Dictionary, mp: Vector2) -> void:
 	var cor := COL.cor_raridade(str(s["raridade"]))
 	C.painel(g, r)
-	var ar := Rect2(r.position + Vector2(12, 10), Vector2(r.size.x - 24, 48))
+	var ar := Rect2(r.position + Vector2(12, 10), Vector2(r.size.x - 24, 74))
 	var tex := MINI.cartao(str(s["arte"]), ar.size, Vector2(0.5, 0.35))
 	if tex != null:
 		g.draw_texture_rect(tex, ar, false)
@@ -272,11 +275,21 @@ static func _tipo(id: String) -> String:
 
 static func _pacote(g, r: Rect2, p: Dictionary, i: int, n: int, mp: Vector2) -> void:
 	C.painel(g, r)
-	var c := Vector2(r.get_center().x, r.position.y + 58)
-	C.icone(g, "gold", c, lerpf(34.0, 58.0, float(i) / maxi(1, n - 1)), E.OURO)
-	C.nobre(g, TX.t("loja.gold.saldo", [D.milhar(int(p["gold"]))]), Vector2(r.position.x + 8, r.position.y + 128), E.T_TITULO, E.MARFIM, HORIZONTAL_ALIGNMENT_CENTER, r.size.x - 16)
-	if int(p["bonus"]) > 0:
-		C.texto(g, TX.t("loja.gold.bonus", [D.milhar(int(p["bonus"]))]), Vector2(r.position.x + 8, r.position.y + 150), E.T_DESTAQUE, E.BOM, HORIZONTAL_ALIGNMENT_CENTER, r.size.x - 16)
+	var gold := int(p["gold"])
+	var bonus := int(p["bonus"])
+	var centro := Vector2(r.get_center().x, r.position.y + 78)
+	var lado := minf(r.size.x - 20, lerpf(116.0, 144.0, float(i) / maxi(1, n - 1)))
+	var arte := MINI.inteira("res://assets/interface/hub/gold/gold_%d.png" % gold)
+	if arte != null:
+		g.draw_texture_rect(arte, Rect2(centro - Vector2.ONE * lado * 0.5, Vector2.ONE * lado), false)
+	else:
+		C.icone(g, "gold", centro, 48.0, E.OURO)
+	var x := r.position.x + 8
+	var w := r.size.x - 16
+	C.nobre(g, TX.t("loja.gold.saldo", [D.milhar(gold + bonus)]), Vector2(x, r.position.y + 172), E.T_TITULO, E.MARFIM, HORIZONTAL_ALIGNMENT_CENTER, w)
+	if bonus > 0:
+		var detalhe := "%s %s" % [D.milhar(gold), TX.t("loja.gold.bonus", [D.milhar(bonus)])]
+		C.texto(g, detalhe, Vector2(x, r.position.y + 198), E.T_CORPO, E.BOM, HORIZONTAL_ALIGNMENT_CENTER, w)
 	if PAGAMENTO.ligado():
 		C.botao(g, botao_rect(r), D.reais(int(p["centavos"])), mp, "principal", true, E.T_DESTAQUE)
 		return
