@@ -29,19 +29,19 @@ static func resgatar(g, texto: String) -> Dictionary:
 		return _nao("")
 	if g.supabase == null:
 		return _nao("indisponivel")
-	if not g.supabase.logado_online():
-		# entrou pelo "Lembrar de mim" ou a sessão ainda não retomou: tenta ligar a conta
-		# online agora (Supabase Auth, sem servidor dedicado) antes de recusar o resgate
-		ocupado = true
-		var tentativa: Dictionary = await g.supabase.tentar_sessao_online(g.acc_name)
-		ocupado = false
-		if not tentativa.get("ok", false):
-			return _nao(str(tentativa.get("motivo", "sem_sessao_salva")))
+	# Confirma a identidade, inclusive quando existe um token em memória.
+	var conta: String = g.acc_name
+	ocupado = true
+	var tentativa: Dictionary = await g.supabase.tentar_sessao_online(conta)
+	ocupado = false
+	if conta != g.acc_name:
+		return _nao("")
+	if not tentativa.get("ok", false):
+		return _nao(str(tentativa.get("motivo", "sem_sessao_salva")))
 	if codigo != _pedido_codigo:
 		_pedido = uuid()
 		_pedido_codigo = codigo
 	ocupado = true
-	var conta: String = g.acc_name
 	var r: Dictionary = await g.supabase.codigo_resgatar(codigo, _pedido)
 	ocupado = false
 	if conta != g.acc_name:
@@ -78,11 +78,10 @@ static func resgatar(g, texto: String) -> Dictionary:
 static func repor(g) -> int:
 	if g.supabase == null:
 		return 0
-	if not g.supabase.logado_online():
-		var tentativa: Dictionary = await g.supabase.tentar_sessao_online(g.acc_name)
-		if not tentativa.get("ok", false):
-			return 0
 	var conta: String = g.acc_name
+	var tentativa: Dictionary = await g.supabase.tentar_sessao_online(conta)
+	if conta != g.acc_name or not tentativa.get("ok", false):
+		return 0
 	var r: Dictionary = await g.supabase.codigo_entregas()
 	if conta != g.acc_name or int(r.get("codigo", 0)) != 200 or not r.get("dados") is Array:
 		return 0
@@ -136,3 +135,4 @@ static func uuid() -> String:
 	b[8] = (b[8] & 0x3f) | 0x80
 	var h := b.hex_encode()
 	return "-".join([h.substr(0, 8), h.substr(8, 4), h.substr(12, 4), h.substr(16, 4), h.substr(20)])
+
