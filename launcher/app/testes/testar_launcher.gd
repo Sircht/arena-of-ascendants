@@ -291,7 +291,7 @@ func testar_fluxo_launcher_login() -> void:
 	# No CI Linux, teste também o botão JOGAR e o processo real do jogo.
 	# O perfil do filho fica numa pasta temporária para não mexer nas contas.
 	var projeto := ProjectSettings.globalize_path("res://").path_join("../..").simplify_path()
-	if OS.has_feature("linux") and FileAccess.file_exists(projeto.path_join("ferramentas/testar_fluxo_launcher_login.gd")):
+	if OS.has_feature("linux") and FileAccess.file_exists(projeto.path_join("ferramentas/fluxo_hub_teste.gd")):
 		rede.interna = "build-258"
 		rede.publica = "build-258"
 		baixador.downloads = 0
@@ -303,7 +303,7 @@ func testar_fluxo_launcher_login() -> void:
 		if erro == OK:
 			var marcador := pasta.path_join("hub-ok")
 			tela.cfg["jogo"]["executavel"] = "godot-jogo"
-			tela.cfg["jogo"]["argumentos"] = ["--headless", "--path", projeto, "-s", "res://ferramentas/testar_fluxo_launcher_login.gd", "--", marcador]
+			tela.cfg["jogo"]["argumentos"] = ["--headless", "--path", projeto, "-s", "res://ferramentas/fluxo_hub_teste.gd", "--", marcador]
 			var tinha_xdg := OS.has_environment("XDG_DATA_HOME")
 			var xdg := OS.get_environment("XDG_DATA_HOME")
 			OS.set_environment("XDG_DATA_HOME", pasta.path_join("perfil"))
