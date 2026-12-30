@@ -228,3 +228,70 @@ que substituem sim.P diretamente e restauram um elenco salvo. Conferir os
 ciclos antes de implantar limpeza adicional, preservando o elenco que será
 restaurado. O benchmark 3x3 e a última execução LAN de Ascensão não
 reproduziram a retenção restante da suíte.
+
+## Quarta rodada — 30/12/2026
+
+Retomada a partir do commit remoto `163282f8e1d2e6f3e2c05f15c37f1b15ddb5b2b1` da branch `refactor/aoa-01-placar`, com os 17 patches fornecidos reaplicados sem conflito na branch local `refactor/aoa-performance`. O HEAD reconstruído da terceira rodada é `1886741` (árvore `7e7baa5788713211cb2ee06f13407c1e73338597`); os SHAs dos patches reaplicados mudaram pelo novo committer, não pelo conteúdo. A main remota observada era `06eef6587dcc05f158f371fe91bae65cd4f399db` e não foi alterada nem usada como base. Nenhum push, PR, merge ou release.
+
+| Commit | Alteração |
+|---|---|
+| `d443977` | Limpa metadados transitórios de habilidades na desvinculação definitiva do lutador. Amplia o teste de ciclos para referências diretas, arrays e dicionários. |
+| `e31889c` | Desvincula elencos descartados de Anthares e da travessia de 60 bots, sem tocar o elenco salvo que será restaurado. |
+
+### Memória: achados confirmados
+
+O `Fighter` é RefCounted. A terceira rodada limpava campos explícitos (`ai_tg`, `dmg_by`, `duelo_com` etc.), mas skills guardam referências fortes em metadados — por exemplo `aion_alvo`, `aion_q_dash_acertou`, `an_preso`. Remover esses metadados ao descartar o elenco inteiro rompe ciclos adicionais. Não há alteração de campos de snapshot, balanceamento, assets, regras de dano, renderização ou habilidades em uso.
+
+- Antes da correção, o teste `testar_ciclo_lutadores.gd` ampliado (20 trocas de rodada + destruição da simulação) reteve **42/42** lutadores e saiu 1. Depois, **0/42**, saiu 0, preservando estatísticas, dano por habilidade e recarga da poção.
+- Um rastreamento temporário com WeakRef e etiqueta por teste (suíte sem os 240 duelos, com partida curta inicial e todos os testes específicos) encontrou, após liberar a simulação, 143 referências a lutadores ainda vivas: 82 de Anthares, 30 da travessia de 60 bots e 31 em outros testes. Essa tabela de referências vivas naquele instante não é a mesma métrica que os avisos de vazamento do Godot na saída definitiva.
+- Após a correção dos dois maiores casos, testes isolados com um marcador e referências mútuas no elenco salvo verificaram: Anthares **0/155** vivos após liberar o jogo, travessia **0/120**; em ambos, o elenco original foi restaurado com as mesmas identidades, metadado e alvos, e as listas de falhas estavam vazias. Não foi refeito o rastreamento completo por origem após essas duas mudanças.
+
+### Regressão executada
+
+Ambiente Linux, Godot **4.8 stable** (`6b1d9928d`); diferente do 4.7.2 usado nas medições históricas. Importação `godot --headless --editor --import` saiu 0, com erros já documentados (dois PNGs print-vorana corrompidos e referências de textura ausentes, inclusive MapleTree_Leaves.png). Alterações automáticas de `.import`, `.uid` e um PNG da Mori ficaram fora dos commits.
+
+```sh
+godot --headless -s ferramentas/testar_ciclo_lutadores.gd
+godot --headless -s ferramentas/regressao_arena.gd
+godot --headless -s ferramentas/testar_fluidos_arena.gd
+godot --headless --verbose -s ferramentas/testar.gd
+```
+
+Todos saíram 0. Regressão focada: 24 verificações de combate, 16 de rede, projéteis, dash, ancoragem, fluxo do mapa, Aion, Atlas, Gravion, Nocthar e runas, sem falhas. Fluidos: OK. Suíte completa: **TUDO OK**, 240 duelos 1x1, quatro 3x3, Caos solo/duplas. Os 60 bots atravessaram (média 16,1 s; último 21,9 s; maior parada 0,2 s; 116 setores); a luta de 60 bots fechou aos 88,3 s, 1 jogador de pé, 9 regiões usadas, maior parada em combate 1,4 s. O Godot 4.8 ainda relatou 6 instâncias RefCounted ao encerrar a suíte (e StringNames não recuperados); não interpretar como comparação direta com as 182 instâncias relatadas em 4.7.2. Nenhum teste LAN independente foi refeito e não há medição nova em GPU real.
+
+### Benchmark de CPU (mesmo ambiente e cenário)
+
+Cinco pares em processos separados, afinidade na mesma CPU lógica (`taskset -c 2`), ordem alternada antes/depois. Script `ferramentas/medir_arena.gd` intacto: semente 731, 1.800 ticks e 522 projéteis somados nos ticks em **todas** as execuções. Medianas:
+
+| Métrica | Antes | Depois |
+|---|---:|---:|
+| Recarga de props e arena | 3,084 ms | 3,185 ms |
+| Tick p50 | 0,675 ms | 0,668 ms |
+| Tick p95 | 1,757 ms | 1,759 ms |
+| Tick p99 | 2,469 ms | 2,489 ms |
+| Pico de memória estática Godot | 245.868.464 bytes | 245.873.664 bytes |
+
+O p95 oscilou entre 1,701 e 1,827 ms antes e entre 1,741 e 1,937 ms depois. Uma primeira série sem afinidade (três pares) apresentou p95 de 1,796 vs 1,922 ms; ao controlar a CPU e alternar a ordem a diferença de medianas ficou em 0,002 ms. Os números não comprovam ganho de FPS nem de pico de memória; indicam custo de simulação semelhante, com a correção de retenção validada independentemente pelo teste WeakRef. O teste mede CPU headless, não VRAM nem o carregamento integral do jogo. Não comparar com o relatório 4.7.2 como se fossem o mesmo ambiente.
+
+### Próxima prioridade — troca de heróis no Dojo
+
+Falha adicional isolada: `main.gd::swap_hero` e `nucleo/dojo.gd::trazer` removem um lutador da lista sem desvincular o descartado. Em um estudo temporário, criei referências recíprocas em `dmg_by` entre o jogador e o herói simulado, troquei ambos 20 vezes alternando classes e liberei a simulação. Permaneceram **40/40** lutadores. Não corrigido nesta rodada: é necessário tratar referências de lutadores substituídos sem limpar dados de outros lutadores ainda em combate ou modificar o comportamento de armadilhas/efeitos com dono antigo.
+
+Reprodução conceitual do teste, dentro da simulação headless iniciada com `mode = "treino"`, `start_training()` e `set_process(false)`:
+
+```gdscript
+var refs := []
+for i in range(20):
+    var a = g.P[0]
+    var b = g.DOJO.boneco_simulado(g)
+    a.dmg_by[b] = g.gtime
+    b.dmg_by[a] = g.gtime
+    refs.append(weakref(a))
+    refs.append(weakref(b))
+    g.swap_hero("aion" if i % 2 == 0 else "war")
+    g.DOJO.trazer(g, "ves" if i % 2 == 0 else "brom", "", false)
+g.free()
+print(refs.filter(func(r): return r.get_ref() != null).size())
+```
+
+Prioridades seguintes: (1) ciclo de vida individual no Dojo, incluindo troca de simulador e remoção de dummies; (2) mapear as seis retenções residuais da suíte e outros testes com elencos temporários; (3) perfil de CPU e GPU em hardware real, incluindo FPS, p95 de quadro, draw calls e VRAM em 3x3 e Caos, antes de mexer em qualidade visual; (4) validar LAN até fim natural com perda de pacotes/latência assimétrica e corrigir erros de importação em frente isolada.
