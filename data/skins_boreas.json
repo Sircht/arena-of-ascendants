@@ -1,0 +1,12 @@
+{
+  "_LEIA": "Skins do Boreas (nucleo/skins_heroi.gd). Sem modelo 3D próprio ainda: vale o modelo normal, mudam splash, recorte, avatar e cor dos efeitos. Cor dos efeitos: data/efeitos_skill/mag.json, variantes. item = id em data/colecao.json. splash = cena inteira (hub e carregamento), recorte = boneco sem fundo (seleção e versus).",
+  "skins": {
+    "espectral": {
+      "nome": "Coveiro Espectral",
+      "item": "skin_boreas_espectral",
+      "efeito": "3FE8C8",
+      "splash": "res://assets/mag/arte_boreas_espectral.webp",
+      "recorte": "res://assets/mag/splash_boreas_espectral.webp"
+    }
+  }
+}
