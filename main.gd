@@ -6619,7 +6619,7 @@ func update_transition(delta: float) -> void:
 		return
 	var key := screen_key()
 	if key != last_screen:
-		if last_screen != "" and gv("transicoes", 1.0) > 0.5:
+		if last_screen != "" and gv("transicoes", 1.0) > 0.5 and DisplayServer.get_name() != "headless":
 			var img := get_viewport().get_texture().get_image()
 			if img != null and not img.is_empty():
 				trans_img.texture = ImageTexture.create_from_image(img)
@@ -6631,9 +6631,9 @@ func update_transition(delta: float) -> void:
 		trans_img.visible = trans_t > 0.0
 		trans_img.modulate = Color(1, 1, 1, k)
 		trans_dark.color = Color(0.02, 0.02, 0.04, sin(PI * (1.0 - trans_t)) * 0.4)
-	else:
-		trans_img.visible = false
-		trans_dark.color = Color(0, 0, 0, 0)
+		if trans_t == 0.0:
+			trans_img.texture = null
+			trans_dark.color = Color(0, 0, 0, 0)
 
 
 # faixa por contexto. tema_principal é o tema épico do login/menu e
