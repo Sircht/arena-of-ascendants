@@ -24,6 +24,8 @@ const SP := preload("res://interface/seletor_pocao.gd")   # placas de poção
 const SALA := preload("res://rede/sala_personalizada.gd")
 const SK_ORDEM := [["b", 0], ["q", 1], ["e", 2], ["s", 4], ["r", 3]]   # a tecla vem de UI.key_name (Configurações)
 
+const FaseSkin := preload("res://interface/fase_skin.gd")
+var fase_skin: FaseSkin
 var olhando := ""          # herói que ESTE jogador está vendo no destaque (segue o anfitrião)
 var anim := 0.0            # tempo desde a última troca de herói no destaque (entrada deslizando)
 var t := 0.0
@@ -276,6 +278,17 @@ func _process(delta: float) -> void:
 		return
 	t += delta
 	anim += delta
+	if estado().has("skin_tempo"):
+		if fase_skin == null:
+			arrastando = false
+			busca_ativa = false
+			fase_skin = FaseSkin.new()
+			fase_skin.abrir(g, str(eu().get("cls", "")))
+		fase_skin.atualizar(g, float(estado().skin_tempo) - g.net.sel_relogio, delta)
+		if estado().get("skin_pronta", false):
+			fase_skin.pronto = true
+	else:
+		fase_skin = null
 	# primeiro estado: o destaque mostra o herói que eu já tinha na sala
 	if olhando == "" or (confirmei() and olhando != str(eu().get("cls", ""))):
 		var c := str(eu().get("cls", ""))
@@ -286,7 +299,25 @@ func _process(delta: float) -> void:
 	queue_redraw()
 
 
+func _entrada_skin(pos: Vector2, code := 0) -> void:
+	var antes := fase_skin.escolha()
+	var confirmar_skin := fase_skin.entrada(g, (pos - base) / (2 * k), code)
+	if confirmar_skin or antes != fase_skin.escolha():
+		g.net.sel_skin(fase_skin.escolha(), confirmar_skin)
+
+
 func _gui_input(ev: InputEvent) -> void:
+	if fase_skin != null and ev is InputEventMouseButton:
+		if ev.pressed:
+			var alvo := alvo_em(ev.position)
+			if ev.button_index == MOUSE_BUTTON_LEFT:
+				if alvo.begins_with("pocao:"):
+					SP.escolher(g, alvo.trim_prefix("pocao:"))
+				else:
+					_entrada_skin(ev.position)
+			elif ev.button_index in [MOUSE_BUTTON_WHEEL_DOWN, MOUSE_BUTTON_WHEEL_UP]:
+				fase_skin.lista.rolar(1 if ev.button_index == MOUSE_BUTTON_WHEEL_DOWN else -1)
+		return
 	var mm := ev as InputEventMouseMotion
 	if mm != null and arrastando:
 		arrastando = bool(mm.button_mask & MOUSE_BUTTON_MASK_LEFT)
@@ -336,6 +367,11 @@ func _unhandled_key_input(ev: InputEvent) -> void:
 	var ke := ev as InputEventKey
 	if ke == null or not ke.pressed or ke.echo or not is_visible_in_tree():
 		return
+	if fase_skin != null:
+		if ke.keycode in [KEY_LEFT, KEY_RIGHT, KEY_ENTER, KEY_KP_ENTER, KEY_SPACE]:
+			_entrada_skin(Vector2.ZERO, ke.keycode)
+			get_viewport().set_input_as_handled()
+		return
 	if busca_ativa:
 		# digitando na busca: letra entra no texto, ENTER confirma o herói, ESC limpa e sai
 		if ke.keycode == KEY_ESCAPE:
@@ -359,6 +395,16 @@ func _unhandled_key_input(ev: InputEvent) -> void:
 func _draw() -> void:
 	recalcular()
 	alvos.clear()
+	if fase_skin != null:
+		var escala := 2.0 * k
+		draw_set_transform(base, 0, Vector2.ONE * escala)
+		fase_skin.desenhar(self, Rect2(-base / escala, size / escala), (get_local_mouse_position() - base) / escala)
+		draw_set_transform(Vector2.ZERO)
+		_equipe()
+		_inimigos()
+		_pocoes()
+		_aviso()
+		return
 	var fd := peca("fundo")
 	fundo_cobrir(textura(str(fd.get("arquivo", ""))) if visivel("fundo") else null, Color.from_string(str(fd.get("veu", "#040a24a6")), Color(0, 0, 0, 0.6)))
 	_destaque()

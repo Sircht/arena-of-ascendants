@@ -14,7 +14,8 @@ const GOLD := Color(0.94, 0.7, 0.29)
 const INK := Color(0.03, 0.035, 0.06)
 const SK_KEYS := ["b", "q", "e", "r", "s"]
 const SK_LABEL := ["Básico", "Habilidade", "Habilidade", "Ultimate", "Mobilidade"]
-const LOCK_TIME := 1.3
+const FaseSkin := preload("res://interface/fase_skin.gd")
+static var fase := FaseSkin.new()
 static var filtro := ""   # função filtrada na grade ("" = todas), só visual
 static var grade_scroll := 0   # primeira fileira visivel da grade (rolagem por fileira)
 static var arrastando_barra := false   # arrasto do polegar da barra da grade
@@ -134,6 +135,9 @@ static func rolar_grade(g, d: int) -> void:
 # Quem chama e o main.gd no estado menu (selecao solo). Sem essa chamada a
 # rodinha nao chegava aqui e so o clique na barra rolava (bug 18/12/2026).
 static func wheel(g, d: int, mp: Vector2) -> void:
+	if g.sel_phase == "skin":
+		fase.lista.rolar(d)
+		return
 	var na_grade := grade_area(g).grow(14.0).has_point(mp) \
 		or grade_scrollbar_rect(g).grow_individual(8, 8, 8, 8).has_point(mp)
 	if na_grade and grade_max_scroll(g) > 0:
@@ -213,6 +217,7 @@ static func seta_visivel(i: int) -> bool:
 
 # ---------------------------------------------------------------- estado
 static func reset(g) -> void:
+	fase = FaseSkin.new()
 	arrastando_barra = false
 	g.sel_phase = "pick"
 	g.sel_t = 0.0
@@ -248,24 +253,46 @@ static func lock_in(g) -> void:
 	if g.sel_phase != "pick":
 		return
 	g.pick_teams()
-	g.sel_phase = "lock"
+	arrastando_barra = false
+	g.sel_phase = "skin"
 	g.sel_t = 0.0
+	fase.abrir(g, g.my_cls)
 	g.sfx.play("lockin")
 
 
+static func _iniciar(g) -> void:
+	if g.sel_phase != "skin":
+		return
+	g.sel_phase = "pick"
+	var skin := fase.escolha()
+	fase = FaseSkin.new()
+	g.begin(skin)
+
+
 static func update(g, dt: float) -> void:
-	if g.sel_phase == "lock":
-		var before: float = g.sel_t
+	if g.sel_phase == "skin":
 		g.sel_t += dt
-		# "tique" de roleta enquanto os bots escolhem
-		if int(before * 12.0) != int(g.sel_t * 12.0) and g.sel_t < LOCK_TIME - 0.3:
-			g.sfx.play("click", -10.0, 1.4)
-		if g.sel_t >= LOCK_TIME:
-			g.sel_phase = "pick"
-			g.begin()
+		fase.atualizar(g, FaseSkin.DURACAO - g.sel_t, dt)
+		if fase.restante <= 0:
+			_iniciar(g)
 
 
 static func click(g, mp: Vector2) -> void:
+	if g.sel_phase == "skin":
+		for tipo in SP.TIPOS:
+			if pocao_rect(tipo).has_point(mp):
+				SP.escolher(g, tipo)
+				return
+		for i in range(5):
+			if skill_rect(i).has_point(mp):
+				g.sel_skill = i
+				return
+		if logout_rect().has_point(mp):
+			reset(g)
+			return
+		if fase.entrada(g, mp, 0, true):
+			_iniciar(g)
+		return
 	for i in range(3):
 		if bloco_modo_bots_visivel() and mode_rect(i).has_point(mp) and g.sel_phase == "pick":
 			g.modo3d = true
@@ -316,6 +343,13 @@ static func click(g, mp: Vector2) -> void:
 
 
 static func key(g, code: int) -> void:
+	if g.sel_phase == "skin":
+		if code == KEY_ESCAPE:
+			reset(g)
+			return
+		if fase.entrada(g, Vector2.ZERO, code):
+			_iniciar(g)
+		return
 	match code:
 		KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6, KEY_7, KEY_8, KEY_9:
 			var i := code - KEY_1
@@ -442,6 +476,11 @@ static func draw(g) -> void:
 	var col: Color = UI.CLS_COL[cls]
 	var data: Dictionary = g.BAL.get(cls, {})
 	var mp: Vector2 = g.get_global_mouse_position()
+	if g.sel_phase == "skin":
+		fase.desenhar(g, g.screen_rect(), mp, true)
+		draw_team(g, cls)
+		draw_band(g, cls, col, mp)
+		return
 	g.draw_bg(0.55)
 	g.draw_rect(Rect2(-400, -300, 1760, 1200), Color(0.01, 0.03, 0.12, 0.35))
 	for k in range(6):
@@ -497,7 +536,7 @@ static func draw_team(g, cls: String) -> void:
 		var r := Rect2(16, 120 + i * passo, 140, passo - 8)
 		var c2: String = cls
 		var known := i == 0
-		if i > 0 and g.sel_phase == "lock":
+		if i > 0 and g.sel_phase == "skin":
 			var reveal: bool = g.sel_t > 0.45 + i * 0.3
 			c2 = g.ally_cls[i - 1] if reveal and i - 1 < g.ally_cls.size() else g.ORDER[int(g.sel_t * 14.0 + i) % g.ORDER.size()]
 			known = true
@@ -510,7 +549,7 @@ static func draw_team(g, cls: String) -> void:
 			UI.title(g, "?", r.position + Vector2(6, 40), 26, Color(0.55, 0.65, 0.8), HORIZONTAL_ALIGNMENT_CENTER, 46.0, false)
 			UI.text(g, "BOT", r.position + Vector2(58, 26), 14, CREAM)
 		UI.text(g, g.acc_name if i == 0 else "escolhe no fim", r.position + Vector2(58, 44), 11, Color(0.7, 0.82, 0.95))
-		var conf: bool = i == 0 and g.sel_phase == "lock"
+		var conf: bool = i == 0 and g.sel_phase == "skin"
 		UI.text(g, "CONFIRMADO" if conf else "ESCOLHENDO", r.position + Vector2(8, passo - 18), 12,
 			Color(0.45, 1.0, 0.6) if conf else GOLD)
 	var lr := logout_rect()
@@ -800,13 +839,12 @@ static func shown_skill(g, mp: Vector2) -> int:
 
 static func draw_ready(g, mp: Vector2, t: float) -> void:
 	var rr := ready_rect()
-	var locking: bool = g.sel_phase == "lock"
 	var pulse := 0.5 + 0.5 * sin(t * 5.0)
 	var bp := PackedVector2Array([rr.position + Vector2(14, 0), Vector2(rr.end.x, rr.position.y),
 		rr.end - Vector2(14, 0), Vector2(rr.position.x, rr.end.y)])
-	g.draw_colored_polygon(bp, GOLD.lightened(0.15 * pulse) if not locking else Color(0.3, 0.8, 0.45))
+	g.draw_colored_polygon(bp, GOLD.lightened(0.15 * pulse))
 	g.draw_polyline(bp + PackedVector2Array([bp[0]]), CREAM if rr.has_point(mp) else INK, 3.0)
-	var lbl := "CONFIRMAR" if not locking else ("BUSCANDO" + ".".repeat(1 + int(g.sel_t * 6.0) % 3))
+	var lbl := "CONFIRMAR"
 	UI.title(g, lbl, Vector2(rr.position.x, rr.position.y + 38), 23, INK, HORIZONTAL_ALIGNMENT_CENTER, rr.size.x, false)
 
 
