@@ -50,6 +50,14 @@ func muda(f: String) -> void:
 
 
 func _process(delta: float) -> bool:
+	var cena = cena3d()
+	if cena != null and cena.is_node_ready() and not cena.has_meta("rede_verificada"):
+		cena.set_meta("rede_verificada", true)
+		var receptor = cena.get_node_or_null("Sim/Net")
+		if receptor == null or receptor.role != ("host" if papel == "anfitriao" else "client"):
+			falha("Sim/Net indisponível no primeiro quadro da cena 3D")
+			return fim()
+		passo("Sim/Net disponível no primeiro quadro")
 	t += delta
 	t_fase += delta
 	if t > 400.0:

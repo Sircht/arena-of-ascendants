@@ -228,6 +228,16 @@ func _ready() -> void:
 		Engine.remove_meta("arena3d_partida")
 		_partida_do_menu = true
 	_abrir_loading()
+	if not _rede.is_empty():
+		# Publica o caminho de RPC antes do primeiro await. Um PC mais rápido
+		# pode terminar o carregamento enquanto este ainda está criando o mapa.
+		var receptor = load("res://main.gd").new()
+		receptor.name = "Sim"
+		receptor.render3d = true
+		receptor._montar_rede()
+		add_child(receptor)
+		receptor.net.restaurar(_rede)
+		receptor.net.aguardando_mapa = true
 	_carregar_ascensao()
 
 
@@ -335,7 +345,7 @@ func _carregar_ascensao() -> void:
 	t = Time.get_ticks_msec()
 	await _aguardar_frames(1)
 	SFX.adiar_scan = true
-	sim = load("res://main.gd").new()
+	sim = load("res://main.gd").new() if _rede.is_empty() else get_node("Sim")
 	sim.name = "Sim"   # nome fixo: as chamadas de rede (Ascensão em LAN) acham o mesmo nó nos dois PCs
 	sim.render3d = true
 	sim.HALF3D = Vector2(mapa.larg, mapa.prof) * 0.5 * PPM
@@ -361,7 +371,12 @@ func _carregar_ascensao() -> void:
 	sim.tela_versus = tela_loading
 	sim.carga_partida = carga
 	sim.state = "vs" # boot/logo so no login; Ascensao entra direto no loading
-	add_child(sim)
+	if _rede.is_empty():
+		add_child(sim)
+	else:
+		move_child(sim, -1)
+		sim.inicializar_jogo()
+		sim.show()
 	sim.state = "vs"
 	sim.sync_telas()
 	# Buffs 3D de volta: a malha aprovada existia, mas a cena parou de criar o nó
@@ -421,7 +436,6 @@ func _carregar_ascensao() -> void:
 	if not _rede.is_empty():
 		# ASCENSÃO EM REDE: a sala veio junto; quem começa a partida é o anfitrião, quando
 		# todos tiverem carregado (rede/net.gd c_pronto3d / start)
-		sim.net.restaurar(_rede)
 		sim.match_vs = "jogadores"
 		sim.lan_open = false
 	carga.concluir("simulacao")
@@ -440,6 +454,7 @@ func _carregar_ascensao() -> void:
 	t = Time.get_ticks_msec()
 	if _partida_do_menu:
 		if not _rede.is_empty():
+			sim.net.mapa_pronto()
 			if not sim.net.in_match:
 				sim.state = "rede"   # esperando o anfitrião começar (não é hub/login, senão a cena volta)
 		elif sim.mode == "treino":

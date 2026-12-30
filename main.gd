@@ -568,7 +568,25 @@ func _tela_inicial_logo() -> void:
 	camada.add_child(logo)
 	get_tree().create_timer(1.6).timeout.connect(camada.queue_free); _prova_visual()
 
+func _montar_rede() -> void:
+	net = NET.new()
+	net.name = "Net"
+	net.g = self
+	add_child(net)
+
+
 func _ready() -> void:
+	if render3d and net != null:
+		# O mapa ainda está sendo montado. Só a rede recebe eventos neste intervalo.
+		set_process(false)
+		set_process_input(false)
+		set_process_unhandled_input(false)
+		hide()
+		return
+	inicializar_jogo()
+
+
+func inicializar_jogo() -> void:
 	STATUS.cfg()
 	# guarda este código na memória entre o menu e a partida: sem isto o Godot joga fora e compila
 	# tudo de novo a cada troca de cena (era a maior espera do loading)
@@ -590,10 +608,8 @@ func _ready() -> void:
 	music.enabled = not headless
 	add_child(music)
 	add_child(sfx)
-	net = NET.new()
-	net.name = "Net"
-	net.g = self
-	add_child(net)
+	if net == null:
+		_montar_rede()
 	novo_fx()
 	setup_cursors()
 	if not render3d:
