@@ -163,6 +163,8 @@ func _campos_do_modo(m: String) -> Array:
 		"criar":
 			return [["email", "email", "email"], ["nome", "nome", "nome"], ["senha", "senha", "senha"], ["senha2", "senha", "confirmar_senha"]]
 		"esqueci":
+			if _online() != null:
+				return [["email", "email", "email"]]
 			return [["email", "email", "email"], ["senha", "senha", "nova_senha"], ["senha2", "senha", "confirmar_senha"]]
 		"vincular":
 			return [["email", "email", "email"]]
@@ -206,7 +208,7 @@ func mudar_modo(m: String) -> void:
 	if m == "vincular":
 		_msg(tx("info_vincular") % pendente, "info")
 	elif m != "login":
-		_msg(tx("info_" + m), "info")
+		_msg(tx("info_esqueci_online" if m == "esqueci" and _online() != null else "info_" + m), "info")
 	_posicionar_campos()
 	_atualizar_dicas()
 	queue_redraw()
@@ -286,7 +288,7 @@ func pode_enviar() -> bool:
 		"criar":
 			return campo("email") != "" and campo("nome") != "" and campo("senha") != "" and campo("senha2") != ""
 		"esqueci":
-			return campo("email") != "" and campo("senha") != "" and campo("senha2") != ""
+			return campo("email") != "" and (_online() != null or (campo("senha") != "" and campo("senha2") != ""))
 		"vincular":
 			return campo("email") != ""
 	return false
@@ -295,7 +297,7 @@ func pode_enviar() -> bool:
 # Conta online ligada (data/supabase.json)? A tela chama o cliente e espera.
 # Desligado, tudo segue nas contas locais, igual sempre foi.
 func _online():
-	if online_permitido and g != null and "supabase" in g and g.supabase != null and g.supabase.configurado():
+	if online_permitido and g != null and "supabase" in g and g.supabase != null and bool(g.supabase.config.get("ligado", true)):
 		return g.supabase
 	return null
 
@@ -305,12 +307,11 @@ func enviar() -> void:
 	if aguardando:
 		return
 	var online = _online()
-	# Conta antiga entra pelo nome (sem e-mail) e conta local troca a senha aqui:
-	# esses dois caminhos são locais e não podem ser sequestrados pelo online.
-	# Login por e-mail de conta só local cai no fallback do cliente se o online recusar.
-	var caminho_local: bool = (modo == "login" and (campo("senha") == "" and _lembrada() or not ("@" in campo("email")))) \
-		or (modo == "esqueci" and contas != null and contas.name_by_email(campo("email")) != "")
-	if online != null and modo in ["login", "criar", "esqueci"] and not caminho_local:
+	# Login lembrado tem que recuperar o Supabase antes de abrir o hub.
+	if online != null and modo == "login" and campo("senha") == "" and _lembrada():
+		_entrar_lembrado(contas.remembered_user(), online)
+		return
+	if online != null and modo in ["login", "criar", "esqueci"]:
 		_enviar_online(online)
 		return
 	match modo:
@@ -438,10 +439,22 @@ func cancelar_auto() -> bool:
 func _entrar_automatico() -> void:
 	auto_t = 0.0
 	if contas.login_remembered(auto_nome) == "":
-		msg = ""
-		_entrar(auto_nome)
+		_entrar_lembrado(auto_nome, _online())
 	else:
 		_msg("", "info")
+
+
+func _entrar_lembrado(n: String, online) -> void:
+	if online != null:
+		aguardando = true
+		_msg(tx("conectando"), "info")
+		queue_redraw()
+		var r: Dictionary = await online.tentar_sessao_online(n)
+		aguardando = false
+		if not r.get("ok", false):
+			_falhou(erro_tx("sessao_online_necessaria" if r.get("motivo") != "rede" else "sem_conexao"))
+			return
+	_depois_do_login(n, contas.email_of(n) == "")
 
 
 func clicar(id: String) -> void:
@@ -702,7 +715,7 @@ func _draw() -> void:
 		_botao("esqueci", "botao_esqueci", tx("agora_nao") if modo == "vincular" else tx("esqueci"), "texto_botao_secundario")
 	_botao("voltar", "botao_voltar", "", "")
 	var rotulo := {"login": "entrar", "criar": "criar", "esqueci": "salvar_senha", "vincular": "vincular"}
-	_botao("entrar", "botao_entrar", tx(rotulo[modo]), "texto_botao_principal")
+	_botao("entrar", "botao_entrar", tx("enviar_email" if modo == "esqueci" and _online() != null else rotulo[modo]), "texto_botao_principal")
 	if modo == "login" and visivel("link_criar_conta"):
 		_link("criar_conta", tx("criar_conta"), peca("link_criar_conta"))
 	_peca_simples("mascote")

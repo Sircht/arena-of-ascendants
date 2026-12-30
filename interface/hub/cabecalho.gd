@@ -100,6 +100,9 @@ static func _conta(g, mp: Vector2) -> void:
 	var nr := Rect2(r.position.x - 5, 42, 20, 13)
 	C.placa(g, nr, E.OURO_CLARO, E.OURO, Color.TRANSPARENT, 3.0)
 	C.texto(g, str(nv["nivel"]), Vector2(nr.position.x, nr.end.y - 3), E.T_LEGENDA, E.TINTA, HORIZONTAL_ALIGNMENT_CENTER, nr.size.x, null, false)
+	# Sessão Supabase, não o estado do multiplayer nem o título ADM.
+	var conectado: bool = g.supabase != null and g.supabase.logado_online() and g.supabase.modo == "online" and str(g.supabase.perfil.get("nome", "")).to_lower() == str(g.acc_name).to_lower()
+	C.etiqueta(g, Rect2(r.position.x + 16, 42, 32, 13), "ON" if conectado else "OFF", Color("#63d99b") if conectado else E.RUIM, 9)
 	var x := r.position.x + 50.0
 	var w := r.end.x - x - 2.0
 	# o adorno equipado (se houver) diz onde o nome cabe

@@ -1,7 +1,7 @@
 {
   "_LEIA": "Conta online no Supabase, projeto Arena of Ascendants (sa-east-1). A chave publishable e publica e pode ir no jogo, quem protege os dados e o RLS do banco. NUNCA coloque aqui a chave service_role ou secret, ela ignora o RLS e vazaria para todo jogador. Para desligar, troque ligado para false e o jogo volta 100% para as contas locais. Banco: rode supabase/schema.sql no SQL Editor para alinhar tabelas, view do ranking e politicas.",
   "chave_publica": "sb_publishable_i0jgOyETfa3NTKrLSgEo9Q_FW6_CEGF",
-  "fallback_offline": true,
+  "fallback_offline": false,
   "ligado": true,
   "nome_max": 16,
   "nome_min": 3,
