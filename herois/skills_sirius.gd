@@ -19,7 +19,7 @@ const COL := Color(0.30, 0.62, 1.0)
 const BOCA := 30.0           # do meio do lobo até a boca, em px
 const ABRE_FEIXE := 57.6     # da boca até o feixe ter a largura inteira, em px
 const CAJADO := 24.0         # do meio do Sirius até o cristal do cajado
-const CAJADO_LADO := 9.0
+const CAJADO_LADO := -6.0     # o cajado fica do lado contrário da mão livre; medido no cristal, nos clipes de tiro
 
 
 static func meta(o, k: String, def = null):

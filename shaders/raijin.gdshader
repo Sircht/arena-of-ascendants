@@ -1,19 +1,24 @@
 shader_type spatial;
 // Corpo espectral do Raijin: uma camada só de transparência. A primeira passada (`fundo`) grava a profundidade sem cor;
 // a segunda pinta por cima, então o lobo nunca mostra as próprias costelas e cada ponto da tela é pintado uma vez.
-// Pintura: alfa = quanto o ponto é sólido (cabeça 1, ponta da juba 0). Brilho: raios dourados das rachaduras.
+// PNGs em assets/sirius/pele: cor, brilho (o que acende) e solidez (branco aparece inteiro, preto some). Tons: data/skins_sirius.json.
 render_mode blend_mix, depth_draw_always, cull_back, shadows_disabled;
 #include "res://shaders/chao_vivo.gdshaderinc"
 
-uniform sampler2D pintura : source_color, filter_linear_mipmap, repeat_disable;
+uniform sampler2D cor : source_color, filter_linear_mipmap, repeat_disable;
 uniform sampler2D brilho : source_color, filter_linear_mipmap, repeat_disable;
+uniform sampler2D solidez : filter_linear_mipmap, repeat_disable;
+uniform vec3 tom_contorno_cheio : source_color = vec3(1.0);
+uniform vec3 tom_contorno_vazio : source_color = vec3(1.0);
+uniform vec3 tom_luz_interna : source_color = vec3(0.0);
+uniform vec3 tom_fio : source_color = vec3(1.0);
 uniform bool fundo = false;
 uniform float energia : hint_range(0.0, 1.0) = 1.0;   // cheio: juba inteira e raios fortes; vazio: apagado e se desfazendo
 uniform float presenca : hint_range(0.0, 1.0) = 1.0;  // moita, invisível, nascer e sumir
 uniform vec4 tinta : source_color = vec4(1.0, 1.0, 1.0, 0.0);   // piscar de dano, congelado
 
 void fragment() {
-	vec4 p = texture(pintura, UV);
+	vec4 p = vec4(texture(cor, UV).rgb, texture(solidez, UV).r);
 	float n = ch_ruido(UV * 90.0 + vec2(TIME * 0.35, -TIME * 0.5));
 	// pelo e patas se desfazem em lascas quando a energia baixa
 	if (p.a < 0.34 && n > p.a * 1.5 + 0.30 + energia * 0.75 || n > presenca * 1.4) {
@@ -31,11 +36,11 @@ void fragment() {
 		float fio = 1.0 - smoothstep(0.0, 0.045, abs(ch_ruido(q * 0.7) - 0.5));
 		fio *= smoothstep(0.52, 0.75, ch_ruido(vec2(floor(TIME * 7.0) * 3.7, UV.y * 7.0 + UV.x * 5.0)));
 		fio *= (1.0 - smoothstep(0.75, 1.0, p.a)) * (0.35 + 0.65 * energia);
-		vec3 frio = mix(vec3(0.42, 0.30, 1.0), vec3(0.30, 0.78, 1.0), smoothstep(0.05, 0.5, energia));
-		ALBEDO = mix(p.rgb * mix(vec3(0.50, 0.76, 1.15), vec3(1.0), smoothstep(0.7, 1.0, p.a)), tinta.rgb, tinta.a);
+		vec3 frio = mix(tom_contorno_vazio, tom_contorno_cheio, smoothstep(0.05, 0.5, energia));
+		ALBEDO = mix(p.rgb, tinta.rgb, tinta.a);
 		ROUGHNESS = 0.42;
 		SPECULAR = 0.5;
-		EMISSION = vec3(0.03, 0.15, 0.40) * (1.0 - p.a * 0.8) + e * (0.35 + 1.0 * energia * pulsa) + vec3(0.75, 0.92, 1.0) * fio * 1.6 + frio * beira * (0.35 + 0.55 * energia) + tinta.rgb * tinta.a * 0.5;
+		EMISSION = tom_luz_interna * (1.0 - p.a * 0.8) + e * (0.35 + 1.0 * energia * pulsa) + tom_fio * fio * 1.6 + frio * beira * (0.35 + 0.55 * energia) + tinta.rgb * tinta.a * 0.5;
 		float a = p.a * mix(0.62, 1.0, energia) + beira * 0.42 + fio * 0.5 + max(e.r, e.b) * 0.45;
 		ALPHA = clamp(a, 0.0, 0.97) * presenca;
 	}

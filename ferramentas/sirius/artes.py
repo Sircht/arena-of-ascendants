@@ -1,4 +1,4 @@
-"""Retratos, avatar, aura do lobo e ícones do Sirius e do Raijin, recortados da arte do conceito (arte/conceito.webp) e completados com
+"""Retratos, avatar e ícones do Sirius e do Raijin, recortados da arte do conceito (arte/conceito.webp) e completados com
 raios desenhados aqui. Uso: python ferramentas/sirius/artes.py   (precisa de pillow, numpy e scipy)
 Depois: python ferramentas/gerar_rostos.py"""
 import os
@@ -191,11 +191,6 @@ def main():
     frente = recorta((590, 484, 905, 825), 1.0, luz=todo)
     lado = recorta((880, 520, 1245, 822), 1.0, 285, True, todo)
     cajado = recorta((625, 832, 1020, 1068), 1.35, luz=todo)
-    # aura: cabeça de lobo de perfil, quadrada, some para baixo
-    aura = Image.new("RGBA", (256, 256))
-    b = lobo.resize((256, round(lobo.height * 256 / lobo.width)), Image.LANCZOS)
-    aura.alpha_composite(b, (0, 24))
-    aura.save(os.path.join(pasta, "aura_lobo.png"))
     icones(heroi, lobo, frente, lado, cajado)
     # avatar
     y, x = np.mgrid[0:L, 0:L] / L

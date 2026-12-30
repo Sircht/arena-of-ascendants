@@ -45,7 +45,7 @@ def png(a, lado=None):
 
 
 def escrever(G, cor, emi, clipes, saida):
-    """clipes: nome -> (tempos, {osso: (posições, quaternions xyzw)})."""
+    """clipes: nome -> (tempos, {osso: (posições, quaternions xyzw)}). cor None = sem imagem dentro: o jogo veste os PNGs soltos."""
     e = Escritor()
     nos, ind = [{"name": NOME, "children": []}], {}
     for b in OSSOS:
@@ -92,11 +92,13 @@ def escrever(G, cor, emi, clipes, saida):
             canal(b, "rotation", q, "VEC4")
         anims.append(a)
     js = {"asset": {"version": "2.0", "generator": "ferramentas/%s/gerar.py" % NOME.lower()}, "scene": 0, "scenes": [{"nodes": [0]}], "nodes": nos, "meshes": malhas, "skins": [pele],
-          "materials": [{"name": NOME + " | Pintura", "pbrMetallicRoughness": {"baseColorTexture": {"index": 0}, "metallicFactor": 0, "roughnessFactor": .85},
-                         "emissiveTexture": {"index": 1}, "emissiveFactor": [1, 1, 1]}],
-          "textures": [{"source": 0, "sampler": 0}, {"source": 1, "sampler": 0}], "samplers": [{"magFilter": 9729, "minFilter": 9987, "wrapS": 33071, "wrapT": 33071}],
-          "images": [{"name": NOME.lower() + "_pintura", "mimeType": "image/png", "bufferView": e.view(png(cor))}, {"name": NOME.lower() + "_brilho", "mimeType": "image/png", "bufferView": e.view(png(emi, 1024))}],
-          "accessors": e.acc, "bufferViews": e.views, "animations": anims}
+          "materials": [{"name": NOME + " | Pintura", "pbrMetallicRoughness": {"metallicFactor": 0, "roughnessFactor": .85}}]}
+    if cor is not None:
+        js["materials"][0]["pbrMetallicRoughness"]["baseColorTexture"] = {"index": 0}
+        js["materials"][0].update({"emissiveTexture": {"index": 1}, "emissiveFactor": [1, 1, 1]})
+        js.update({"textures": [{"source": 0, "sampler": 0}, {"source": 1, "sampler": 0}], "samplers": [{"magFilter": 9729, "minFilter": 9987, "wrapS": 33071, "wrapT": 33071}],
+          "images": [{"name": NOME.lower() + "_pintura", "mimeType": "image/png", "bufferView": e.view(png(cor))}, {"name": NOME.lower() + "_brilho", "mimeType": "image/png", "bufferView": e.view(png(emi, 1024))}]})
+    js.update({"accessors": e.acc, "bufferViews": e.views, "animations": anims})
     e.b += b"\0" * (-len(e.b) % 4)
     js["buffers"] = [{"byteLength": len(e.b)}]
     j = json.dumps(js, separators=(",", ":"), ensure_ascii=False).encode()

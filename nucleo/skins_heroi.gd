@@ -4,7 +4,7 @@ extends RefCounted
 ## O Atlas continua com o arquivo dele, nucleo/skins_atlas.gd: aqui só se repassa.
 
 const ARQUIVOS := {"war": "res://data/skins_valeron.json", "ves": "res://data/skins_vesper.json", "aurelia": "res://data/skins_aurelia.json",
-	"solenne": "res://data/skins_solenne.json"}
+	"solenne": "res://data/skins_solenne.json", "sirius": "res://data/skins_sirius.json"}
 const Atlas := preload("res://nucleo/skins_atlas.gd")
 
 static var _cfg: Dictionary = {}      # herói -> conteúdo do JSON
@@ -19,6 +19,14 @@ static func dados(cls: String, id: String) -> Dictionary:
 		var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(ARQUIVOS[cls]))
 		_cfg[cls] = d if d is Dictionary else {}
 	return (_cfg[cls].get("skins", {}) as Dictionary).get(id, {})
+
+
+## O que vale para o herói sem skin (só quem tem pele modular, nucleo/pele_heroi.gd); vazio nos outros.
+static func normal(cls: String) -> Dictionary:
+	if not ARQUIVOS.has(cls):
+		return {}
+	dados(cls, "alpha")   # carrega o arquivo
+	return _cfg[cls].get("normal", {})
 
 
 ## Ids das skins que existem para este herói, na ordem do arquivo de dados.

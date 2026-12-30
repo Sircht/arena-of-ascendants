@@ -4,6 +4,7 @@ extends Node3D
 
 const MODELO := "res://assets/sirius/3d/raijin.glb"
 const SOMBREADOR := preload("res://shaders/raijin.gdshader")
+const PELE := preload("res://nucleo/pele_heroi.gd")
 const ESCALA := 1.06
 const VEL_GALOPE := 165.0        # px/s em que as patas não escorregam
 const VEL_PASSO := 78.0
@@ -17,31 +18,13 @@ var esqueleto: Skeleton3D
 var clipe := ""
 var _mats: Array = []            # fundo e pintura
 var _solidos: Array = []
+var _pele := "-"                # skin vestida agora
 var _seq = null
 var _seq_left := 0.0
 var _nasce := 1.0
 var _morde := 0.0                # mordida por cima da corrida: as patas continuam
 var _osso_nuca := -1
 var _osso_boca := -1
-
-
-## Troca o material do corpo pelo translúcido. Devolve [fundo, pintura].
-static func vestir(m: Node3D) -> Array:
-	for mi in m.find_children("*", "MeshInstance3D", true, false):
-		if not str(mi.name).contains("Corpo"):
-			continue
-		var base: BaseMaterial3D = mi.mesh.surface_get_material(0)
-		var fundo := ShaderMaterial.new()
-		fundo.shader = SOMBREADOR
-		fundo.set_shader_parameter("pintura", base.albedo_texture)
-		fundo.set_shader_parameter("brilho", base.emission_texture)
-		var pinta: ShaderMaterial = fundo.duplicate()
-		fundo.set_shader_parameter("fundo", true)
-		pinta.render_priority = 1
-		fundo.next_pass = pinta
-		mi.material_override = fundo
-		return [fundo, pinta]
-	return []
 
 
 func _init() -> void:
@@ -55,11 +38,33 @@ func _init() -> void:
 		ap.get_animation(n).loop_mode = Animation.LOOP_LINEAR
 	_osso_nuca = esqueleto.find_bone("neck")
 	_osso_boca = esqueleto.find_bone("jaw")
-	_mats = vestir(modelo)
+	vestir_pele("")
+
+
+## PNGs e cores da skin (data/skins_sirius.json). Corpo translúcido, cristal e tambores sólidos.
+func vestir_pele(skin: String) -> void:
+	if skin == _pele:
+		return
+	_pele = skin
+	_mats.clear()
+	_solidos.clear()
 	for mi in modelo.find_children("*", "MeshInstance3D", true, false):
 		if not str(mi.name).contains("Corpo"):
-			mi.material_override = mi.mesh.surface_get_material(0).duplicate()
+			PELE.vestir([mi], "sirius", skin, "raijin")
 			_solidos.append(mi)
+			continue
+		var fundo := ShaderMaterial.new()
+		fundo.shader = SOMBREADOR
+		for nome in ["cor", "brilho", "solidez"]:
+			fundo.set_shader_parameter(nome, PELE.textura("sirius", skin, "raijin_" + nome))
+		for nome in ["contorno_cheio", "contorno_vazio", "luz_interna", "fio"]:
+			fundo.set_shader_parameter("tom_" + nome, PELE.cor("sirius", skin, nome))
+		var pinta: ShaderMaterial = fundo.duplicate()
+		fundo.set_shader_parameter("fundo", true)
+		pinta.render_priority = 1
+		fundo.next_pass = pinta
+		mi.material_override = fundo
+		_mats = [fundo, pinta]
 
 
 func tocar(nome: String, vel := 1.0, de_novo := false, mistura := MISTURA) -> void:
@@ -136,7 +141,7 @@ func definir(energia: float, presenca: float, tinta := Color(1, 1, 1, 0)) -> voi
 		mat.set_shader_parameter("tinta", tinta)
 	for mi in _solidos:
 		mi.transparency = 1.0 - presenca
-		mi.material_override.emission_energy_multiplier = 0.45 + 1.3 * energia
+		mi.get_surface_override_material(0).emission_energy_multiplier = 0.45 + 1.3 * energia
 
 
 func _girar(i: int, graus: float) -> void:

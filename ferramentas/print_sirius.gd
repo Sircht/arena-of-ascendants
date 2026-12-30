@@ -1,7 +1,7 @@
 extends "res://ferramentas/prova_efeitos.gd"
 # Fotos do Sirius e do Raijin numa luta montada: três inimigos em volta. Tudo pelo caminho do teclado.
 # Uso: xvfb-run -a godot --path . --fixed-fps 30 --resolution 960x540 \
-#        -s res://ferramentas/print_sirius.gd -- <pasta> sirius humano,lobo,ult n=5 recorte=0.75
+#        -s res://ferramentas/print_sirius.gd -- <pasta> sirius humano,lobo,ult n=5 recorte=0.75 skin=<id em data/skins_sirius.json>
 
 const LUGARES := [Vector2(-70, 55), Vector2(95, 25), Vector2(120, 75), Vector2(60, 95)]
 
@@ -9,6 +9,7 @@ const LUGARES := [Vector2(-70, 55), Vector2(95, 25), Vector2(120, 75), Vector2(6
 func _segurar() -> void:
 	super()
 	sim.adm["freeze"] = true   # os bots ficam parados
+	sim.P[0].skin_eq = str(op.get("skin", ""))
 	for i in range(1, sim.P.size()):
 		var o = sim.P[i]
 		o.bot = false
@@ -41,9 +42,9 @@ func _cena(pasta: String, nome: String) -> void:
 			Input.action_press(CTRL.A("ataque"))
 			await _gravar(dir, log, 0.5)
 			Input.action_release(CTRL.A("ataque"))
-			Input.action_press("q")
+			sim.play_press("q", true, false)
 			await _gravar(dir, log, 1.2)
-			Input.action_release("q")
+			sim.play_press("q", false, false)
 			await _gravar(dir, log, 0.5)
 			await _tecla("e")
 			await _gravar(dir, log, 1.2)

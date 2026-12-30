@@ -1,0 +1,18 @@
+{
+  "_LEIA": "Pele do Sirius e do Raijin (nucleo/pele_heroi.gd). Passo a passo: docs/SKINS_SIRIUS.md. 'normal' vale para todos; cada skin em 'skins' escreve só o que muda. texturas = pasta com os PNGs sirius_cor, sirius_brilho, raijin_cor, raijin_brilho e raijin_solidez: o que faltar na pasta vem da normal. cores = efeitos: raio (tiros e cristal do mago), aura (beira do corpo do mago com a energia cheia), ciano (tiros e feixe do lobo), violeta (faíscas), ouro (fio e lascas), contorno_cheio e contorno_vazio (beira do lobo com muita e pouca energia), luz_interna (luz de dentro do lobo, somada ao PNG), fio (raios que correm por dentro). Vermelho de perigo do inimigo não muda.  Outros campos de skin iguais aos dos outros heróis: nome, item (data/colecao.json), efeito, splash, recorte, modelo. Cor de impacto e faísca das skills: variantes em data/efeitos_skill/sirius.json.",
+  "normal": {
+    "texturas": "res://assets/sirius/pele/normal",
+    "cores": {
+      "raio": "3d8fff",
+      "aura": "2e9dff",
+      "ciano": "4cdbff",
+      "violeta": "855cff",
+      "ouro": "ffd15c",
+      "contorno_cheio": "95e5ff",
+      "contorno_vazio": "ad95ff",
+      "luz_interna": "306caa",
+      "fio": "e1f6ff"
+    }
+  },
+  "skins": {}
+}

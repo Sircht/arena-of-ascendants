@@ -1,12 +1,12 @@
 shader_type spatial;
 // Toda a luz do Sirius e do Raijin numa chamada de desenho: uma placa por brilho, raio, feixe ou aviso.
 // COLOR: cor (azul do time, vermelho do inimigo no que é perigo). INSTANCE_CUSTOM: x = força, y = comprimento em metros,
-// z = desenho (0 brilho redondo, 1 raio em zigue-zague, 2 faixa de aviso no chão, 3 feixe, 4 anel no chão, 5 cabeça de lobo,
+// z = desenho (0 brilho redondo, 1 raio em zigue-zague, 2 faixa de aviso no chão, 3 feixe, 4 anel no chão,
 // 6 feixe da ult: w = grossura do miolo, 7 linha de mira), w = sorte.
 render_mode unshaded, blend_mix, depth_draw_never, cull_disabled, shadows_disabled;
 #include "res://shaders/chao_vivo.gdshaderinc"
 
-uniform sampler2D lobo : source_color, filter_linear_mipmap, repeat_disable;
+uniform vec3 ouro = vec3(1.0, 0.82, 0.36);   // fio dourado, da skin (arena3d/sirius_3d.gd)
 varying vec4 dados;
 varying vec4 tinta;
 
@@ -28,7 +28,6 @@ float zigue(float m, float v, float passo, float amplo, float semente) {
 void fragment() {
 	float forca = dados.x;
 	vec3 branco = vec3(0.94, 0.98, 1.0);
-	vec3 ouro = vec3(1.0, 0.82, 0.36);
 	vec3 c = tinta.rgb;
 	float a = 0.0;
 	float v = UV.y * 2.0 - 1.0;
@@ -75,7 +74,7 @@ void fragment() {
 		float fio = 1.0 - smoothstep(0.10, 0.45, abs(v));
 		a = max(fio, (1.0 - abs(v)) * 0.35) * (0.45 + 0.55 * forca);
 		c = mix(c, branco, fio * forca * forca * 0.7);
-	} else if (dados.z > 5.5) {
+	} else {
 		// feixe da ult: miolo fino, reto e cheio; o brilho em volta vai até a beira que fere
 		// nasce fino na boca e abre até a largura inteira em 2,4 m, igual à área que fere (skills_sirius.gd, ABRE_FEIXE)
 		float abre = mix(0.16, 1.0, smoothstep(0.0, 1.0, clamp(m / 2.4, 0.0, 1.0)));
@@ -88,11 +87,6 @@ void fragment() {
 		a = max(max(miolo, halo), max(borda, fio)) * step(beira, 1.0);
 		c = mix(c, branco, max(smoothstep(0.35, 1.0, miolo) * 0.92, fio * 0.4));
 		c = mix(c, ouro, fio * (1.0 - miolo) * 0.8);
-	} else {
-		vec4 t = texture(lobo, UV);
-		float some = ch_ruido(UV * 9.0 + vec2(0.0, TIME * 1.6));
-		a = t.a * (0.40 + 0.35 * some) * smoothstep(1.0, 0.55, UV.y);
-		c = mix(c, t.rgb * 1.25, 0.75);
 	}
 	if (dados.z < 1.5 || dados.z > 3.5) {
 		a *= forca;

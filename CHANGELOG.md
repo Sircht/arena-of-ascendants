@@ -1,3 +1,12 @@
+## Próxima versão: texturas soltas para o Sirius
+- Cor, brilho e transparência do Sirius e do Raijin agora são PNGs separados, arrumados por parte do corpo, com um mapa que diz onde fica cada uma. Dá para editar em qualquer programa de imagem.
+- Skin nova virou uma pasta de PNGs e um bloco em `data/skins_sirius.json`, com as cores dos tiros, dos raios e do contorno do lobo. O que a skin não trouxer vem da normal.
+- Com a energia cheia, o corpo do Sirius acende na beira, como no imparável, em azul. Saiu a cabeça de lobo que aparecia por cima dele.
+- A Centelha Arcana e a Lança do Trovão saem do cristal do cajado. Antes nasciam do lado da mão livre.
+- Saiu a barra de energia de cima das skills: ela fica só na faixa embaixo da vida.
+- Dano, alcance e recarga não mudam.
+- Onde mexer: `docs/SKINS_SIRIUS.md` (passo a passo), `assets/sirius/pele`, `nucleo/pele_heroi.gd`.
+
 ## Próxima versão: golpe da Aurelia no tempo da maça
 - O corte de luz do ataque básico da Aurelia agora sai junto com a maça e gira para o mesmo lado que ela. Antes ele abria depois do movimento e para o lado contrário. Vale para a normal e para a Guardiã Lunar.
 - No terceiro golpe, que é de cima para baixo, a luz sai de onde a maça bate e corre para a frente.
@@ -9,7 +18,7 @@
 - Sirius: Centelha Arcana (básico), Lança do Trovão (Q, segura para carregar), Julgamento Celestial (E, cai por cima de parede e atordoa no centro) e Transposição Voltaica (Shift, sem levar dano no caminho).
 - Raijin: Presas Voltaicas (básico, duas presas que se cruzam na mira), Rugido Trovejante (Q, explode quando aperta de novo), Caçada Celestial (E, três lobos), Salto Fulminante (Shift, deixa rastro que explode) e Ira de Raijin (R, feixe de até 4 s que gira devagar: uma linha fina mostra onde vai sair, ele nasce fino na boca do lobo e engrossa até a largura inteira).
 - O dano sobe com o poder mágico, como nos outros magos (`escala_magia` em cada skill).
-- Energia: 8 s sem acertar e ela começa a cair. No zero, Raijin volta a ser Sirius.
+- Energia: 8 s sem acertar e ela começa a cair. No zero, Raijin volta a ser Sirius. Ela aparece só na faixa embaixo da barra de vida.
 - Vem com modelos, efeitos, sons, ícones, carta própria, conquistas, títulos, história, bots e textos em inglês.
 - Onde mexer: números em `data/balance.json` (bloco `sirius`, com `raijin` dentro), regras em `herois/skills_sirius.gd`, visual em `arena3d/sirius_3d.gd` e `arena3d/raijin_3d.gd`, efeitos em `data/efeitos_skill/sirius.json`, modelos em `ferramentas/sirius` e `ferramentas/raijin`. Teste: `teste_sirius.gd`.
 
