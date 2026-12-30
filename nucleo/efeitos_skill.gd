@@ -84,7 +84,9 @@ static func receita(chave: String, variante := "") -> Dictionary:
 		for fase in FASES:
 			var camadas: Array = []
 			var a_mais: Dictionary = (v.get("a_mais", {}) as Dictionary).get(p[1], {})   # camadas só desta skin
-			for c in crua.get(fase, []) + a_mais.get(fase, []):
+			# Uma variante pode substituir só uma fase inteira, sem tocar a receita do herói normal.
+			var troca_fases: Dictionary = (v.get("substituir", {}) as Dictionary).get(p[1], {})
+			for c in troca_fases.get(fase, crua.get(fase, [])) + a_mais.get(fase, []):
 				for pronta in _expandir(c, modelos, 0):
 					if str(pronta.get("tipo", "")) == "anel" and not pronta.has("terra"):
 						pronta["terra"] = float(arq.get("terra", 0.0))   # 1 = as ondas deste herói racham o chão; 0 = energia rasteira

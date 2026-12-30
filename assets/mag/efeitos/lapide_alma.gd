@@ -44,13 +44,14 @@ static func malha(gelo: Material, contorno_m: float) -> ArrayMesh:
 			var p1 := base + Vector3(cos(a1), 0, sin(a1)) * 0.10
 			var c: Color = (CORES[1] as Color).lerp(CORES[2], [0.1, 0.5, 0.25, 0.7][i])
 			_tri(st, p0, p1, ponta, (p0 + p1) * 0.5 - base, c, c, CORES[2])
-	var borda := StandardMaterial3D.new()
-	borda.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	borda.cull_mode = BaseMaterial3D.CULL_FRONT
-	borda.albedo_color = CONTORNO
-	borda.grow = true
-	borda.grow_amount = contorno_m
-	gelo.next_pass = borda
+	if contorno_m > 0.0:
+		var borda := StandardMaterial3D.new()
+		borda.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		borda.cull_mode = BaseMaterial3D.CULL_FRONT
+		borda.albedo_color = CONTORNO
+		borda.grow = true
+		borda.grow_amount = contorno_m
+		gelo.next_pass = borda
 	var m := st.commit()
 	m.surface_set_material(0, gelo)
 	return m
