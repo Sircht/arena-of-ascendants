@@ -26,6 +26,7 @@ const PecasAtlas := preload("res://arena3d/pecas_atlas.gd")
 const AtlasOrbitais := preload("res://arena3d/atlas_orbitais.gd")
 const AuraCorpoUlt := preload("res://arena3d/aura_corpo_ult.gd")
 const BrilhoHeroi := preload("res://arena3d/brilho_heroi.gd")
+const CoveiroVisual := preload("res://arena3d/boreas_coveiro_visual.gd")
 const SkMori := preload("res://herois/skills_mori.gd")
 const SkAurelia := preload("res://herois/skills_aurelia.gd")
 const SkAnthares := preload("res://herois/skills_anthares.gd")
@@ -47,6 +48,7 @@ var cls := ""
 var cfg := {}                    # bloco do herói no JSON
 var modelo: Node3D
 var _skin_atual := ""
+var _coveiro: Node3D
 var _escala_base := 1.0   # escala do ajuste de altura (formas do Aion multiplicam)               # a cena do GLB instanciada
 var ap: AnimationPlayer
 var esqueleto: Skeleton3D
@@ -238,6 +240,11 @@ func configurar(c: String, caminho := "", skin_id := "") -> bool:
 	_montar_aura()
 	pernas_vivas.montar(cfg.get("pernas_vivas", {}), esqueleto, ap)
 	brilhos.montar(SkinsHeroi.dados(cls, _skin_atual).get("brilhos", cfg.get("brilhos", [])), esqueleto)
+	if cls == "mag" and _skin_atual == "espectral":
+		_coveiro = CoveiroVisual.new()
+		_coveiro.name = "CoveiroVisual"
+		add_child(_coveiro)
+		_coveiro.montar(esqueleto, malhas)
 	return true
 
 
@@ -348,8 +355,8 @@ func _notification(what: int) -> void:
 			if inst.mesh != null:
 				for i in range(inst.mesh.get_surface_count()):
 					var mat = inst.get_surface_override_material(i)
-					if mat is StandardMaterial3D:
-						(mat as StandardMaterial3D).next_pass = null
+					if mat is StandardMaterial3D or (mat is ShaderMaterial and mat.shader == CoveiroVisual.MATERIAL):
+						mat.next_pass = null
 
 
 func definir_modo_debug(m: int) -> void:
@@ -359,6 +366,11 @@ func definir_modo_debug(m: int) -> void:
 
 
 func _limpar() -> void:
+	if is_instance_valid(_coveiro):
+		_coveiro.limpar()
+		_coveiro.hide()
+		_coveiro.queue_free()
+	_coveiro = null
 	_camada_status = null
 	if is_instance_valid(_sinal):
 		_sinal.visible = false
@@ -1216,6 +1228,11 @@ func sincronizar(m, sim, dt: float) -> void:
 		_passo_lamina_acesa(dt, SkAnthares.nivel(sim, m) if m.hp > 0.0 else 0)
 	_sinais(m, sim)
 	_passo_vulto(sim != null and m.duelo_com != null and sim.visao_quem() != null and not m.no_plano(sim.visao_quem()))
+	if is_instance_valid(_coveiro):
+		var aceso: bool = m.hp > 0.0 and not _vulto and is_visible_in_tree()
+		_coveiro.passo(correndo and m.dash <= 0.0 and not parado, aceso, get_viewport().get_camera_3d(),
+			dt, 1.0 - transp, _camada_status if _camada_status != null else _brilho)
+		brilhos.passo(1.0 - transp if aceso else 0.0, {}, dt)
 	for mi in malhas:
 		(mi as MeshInstance3D).transparency = 0.0 if holograma else transp
 	if cls == "mori" and sim != null:

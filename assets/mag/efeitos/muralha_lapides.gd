@@ -18,16 +18,16 @@ var _antes := {}            # bloco -> {hp, clarao}
 
 func _init() -> void:
 	var gelo := ShaderMaterial.new()
-	gelo.shader = preload("res://shaders/gelo_muralha.gdshader")
+	gelo.shader = preload("res://shaders/boreas_lapide_alma.gdshader")
 	gelo.set_shader_parameter("rachadura", preload("res://assets/vfx/ue_fonte/T_VFX_Ruido_Voronoi_Tile.png"))
-	gelo.set_shader_parameter("escuro", Color("043332"))
 	_mm = MultiMesh.new()
 	_mm.transform_format = MultiMesh.TRANSFORM_3D
 	_mm.use_colors = true
 	_mm.use_custom_data = true
-	_mm.mesh = LAPIDE.malha(gelo, 0.035)
+	_mm.mesh = LAPIDE.malha(gelo, 0.0)
 	var no := MultiMeshInstance3D.new()
 	no.multimesh = _mm
+	no.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(no)
 
 

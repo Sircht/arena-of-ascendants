@@ -4,6 +4,15 @@
   "variantes": {
     "espectral": {
       "paleta": {"principal": "3fe0c0", "nucleo": "eafff8", "gelo": "9af7e0", "fundo": "0f7f78", "lasca": "35cfb4", "nevoa": "9fe8d8"},
+      "substituir": {
+        "basico": {
+          "impacto": [
+            {"usa": "onda_chao", "ancora": "ponto", "vida": 0.3, "espessura": 0.14},
+            {"tipo": "cena", "cena": "res://assets/mag/efeitos/estilhaco_impacto_alma.tscn", "ancora": "ponto", "tamanho_m": 1.0, "vida": 0.46, "importancia": "essencial"},
+            {"tipo": "som", "som": "gelo_estala", "ancora": "ponto", "vol_db": -5, "tom": 1.15}
+          ]
+        }
+      },
       "cenas": [
         {"de": "res://assets/mag/efeitos/estilhaco_gelo.tscn", "cena": "res://assets/mag/efeitos/estilhaco_alma.tscn"},
         {"de": "res://assets/mag/efeitos/zero_absoluto.tscn", "cena": "res://assets/mag/efeitos/cova_das_almas.tscn"}
