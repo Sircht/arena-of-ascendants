@@ -57,7 +57,8 @@ static func _ler_config() -> Dictionary:
 		"fallback_offline": false, "tabela_perfis": "perfis", "tabela_progresso": "progresso",
 		"tabela_inventario": "inventario", "tabela_ranking": "ranking", "view_ranking": "ranking_publico",
 		"nomes_reservados": ["admin", "administrador", "moderador", "gm", "sistema", "bot", "voce", "you"],
-		"nome_min": 3, "nome_max": 16, "senha_min": 6, "senha_max": 32}
+		"nome_min": 3, "nome_max": 16, "senha_min": 6, "senha_max": 32,
+		"url_redefinir_senha": "https://sircht.github.io/arena-of-ascendants/redefinir-senha.html"}
 	var j := JSON.new()
 	if FileAccess.file_exists(ARQ_CONFIG) and j.parse(FileAccess.get_file_as_string(ARQ_CONFIG)) == OK and j.data is Dictionary:
 		base.merge(j.data, true)
@@ -519,7 +520,13 @@ func recuperar_senha(email: String) -> Dictionary:
 		return _resultado(false, e, modo)
 	if not configurado():
 		return _resultado(false, "sem_conexao", "offline")
-	var r := await _requisicao("POST", "/auth/v1/recover", {"email": email.strip_edges().to_lower()})
+	# redirect_to explícito: sem ele o Supabase usa a Site URL do painel,
+	# que nasceu localhost e o link do e-mail não abre para o jogador.
+	var destino := str(config.get("url_redefinir_senha", "")).strip_edges()
+	var caminho := "/auth/v1/recover"
+	if destino != "":
+		caminho += "?redirect_to=" + destino.uri_encode()
+	var r := await _requisicao("POST", caminho, {"email": email.strip_edges().to_lower()})
 	if int(r["codigo"]) >= 200 and int(r["codigo"]) < 300:
 		return _resultado(true, "", "online", "", {}, "email_recuperacao")
 	return _resultado(false, codigo_de_erro(int(r["codigo"]), r["dados"]), "online")
