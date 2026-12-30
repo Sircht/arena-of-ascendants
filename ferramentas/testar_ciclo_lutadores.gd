@@ -14,6 +14,10 @@ func ligar(jogo) -> Array:
 	b.duelo_com = a
 	a.push_list.append(b)
 	b.nemesis = a
+	# Metadados de skills também carregam referências, inclusive em contêineres.
+	a.set_meta("aion_alvo", b)
+	a.set_meta("aion_q_dash_acertou", [a, b])
+	b.set_meta("an_preso", {"t": a})
 	a.cd["p"] = 3.0
 	a.kills = 2
 	a.dmg_src["q"] = 47

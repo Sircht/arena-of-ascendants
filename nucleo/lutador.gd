@@ -311,3 +311,7 @@ func desvincular() -> void:
 	push_list = []
 	ai_dec = {}
 	seq = []
+	# Históricos/estados transitórios de skills podem conter lutadores ou contêineres com eles.
+	# O elenco já foi descartado; nenhum metadado deve sobreviver a esta operação.
+	for chave in get_meta_list():
+		remove_meta(chave)
