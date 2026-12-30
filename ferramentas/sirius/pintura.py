@@ -148,20 +148,21 @@ def pintar(G):
     tom = np.clip(.45 + .5 * N[s][:, 1] + .3 * N[s][:, 0] + larga[s] * .5 + faceta[s], 0, 1)
     c = mistura(np.tile(HEX("1450f0"), (s.sum(), 1)), HEX("4ab4ff"), tom)
     c = mistura(c, HEX("e4f8ff"), np.clip(bo[s] * 1.4 - .15, 0, .9) + np.clip((fina[s] - .28) * 7, 0, 1) * .4)
-    cor[s], emi[s] = c * .75, c * .62
-    # tambor: raio dourado no casco e luz fraca na pele
-    s = eh("tambor")
-    q = P[s] - J["tamb_1"]
-    a = (np.arctan2(q[:, 0], q[:, 2]) / (2 * np.pi) * 5) % 1 - .5
-    d = np.abs(a * .12 - .022 * np.sign(q[:, 1]) * (np.abs(q[:, 1]) / .06) + np.where(np.abs(q[:, 1]) < .012, q[:, 1] * 1.8, 0))
-    dourar(cor, s, d, .0065, larga)
+    cor[s], emi[s] = c * .75, c
+    # pele do tambor: três vírgulas escuras girando em volta do centro, sobre couro claro que acende
     s = eh("couro_luz")
-    q = P[s] - J["tamb_1"]
-    r = np.hypot(q[:, 0], q[:, 2]) / .088
-    raio = np.abs(np.sin(np.arctan2(q[:, 0], q[:, 2]) * 2.5 + np.sin(r * 9) * .7)) * r
-    k = np.clip((.13 - raio) / .08, 0, 1) + np.clip((.25 - r) / .1, 0, 1)
-    cor[s] = mistura(cor[s], HEX("d8f0ff"), k)
-    emi[s] = HEX("3a90ff") * (.18 + .5 * np.clip(k, 0, 1))[:, None]
+    q = (P[s] - J["tamb_1"])[:, :2] / .135
+    dentro = np.full(len(q), 9.0)
+    for k in range(3):
+        for t in np.linspace(0, 1, 22):                                                                                     # cabeça redonda e cauda que afina
+            g = np.radians(120 * k + 118 * t)
+            centro = (.40 + .36 * t ** .8) * np.array([np.cos(g), np.sin(g)])
+            dentro = np.minimum(dentro, np.linalg.norm(q - centro, axis=1) - .285 * (1 - t) ** .75)
+    r = np.hypot(q[:, 0], q[:, 1])
+    tinta = np.clip(.5 - dentro / .05, 0, 1)
+    claro = mistura(np.tile(HEX("e6f4ff"), (s.sum(), 1)), HEX("6f9ce8"), np.clip((r - .35) / .75, 0, 1) ** 1.5)
+    cor[s] = mistura(claro, HEX("0c1038"), tinta)
+    emi[s] = HEX("4a9cff") * (.42 * (1 - tinta))[:, None]
 
     for nomes_, peso, tom in (("ouro", .90, "b87a28"), ("pele rosto", .90, "b87c60"), ("cabelo", .84, "9a9eb0")):              # o sol da arena bate de cima
         s = eh(*nomes_.split())

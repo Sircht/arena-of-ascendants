@@ -9,7 +9,7 @@ from geometria import TAM
 from modelo import J
 
 PALETA = {
-    "gelo": ("7fa4e0", "3a58b0", "dcecff"), "gelo_claro": ("9dbdf0", "4a6cc4", "f0f8ff"), "pelo": ("8eb4ee", "4468c8", "f4faff"), "escuro": ("20305c", "101a38", "4a66a8"), "presa": ("f0f6ff", "a8c0ec", "ffffff"), "olho": ("5ac8ff", "2a80ff", "e8fbff"),
+    "gelo": ("1646b4", "081c62", "58c0ff"), "gelo_claro": ("2260d0", "0e2e88", "8adcff"), "pelo": ("1a52c4", "0a2676", "74d2ff"), "escuro": ("20305c", "101a38", "4a66a8"), "presa": ("f0f6ff", "a8c0ec", "ffffff"), "olho": ("5ac8ff", "2a80ff", "e8fbff"),
     "cristal": ("2a86ff", "0f4ae0", "c4ecff"), "cristal_beira": ("7cc4ff", "2a6cf0", "eefaff"), "ouro": ("e0a03c", "8a5420", "ffe89a"), "tambor": ("1c1c34", "0a0a16", "44466e"), "couro_luz": ("5a74b8", "2c3c78", "a8c8ff"),
 }
 MATS = list(PALETA)
@@ -40,7 +40,7 @@ def pintar(G):
         base, esc, luz = (np.tile(HEX(h), (s.sum(), 1)) for h in PALETA[nome])
         val = .52 + .26 * N[s][:, 1] + .20 * larga[s] + .5 * (ao[s] - .85) + .20 * faceta[s]
         c = np.where((val < .5)[:, None], mistura(esc, base, val * 2), mistura(base, luz, (val - .5) * 1.7))
-        cor[s] = mistura(c, luz, np.clip(bo[s] * 1.5 - .12, 0, .85))
+        cor[s] = mistura(c, luz, np.clip(bo[s] * 1.3 - .42, 0, .8))
     # raios nas rachaduras: linha fina onde dois ruídos se cruzam, dourada, com beira clara
     s = eh("gelo", "gelo_claro", "pelo")
     q = P[s] + (r2(P[s], 14.0)[:, None] - .5) * .05
@@ -52,7 +52,7 @@ def pintar(G):
     emi[s] = HEX("ffc23a") * (raio ** 1.3)[:, None]
     # ponta das lascas: dourada na juba, azul no resto
     s = peca("juba", "crista")
-    fio = np.clip(bo[s] * 1.5 - .75, 0, 1) + np.clip((fina[s] - .30) * 5, 0, 1) * .5
+    fio = np.clip(bo[s] * 1.5 - 1.15, 0, 1) + np.clip((fina[s] - .34) * 5, 0, 1) * .3
     cor[s] = mistura(cor[s], HEX("ffe27a"), fio * .7)
     emi[s] = np.maximum(emi[s], HEX("ffc850") * (fio * .55)[:, None])
     s = eh("olho")
@@ -82,14 +82,11 @@ def pintar(G):
             k = nomes[s] == n_
             fim[k] = t[k] / max(1e-6, t[k].max())
         sol[s] = np.interp(fim, (0, .3, 1), (.50, .42, .10) if ini != "cauda" else (.40, .34, .06))
-    sol = np.clip(sol + np.clip(bo * 1.2, 0, 1) * .16, 0, 1)
+    sol = np.clip(sol + .36 + np.clip(bo * 1.2, 0, 1) * .16, 0, 1)
     sol[eh("cristal", "cristal_beira", "ouro", "tambor", "couro_luz")] = 1
     img, im2 = np.zeros((TAM, TAM, 4), np.float32), np.zeros((TAM, TAM, 3), np.float32)
     img[m] = np.clip(np.concatenate([cor, sol[:, None]], 1), 0, 1)
     im2[m] = np.clip(emi, 0, 1)
     ij = ndimage.distance_transform_edt(~m, return_distances=False, return_indices=True)
     img, im2 = img[ij[0], ij[1]], im2[ij[0], ij[1]]
-    # o azul do corpo vai pintado no PNG: o que se vê no arquivo é o que aparece no jogo
-    lin = img[..., :3] ** 2.2 * (np.array([.50, .76, 1.15]) + (1 - np.array([.50, .76, 1.15])) * np.clip((img[..., 3:] - .7) / .3, 0, 1) ** 2 * (3 - 2 * np.clip((img[..., 3:] - .7) / .3, 0, 1)))
-    img[..., :3] = np.clip(lin, 0, 1) ** (1 / 2.2)
     return tuple((a * 255).astype(np.uint8) for a in (img[..., :3], im2, img[..., 3]))

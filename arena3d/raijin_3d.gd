@@ -5,11 +5,12 @@ extends Node3D
 const MODELO := "res://assets/sirius/3d/raijin.glb"
 const SOMBREADOR := preload("res://shaders/raijin.gdshader")
 const PELE := preload("res://nucleo/pele_heroi.gd")
-const ESCALA := 1.06
-const VEL_GALOPE := 165.0        # px/s em que as patas não escorregam
-const VEL_PASSO := 78.0
+const ESCALA := 1.5
+const VEL_GALOPE := 200.0        # px/s em que as patas não escorregam
+const VEL_PASSO := 105.0
 const LOOPS := ["idle", "run", "walk", "ira", "stun", "selecao"]
 const GOLPES := {"presas": "presas", "rugido": "rugido", "uivo": "uivo", "salto": "salto", "vira": "vira"}
+const BOTES := {"presas": 0.42, "rugido": -0.38, "uivo": 0.20, "vira": 0.0}   # metros; negativo = coice
 const MISTURA := 0.12
 
 var modelo: Node3D
@@ -23,6 +24,12 @@ var _seq = null
 var _seq_left := 0.0
 var _nasce := 1.0
 var _morde := 0.0                # mordida por cima da corrida: as patas continuam
+var _bote := 0.0                 # tranco do golpe: 1 na hora, 0 no fim. O corpo recua um nada, avança e assenta
+var _bote_m := 0.0               # metros que o bote anda para a frente (negativo: coice)
+var _estica := 0.0               # alongado no salto, achatado quando cai
+var _estica_v := 0.0
+var _rumo := 0.0
+var _inclina := 0.0              # deita para dentro da curva
 var _osso_nuca := -1
 var _osso_boca := -1
 
@@ -92,6 +99,9 @@ func passo(m, sim, dt: float, presenca: float) -> void:
 	var vel := Vector2(m.vx, m.vy).length()
 	var novo: bool = golpe and (_seq != m.seq or m.seq_left > _seq_left + 0.02)
 	_seq = m.seq if golpe else null
+	if novo and BOTES.has(str(m.seq[0])):
+		_bote = 1.0
+		_bote_m = BOTES[str(m.seq[0])]
 	_seq_left = m.seq_left
 	var qual := str(GOLPES.get(str(m.seq[0]), "")) if golpe else ""
 	if m.stun > 0.0 or m.frz > 0.0:
@@ -127,11 +137,36 @@ func passo(m, sim, dt: float, presenca: float) -> void:
 		_girar(_osso_boca, 30.0 * k)
 		_morde = maxf(0.0, _morde - dt / 0.26)
 	_nasce = minf(1.0, _nasce + dt / 0.28)
+	_peso(m, vel, dt)
 	var energia := clampf(m.sirius_energia / 100.0, 0.0, 1.0)
 	var tinta := Color(1, 1, 1, clampf(float(m.flash) / 0.12, 0.0, 1.0) * 0.7)
 	if m.frz > 0.0:
 		tinta = Color(0.45, 0.75, 1.0, 0.5)
 	definir(energia, presenca * _nasce, tinta)
+
+
+## Peso do corpo, por cima dos clipes: bote no golpe, deitar na curva, esticar no salto e amassar na queda. Só desenho.
+func _peso(m, vel: float, dt: float) -> void:
+	if dt <= 0.0:
+		return
+	_bote = maxf(0.0, _bote - dt / 0.30)
+	var passou := 1.0 - _bote
+	var anda := sin(PI * minf(1.0, passou * 1.6)) * (1.0 - passou * 0.4) if _bote > 0.0 else 0.0
+	var giro := angle_difference(_rumo, m.f) / dt
+	_rumo = m.f
+	var quer := clampf(giro * 0.05, -0.26, 0.26) * clampf(vel / VEL_GALOPE, 0.0, 1.0)
+	_inclina = lerpf(_inclina, quer, 1.0 - exp(-9.0 * dt))
+	# mola: puxa para o comprimento do salto; solta, passa do ponto e assenta
+	var passo_t := minf(dt, 0.033)
+	_estica_v += ((0.22 if m.dash > 0.0 else 0.0) - _estica) * 420.0 * passo_t
+	_estica_v *= exp(-15.0 * passo_t)
+	_estica += _estica_v * passo_t
+	var cresce := 1.0 + 0.22 * sin(PI * _nasce) if _nasce < 1.0 else 1.0   # nasce maior e assenta
+	var z := 1.0 + _estica + 0.07 * anda * signf(_bote_m)
+	var xy := 1.0 - 0.5 * (z - 1.0)
+	modelo.scale = Vector3(xy, xy, z) * ESCALA * cresce
+	modelo.position = Vector3(0, 0, anda * _bote_m)
+	modelo.rotation.z = _inclina
 
 
 func definir(energia: float, presenca: float, tinta := Color(1, 1, 1, 0)) -> void:

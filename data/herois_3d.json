@@ -2171,7 +2171,7 @@
     "tecido_amplitude": 0.6
   },
   "sirius": {
-    "_nota": "GLB gerado por ferramentas/sirius/gerar.py (malha, pintura, rig, clipes, capa e abas simuladas). tamb_1 a tamb_7 são os tambores do arco e cristal é a pedra da boca do cajado: quem os acende é arena3d/sirius_3d.gd. Na forma de lobo este modelo some e entra o de raijin (arena3d/raijin_3d.gd).",
+    "_nota": "GLB gerado por ferramentas/sirius/gerar.py (malha, pintura, rig, clipes, capa e abas simuladas). tamb_1 a tamb_8 são os tambores do aro e cristal é a pedra da boca do cajado: quem os acende é arena3d/sirius_3d.gd. Na forma de lobo este modelo some e entra o de raijin (arena3d/raijin_3d.gd).",
     "vel_ref": 138,
     "modelo": "res://assets/sirius/3d/sirius.glb",
     "altura_m": 2.35,

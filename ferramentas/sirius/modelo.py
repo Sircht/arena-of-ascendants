@@ -1,7 +1,7 @@
 """Corpo do Sirius, peça por peça, lido da folha de personagem dele: casaco marinho e roxo de filete dourado, ombreiras em ponta,
-coroa alta, capa rasgada, cajado com cabeça de lobo e um arco de tambores atrás dos ombros. Medidas em metros do jogo.
+coroa alta, capa rasgada, cajado com cabeça de lobo e um aro de tambores atrás dos ombros. Medidas em metros do jogo.
 Rosto, mãos, pernas e gola saem do Gravion (ferramentas/gravion/modelo.py), vestidos com as cores daqui; as formas são da Vesper.
-Onde mudar a proporção: JUNTAS (esqueleto) e os números de cada peça em montar(). Cajado, cristal e tambores (tamb_1 a tamb_7)
+Onde mudar a proporção: JUNTAS (esqueleto) e os números de cada peça em montar(). Cajado, cristal e tambores (tamb_1 a tamb_8)
 são ossos soltos: quem os arruma é a pose (poses.py)."""
 import importlib.util
 import os
@@ -23,10 +23,21 @@ JUNTAS = {b: x for b, x in _g.JUNTAS.items() if not b.startswith(SOLTOS)}
 # longe do corpo, para a sombra de contato não manchar ninguém
 JUNTAS["cajado"] = ("Root", (2.0, 1.25, 0))
 JUNTAS["cristal"] = ("cajado", (2.0, 2.02, .105))
-N_TAMB = 7
+# aro de tambores: em repouso ele fica inteiro longe do corpo; poses.py o traz para trás dos ombros
+N_TAMB = 8
+RAIO_ARO = .56
+CENTRO_ARO = v3(3.6, 1.2, 0)
 TAMBORES = ["tamb_%d" % (i + 1) for i in range(N_TAMB)]
+
+
+def no_aro(i, raio=RAIO_ARO):
+    """ponto do aro: 0 = em cima, uma volta = N_TAMB"""
+    a = 2 * np.pi * i / N_TAMB
+    return CENTRO_ARO + v3(np.sin(a), np.cos(a), 0) * raio
+
+
 for _i, _b in enumerate(TAMBORES):
-    JUNTAS[_b] = ("Root", (3.0 + .7 * _i, 1.0, 0))
+    JUNTAS[_b] = ("Root", tuple(no_aro(_i)))
 
 _CL = [(.200, 1.520, -.100), (.300, 1.200, -.235), (.390, .860, -.330), (.480, .520, -.420), (.560, .200, -.500)]
 _ABA = [(.125, 1.050, .085), (.200, .820, .125), (.265, .580, .120), (.320, .330, .090)]
@@ -247,19 +258,23 @@ def montar():
     k = J["cristal"]
     add(loft("caj_cristal", [(k + Y * h, X * r, Z * r, 2) for h, r in ((-.115, .002), (-.030, .052), (.035, .056), (.115, .002))], n_seg=6, mats="cristal", pesos={"cristal": 1}, tampa=(False, False)), liso=8)
 
-    # ------------------------------------------------------------ tambor: casco escuro, aros de ouro, pele que acende e ponta de ouro
+    # ------------------------------------------------------------ aro: disco com moldura de ouro e pele pintada dos dois lados
     o, w = J["tamb_1"], {"tamb_1": 1}
-    q8 = lambda y, r: (o + Y * y * .86, X * r * .86, Z * r * .86, 2)
-    add(loft("tamb_casco", [q8(-.080, .088), q8(0, .100), q8(.080, .088)], n_seg=10, mats="tambor", pesos=w, tampa=(False, False)), liso=20)
-    for i, y in enumerate((-.074, .074)):
-        add(loft("tamb_aro%d" % i, [q8(y - .018, .086), q8(y - .018, .104), q8(y + .018, .104), q8(y + .018, .086)], n_seg=10, mats="ouro", pesos=w, tampa=(False, False)), liso=20)
-        add(loft("tamb_pele%d" % i, [q8(y + (.010 if i else -.010), .088), q8(y + (.012 if i else -.012), .001)], n_seg=10, mats="couro_luz", pesos=w, tampa=(False, False)))
-    add(loft("tamb_ponta", [q8(.080, .020), q8(.110, .034), q8(.135, .018), q8(.240, .001)], n_seg=4, mats="ouro", pesos=w), liso=15)
+    volta = [(np.cos(g), np.sin(g)) for g in np.linspace(0, 2 * np.pi, 14, endpoint=False)]
+    for lado, nome in ((1, "tamb_pele0"), (-1, "tamb_pele1")):
+        add(painel(nome, volta, lambda u, v, h, s=lado: o + X * u * .165 * s + Y * v * .165 + Z * s * (.020 + h), mats=("couro_luz", "ouro"), pesos=w, moldura=.13, relevo=.016, fundo=.021, pico=.006), liso=25)
     base = [p for p in P if p.nome.startswith("tamb")]
     for i in range(1, N_TAMB):
         for p in base:
-            q = clonar(p, p.nome + "_c%d" % i, np.eye(3), v3(.7 * i, 0, 0), 1.0, {"tamb_%d" % (i + 1): 1})
+            q = clonar(p, p.nome + "_c%d" % i, np.eye(3), J[TAMBORES[i]] - o, 1.0, {TAMBORES[i]: 1})
             if hasattr(p, "liso"):
                 q.liso = p.liso
             P.append(q)
+    # a cinta que liga os discos: ouro com um sulco escuro no meio, cada trecho preso aos dois vizinhos
+    for i in range(N_TAMB):
+        ts = np.linspace(.26, .74, 5)
+        pes = [{TAMBORES[i]: 1 - t, TAMBORES[(i + 1) % N_TAMB]: t} for t in ts]
+        for nome, larg, fundo_, mat in (("tamb_cinta", .034, .015, "ouro"), ("tamb_sulco", .012, .019, "tambor")):
+            aneis = [(no_aro(i + t), (no_aro(i + t) - CENTRO_ARO) / RAIO_ARO * larg, Z * fundo_, 6) for t in ts]
+            add(loft("%s%d" % (nome, i), aneis, n_seg=4, mats=mat, pesos=pes, tampa=(False, False), fase=np.pi / 4), liso=20)
     return P
