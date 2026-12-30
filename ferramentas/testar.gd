@@ -501,6 +501,15 @@ func run(mode: String, a: String, b: String, allies: Array = [], foes: Array = [
 
 var last3 := [0, 0, 0]
 
+# Sem _process, a tela versus não avança sozinha. Duplas já inicia em play.
+func iniciar_caos() -> void:
+	sim.begin()
+	if sim.state == "vs":
+		sim.start_round()
+	if sim.state != "play" or sim.P.size() != sim.ffa_n:
+		problems.append("Caos não iniciou com %d jogadores" % sim.ffa_n)
+
+
 func smoke() -> void:
 	var order: Array = sim.ORDER
 	for a in order:
@@ -523,7 +532,7 @@ func smoke() -> void:
 		sim.my_cls = order[k % order.size()]
 		sim.foe_cls = []
 		sim.auto_play = true
-		sim.begin()
+		iniciar_caos()
 		sim.P[0].bot = true
 		if sim.card_open:
 			sim.choose_card(0)
@@ -549,7 +558,7 @@ func smoke() -> void:
 		sim.my_cls = order[0]
 		sim.foe_cls = []
 		sim.auto_play = true
-		sim.begin()
+		iniciar_caos()
 		sim.P[0].bot = true
 		if sim.ffa_times() != n / 2:
 			problems.append("Duplas %d: esperava %d duplas, veio %d" % [n, n / 2, sim.ffa_times()])
@@ -592,7 +601,7 @@ func smoke() -> void:
 			sim.my_cls = order[0]
 			sim.foe_cls = []
 			sim.auto_play = true
-			sim.begin()
+			iniciar_caos()
 			sim.P[0].bot = true
 			var fora := 0
 			var seguidos := {}
