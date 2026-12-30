@@ -29,8 +29,8 @@
     },
     "funcoes": {
       "Lutador": "LUTADOR",
-      "Atiradora": "ATIRADORA",
-      "Controle": "CONTROLE",
+      "Atirador": "ATIRADOR",
+      "Mago": "MAGO",
       "Assassino": "ASSASSINO",
       "Tanque": "TANQUE",
       "Suporte": "SUPORTE"
@@ -76,8 +76,8 @@
     },
     "funcoes": {
       "Lutador": "FIGHTER",
-      "Atiradora": "MARKSMAN",
-      "Controle": "CONTROL",
+      "Atirador": "MARKSMAN",
+      "Mago": "MAGE",
       "Assassino": "ASSASSIN",
       "Tanque": "TANK",
       "Suporte": "SUPPORT"

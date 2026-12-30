@@ -19,18 +19,19 @@ button{width:100%;margin-top:22px;padding:15px;border:0;border-radius:10px;backg
 <img class="logo" src="assets/logo/arena-of-ascendants-logo-v2.svg" alt="Arena of Ascendants">
 <div class="divisor"></div><h1>Nova senha<span>Recuperação de conta</span></h1>
 <p id="intro">Escolha uma senha nova para voltar à arena. Depois, abra o jogo e entre normalmente.</p>
-<form id="form"><label for="senha">Nova senha</label><input id="senha" type="password" autocomplete="new-password" minlength="6" maxlength="72" required><div class="forca"><i id="barra"></i></div>
-<label for="senha2">Repita a nova senha</label><input id="senha2" type="password" autocomplete="new-password" minlength="6" maxlength="72" required>
+<form id="form"><label for="senha">Nova senha</label><input id="senha" type="password" autocomplete="new-password" minlength="6" maxlength="32" required><div class="forca"><i id="barra"></i></div>
+<label for="senha2">Repita a nova senha</label><input id="senha2" type="password" autocomplete="new-password" minlength="6" maxlength="32" required>
 <button id="btn">Salvar nova senha</button></form><p id="msg" role="status"></p><small>Link pessoal e temporário. Nunca compartilhe sua senha.</small>
 </main><script>
 const BASE="https://dizqindmpwsgjtkhaelb.supabase.co",CHAVE="sb_publishable_i0jgOyETfa3NTKrLSgEo9Q_FW6_CEGF";
 const hash=new URLSearchParams(location.hash.slice(1)),query=new URLSearchParams(location.search);
 const token=hash.get("access_token")||query.get("access_token")||"",msg=document.getElementById("msg"),form=document.getElementById("form");
+const senha=document.getElementById("senha"),senha2=document.getElementById("senha2"),barra=document.getElementById("barra"),btn=document.getElementById("btn"),intro=document.getElementById("intro");
 history.replaceState(null,"",location.pathname);
 function mostrar(t,c){msg.textContent=t;msg.className=c||""}
 if(!token){form.style.display="none";mostrar("Este link venceu ou já foi usado. Abra o jogo e peça um novo em Esqueci a senha.","erro")}
 senha.oninput=()=>{let s=senha.value,n=Math.min(100,s.length*7+(/[A-Z]/.test(s)?15:0)+(/\d/.test(s)?15:0)+(/[^A-Za-z0-9]/.test(s)?15:0));barra.style.width=n+"%"};
-form.onsubmit=async e=>{e.preventDefault();if(senha.value.length<6)return mostrar("Use pelo menos 6 caracteres.","erro");if(senha.value!==senha2.value)return mostrar("As duas senhas não são iguais.","erro");btn.disabled=true;mostrar("Salvando sua nova senha...");
+form.onsubmit=async e=>{e.preventDefault();if(senha.value.length<6||senha.value.length>32)return mostrar("Use de 6 a 32 caracteres.","erro");if(senha.value!==senha2.value)return mostrar("As duas senhas não são iguais.","erro");btn.disabled=true;mostrar("Salvando sua nova senha...");
 try{const r=await fetch(BASE+"/auth/v1/user",{method:"PUT",headers:{apikey:CHAVE,Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify({password:senha.value})});
 if(r.ok){form.style.display="none";intro.textContent="Sua conta está protegida e pronta para a próxima partida.";mostrar("Senha trocada. Abra o Arena of Ascendants e entre com a nova senha.","ok")}else{btn.disabled=false;mostrar("Não deu para trocar. Peça um link novo pelo jogo.","erro")}}
 catch(_){btn.disabled=false;mostrar("Sem conexão com o servidor. Confira a internet e tente de novo.","erro")}};

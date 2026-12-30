@@ -95,6 +95,8 @@ var _err := Vector2.ZERO      # convidado: diferença que ainda está sumindo (d
 # seleção de heróis da sala (o anfitrião decide; o convidado só mostra)
 var selecao = null            # anfitrião: rede/selecao_herois.gd (null = sem seleção agora)
 var sel_estado := {}          # o que ESTE PC mostra (só o próprio time): jogadores, tempo, bloqueados
+const EscolhaSkins := preload("res://rede/selecao_skins.gd")
+var fase_skins: EscolhaSkins
 var sel_relogio := 0.0        # segundos desde o último estado (o relógio da tela anda sozinho)
 var sel_aviso := ""           # código do último aviso (ex.: "repetido"); a tela traduz
 var sel_aviso_t := 0.0
@@ -365,7 +367,7 @@ func _on_peer_disconnected(id: int) -> void:
 	if chat_host != null:
 		chat_host.esquecer(id)
 	carga.erase(id)
-	if selecao != null and not selecao.fechada:
+	if selecao != null and (not selecao.fechada or fase_skins != null):
 		_sel_saiu(id, nome)
 	if in_match:
 		for m in g.P:
@@ -902,7 +904,8 @@ func start() -> String:
 				"slot": slot, "vaga": vaga, "dif": 1,
 				"pocao": jog.get("pocao", "cura"), "icone": jog.get("icone", ""), "emote": jog.get("emote", ""),
 				"moldura": jog.get("moldura", ""), "adorno": jog.get("adorno", ""),
-				"skin": str((jog.get("skins", {}) as Dictionary).get(cls, ""))})   # a skin do herói que ele vai jogar
+				"skin": str(jog.get("skin_partida", (jog.get("skins", {}) as Dictionary).get(cls, "")))})
+			jog.erase("skin_partida")   # a skin do herói que ele vai jogar
 		else:
 			var dif := clampi(int(v.get("dif", 1)), 0, 2)
 			roster.append({"peer": 0, "n": str(v.get("nome_bot", "Bot")), "title": "BOT " + g.DIFF_NAMES[dif].to_upper(),
@@ -1939,6 +1942,7 @@ func _iniciar_selecao() -> void:
 		elif str(v.get("tipo", "")) == "bot":
 			lista.append({"id": -(vaga + 1), "n": str(v.get("nome_bot", "Bot")), "team": team, "icone": "",
 				"moldura": "", "adorno": "", "lv": 1, "cls": "", "bot": true, "vaga": vaga})
+	fase_skins = null
 	selecao = SELECAO.new()
 	selecao.iniciar(lista, g.ORDER, float(_sel_regras().get("tempo_s", 30.0)))
 	_bot_herois = {}
@@ -1957,6 +1961,9 @@ func _enviar_selecao() -> void:
 	for id in order:
 		var team := int(players[id]["team"])
 		var est: Dictionary = selecao.publico(team)
+		if fase_skins != null:
+			est["skin_tempo"] = fase_skins.tempo
+			est["skin_pronta"] = fase_skins.prontos.has(id)
 		if id == 1:
 			_sel_receber(est)
 		elif multiplayer.has_multiplayer_peer() and id in multiplayer.get_peers():
@@ -1975,9 +1982,14 @@ func selecao_passo(delta: float) -> void:
 	if selecao == null or g.state != "selecao":
 		return
 	_sel_envio_t += delta
-	var fim: bool = selecao.passo(delta)
-	if fim:
-		_fechar_selecao()
+	if fase_skins != null:
+		if fase_skins.passo(delta):
+			_fechar_selecao()
+		elif _sel_envio_t >= 1.0:
+			_enviar_selecao()
+	elif selecao.passo(delta):
+		fase_skins = EscolhaSkins.new(selecao.jogadores)
+		_enviar_selecao()
 	elif _sel_envio_t >= 1.0:
 		_enviar_selecao()   # uma vez por segundo, para o relógio de todos ficar junto
 
@@ -1995,8 +2007,11 @@ func _fechar_selecao() -> void:
 			_bot_herois[int(j["team"])].append(str(j["cls"]))
 		elif players.has(e):
 			players[e]["cls"] = str(esc[e])
+			if fase_skins != null and fase_skins.escolhas.has(e):
+				players[e]["skin_partida"] = fase_skins.escolhas[e]
 			if e == 1:
 				g.my_cls = str(esc[e])
+	fase_skins = null
 	selecao = null
 	_sel_pronta = true
 	var err := start()
@@ -2036,6 +2051,9 @@ func _sel_cancelar(motivo: String) -> void:
 
 
 func _sel_limpar() -> void:
+	fase_skins = null
+	for peer in players:
+		players[peer].erase("skin_partida")
 	selecao = null
 	sel_estado = {}
 	sel_aviso = ""
@@ -2050,7 +2068,14 @@ func sel_olhar(cls: String) -> void:
 		c_sel_olhar.rpc_id(1, cls)
 
 
-## Este PC pediu para confirmar (botão CONFIRMAR, ENTER ou clique duplo).
+## Após o draft o mesmo canal confiável transporta prévias e a confirmação.
+func sel_skin(skin: String, confirmar: bool) -> void:
+	if role == "host" and fase_skins != null:
+		fase_skins.receber(1, skin, confirmar)
+	elif role == "client":
+		c_sel_confirmar.rpc_id(1, {"skin": skin, "pronto": confirmar})
+
+
 func sel_confirmar(cls: String) -> void:
 	if role == "host":
 		_sel_pedido(1, "confirmar", cls)
@@ -2067,7 +2092,12 @@ func c_sel_olhar(cls) -> void:
 @rpc("any_peer", "call_remote", "reliable")
 func c_sel_confirmar(cls) -> void:
 	if role == "host":
-		_sel_pedido(multiplayer.get_remote_sender_id(), "confirmar", cls)
+		var id := multiplayer.get_remote_sender_id()
+		if fase_skins != null:
+			if cls is Dictionary and VAL.pode_apertar(_sel_rate, id, _agora(), 30):
+				fase_skins.receber(id, cls.get("skin"), cls.get("pronto"))
+			return
+		_sel_pedido(id, "confirmar", cls)
 
 
 ## O anfitrião decide o pedido. Os pedidos são tratados um de cada vez, na ordem de chegada:

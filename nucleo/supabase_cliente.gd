@@ -54,10 +54,11 @@ func _init(contas = null, config_extra: Dictionary = {}) -> void:
 
 static func _ler_config() -> Dictionary:
 	var base := {"ligado": true, "url": "", "chave_publica": "", "timeout_s": 8,
-		"fallback_offline": false, "url_recuperacao": "", "tabela_perfis": "perfis", "tabela_progresso": "progresso",
+		"fallback_offline": false, "tabela_perfis": "perfis", "tabela_progresso": "progresso",
 		"tabela_inventario": "inventario", "tabela_ranking": "ranking", "view_ranking": "ranking_publico",
 		"nomes_reservados": ["admin", "administrador", "moderador", "gm", "sistema", "bot", "voce", "you"],
-		"nome_min": 3, "nome_max": 16, "senha_min": 6, "senha_max": 32}
+		"nome_min": 3, "nome_max": 16, "senha_min": 6, "senha_max": 32,
+		"url_redefinir_senha": "https://sircht.github.io/arena-of-ascendants/redefinir-senha.html"}
 	var j := JSON.new()
 	if FileAccess.file_exists(ARQ_CONFIG) and j.parse(FileAccess.get_file_as_string(ARQ_CONFIG)) == OK and j.data is Dictionary:
 		base.merge(j.data, true)
@@ -512,20 +513,18 @@ func _retomar_sessao_impl(nome: String) -> String:
 
 
 # Esqueci a senha online: o Supabase manda o e-mail de redefinição.
-# (A troca de senha acontece na página oficial que o link do e-mail abre.)
+# (A troca de senha em si acontece pelo link do e-mail, fora do jogo.)
 func recuperar_senha(email: String) -> Dictionary:
 	var e := validar_email(email)
 	if e != "":
 		return _resultado(false, e, modo)
 	if not configurado():
 		return _resultado(false, "sem_conexao", "offline")
-	# redirect_to: sem ele o Supabase usa a Site URL do projeto (localhost no
-	# padrão) e o link do e-mail abre página morta. A página oficial recebe a
-	# sessão de recuperação e troca a senha. Precisa estar liberada no painel
-	# do Supabase, Authentication, URL Configuration, Redirect URLs.
+	# redirect_to explícito: sem ele o Supabase usa a Site URL do painel,
+	# que nasceu localhost e o link do e-mail não abre para o jogador.
+	var destino := str(config.get("url_redefinir_senha", "")).strip_edges()
 	var caminho := "/auth/v1/recover"
-	var destino := str(config.get("url_recuperacao", "")).strip_edges()
-	if destino.begins_with("https://"):
+	if destino != "":
 		caminho += "?redirect_to=" + destino.uri_encode()
 	var r := await _requisicao("POST", caminho, {"email": email.strip_edges().to_lower()})
 	if int(r["codigo"]) >= 200 and int(r["codigo"]) < 300:

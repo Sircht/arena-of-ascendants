@@ -53,15 +53,14 @@ OAuth próprias no projeto.
   garantia de nome único só vale depois de sincronizar, porque sem rede
   nenhum banco pode reservar nome.
 - Esqueci a senha online manda e-mail de redefinição pelo Supabase.
-  O link abre a página oficial `redefinir-senha.html` na raiz do
-  repositório, servida pelo GitHub Pages, e a senha nova é definida lá.
-  O jogo manda esse endereço no `redirect_to` (campo `url_recuperacao`
-  de `data/supabase.json`). Para o Supabase aceitar, o painel do projeto
-  precisa ter, em Authentication, URL Configuration: Site URL
-  `https://sircht.github.io/arena-of-ascendants/` e, em Redirect URLs,
+  O link abre `redefinir-senha.html`, a página oficial no GitHub Pages.
+  O cliente envia `redirect_to` usando `url_redefinir_senha` de `data/supabase.json`.
+  No painel Supabase, Authentication > URL Configuration, configure Site URL
+  `https://sircht.github.io/arena-of-ascendants/` e adicione em Redirect URLs
   `https://sircht.github.io/arena-of-ascendants/redefinir-senha.html`.
-  Sem isso o Supabase ignora o destino e volta para o padrão
-  `http://localhost:3000`, e o link do e-mail não funciona para ninguém.
+  O template opcional `docs/email-recuperar-senha-supabase.html` pode ser instalado
+  em Authentication > Email Templates > Reset password. Preserve `{{ .ConfirmationURL }}`.
+  Após a configuração, teste o fluxo completo com uma conta de teste.
 
 ## Onde mexer
 

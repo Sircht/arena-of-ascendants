@@ -143,3 +143,22 @@ grant execute on function public.buscar_jogador(text) to authenticated;
 create or replace function public.perfis_por_ids(p_ids uuid[]) returns table (id uuid, nome text) language sql stable security definer set search_path = public as $$ select p.id, p.nome from public.perfis p where p.id = any(p_ids); $$;
 revoke all on function public.perfis_por_ids(uuid[]) from public;
 grant execute on function public.perfis_por_ids(uuid[]) to authenticated;
+
+-- Migracao idempotente (30/12/2026): producao tinha versao antiga deste
+-- schema, sem perfis_por_ids e sem colunas novas de presenca/convites.
+-- Rodar de novo no SQL Editor alinha sem apagar dado nenhum.
+alter table public.presenca add column if not exists visto_em timestamptz not null default now();
+alter table public.presenca add column if not exists em_partida boolean not null default false;
+alter table public.convites_sala add column if not exists codigo_sala text not null default '';
+alter table public.convites_sala add column if not exists expira_em timestamptz not null default now() + interval '5 minutes';
+alter table public.amizades add column if not exists estado text not null default 'pendente';
+alter table public.mensagens_privadas add column if not exists lida_em timestamptz;
+
+-- Privilegio de tabela para autenticado (quem filtra linha e o RLS acima).
+-- Sem isto, tabela criada fora do padrao do Supabase da permission denied.
+grant select, insert, update, delete on public.amizades to authenticated;
+grant select, insert, update, delete on public.bloqueios to authenticated;
+grant select, insert, update, delete on public.presenca to authenticated;
+grant select, insert, update, delete on public.mensagens_privadas to authenticated;
+grant select, insert, update, delete on public.convites_sala to authenticated;
+grant usage, select on all sequences in schema public to authenticated;

@@ -22,7 +22,7 @@
   "tabela_progresso": "progresso",
   "tabela_ranking": "ranking",
   "timeout_s": 8,
-  "url_recuperacao": "https://sircht.github.io/arena-of-ascendants/redefinir-senha.html",
+  "url_redefinir_senha": "https://sircht.github.io/arena-of-ascendants/redefinir-senha.html",
   "url": "https://dizqindmpwsgjtkhaelb.supabase.co",
   "view_ranking": "ranking_publico"
 }

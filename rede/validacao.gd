@@ -210,3 +210,10 @@ static func limpar_skins(v) -> Dictionary:
 		if typeof(id) == TYPE_STRING and id != "" and not SKINS.dados(cls, id).is_empty():
 			out[cls] = id
 	return out
+
+
+## O id vazio representa a aparência Original, inclusive quando há outra equipada.
+static func skin_partida_valida(cls: String, skin, pronto) -> bool:
+	if typeof(skin) != TYPE_STRING or typeof(pronto) != TYPE_BOOL:
+		return false
+	return skin == "" or (skin.length() <= 64 and not SKINS.dados(cls, skin).is_empty())
