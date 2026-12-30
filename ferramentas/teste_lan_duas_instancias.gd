@@ -9,6 +9,8 @@ extends SceneTree
 # Amigo: abre JOGAR EM REDE, espera a sala aparecer na lista (descoberta), CLICA nela, entra,
 #   joga as duas partidas. Cada passo sai numa linha "PASSO ..."; no fim "RESULTADO ok/falhou".
 
+const SUPA := preload("res://nucleo/supabase_cliente.gd")
+
 var papel := "anfitriao"
 var modo := "caos1v1"   # -- --modo ascensao: partida 3D (troca de cena nos dois PCs)
 var g
@@ -29,9 +31,18 @@ func _initialize() -> void:
 	var im := a.find("--modo")
 	if im >= 0 and im + 1 < a.size():
 		modo = a[im + 1]
+	node_added.connect(_conta_local)
 	g = load("res://main.tscn").instantiate()
 	root.add_child(g)
 	current_scene = g   # como no jogo: trocar de cena libera a cena principal
+
+
+# O teste entra sem login. Com o online ligado, a volta da partida 3D exige conta
+# confirmada e para na tela de login. Cada cena recria o cliente, então desligamos
+# o online em todos, só na memória deste teste e antes de o main conferir a volta.
+func _conta_local(no: Node) -> void:
+	if no is SUPA:
+		no.config["ligado"] = false
 
 
 func passo(s: String) -> void:
