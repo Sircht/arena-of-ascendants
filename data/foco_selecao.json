@@ -1,0 +1,20 @@
+{
+  "_LEIA": "Centro do rosto em cena.webp (frações x, y). Usado no destaque vertical da grade e nas miniaturas da skin Original. O palco do hub mantém seu enquadramento.",
+  "war": [0.42, 0.19],
+  "arc": [0.48, 0.17],
+  "brom": [0.44, 0.14],
+  "mag": [0.50, 0.18],
+  "aion": [0.40, 0.19],
+  "atlas": [0.55, 0.20],
+  "anthares": [0.49, 0.18],
+  "aurelia": [0.39, 0.16],
+  "daiken": [0.37, 0.20],
+  "vorana": [0.45, 0.22],
+  "gravion": [0.44, 0.30],
+  "mori": [0.43, 0.16],
+  "dk": [0.36, 0.20],
+  "solenne": [0.47, 0.18],
+  "sirius": [0.47, 0.30],
+  "tekton": [0.50, 0.15],
+  "ves": [0.42, 0.22]
+}

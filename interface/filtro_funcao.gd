@@ -34,8 +34,8 @@ static func funcoes(bal: Dictionary, herois: Array) -> Array:
 
 ## tela = quem desenha (o jogo ou a tela da sala); r = botão em pixels de quem desenha.
 static func desenhar_botao(tela, funcao: String, r: Rect2, ligado: bool, em_cima: bool, traco: float) -> void:
-	tela.draw_rect(r, Color(0.07, 0.23, 0.62, 0.95) if ligado else (Color(0.05, 0.12, 0.3, 0.95) if em_cima else Color(0.016, 0.045, 0.14, 0.85)))
-	tela.draw_rect(r, CIANO if ligado or em_cima else Color(OURO, 0.45), false, traco)
+	tela.draw_rect(r, Color(OURO,0.16) if ligado else Color(0.08,0.15,0.23,0.78) if em_cima else Color(0.02,0.06,0.11,0.6))
+	tela.draw_line(Vector2(r.position.x,r.end.y),r.end, OURO if ligado or em_cima else Color(OURO,0.26),traco)
 	var tex := simbolo(funcao)
 	if tex == null:
 		return

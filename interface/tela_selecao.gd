@@ -13,6 +13,7 @@ extends "res://interface/tela_modular.gd"
 # Peças: assets/interface/selecao/ · Layout: data/selecao_layout.json · Textos: data/textos_selecao.json
 # Guia: assets/interface/selecao/COMO-TROCAR.md
 
+const VIS := preload("res://interface/visual_selecao.gd")
 const GUILD := preload("res://nucleo/guild.gd")
 const ARQ_LAYOUT := "res://data/selecao_layout.json"
 const ARQ_TEXTOS := "res://data/textos_selecao.json"
@@ -405,9 +406,8 @@ func _draw() -> void:
 		_pocoes()
 		_aviso()
 		return
-	var fd := peca("fundo")
-	fundo_cobrir(textura(str(fd.get("arquivo", ""))) if visivel("fundo") else null, Color.from_string(str(fd.get("veu", "#040a24a6")), Color(0, 0, 0, 0.6)))
-	_destaque()
+	var cena := VIS.fundo(self, Rect2(Vector2.ZERO,size), olhando, base+Vector2(1360,490)*k, 346*k, anim)
+	_destaque(cena)
 	_equipe()
 	_inimigos()
 	_centro()
@@ -417,9 +417,7 @@ func _draw() -> void:
 
 ## Painel escuro azul royal com borda dourada fina (busca, grade, informações, inimigos).
 func painel(r: Rect2, borda := Color(0.91, 0.75, 0.42, 0.55)) -> void:
-	draw_rect(r, Color(0.016, 0.045, 0.14, 0.88))
-	draw_rect(r, borda, false, maxf(1.0, 1.6 * k))
-	draw_rect(r.grow(-3.0 * k), Color(0.3, 0.89, 1.0, 0.14), false, maxf(1.0, k))
+	VIS.painel(self,r,borda)
 
 
 ## Modo da sala e o formato pelas cores ocupadas, ex.: DISPUTA DAS RUNAS 5x5.
@@ -432,7 +430,8 @@ func nome_modo() -> String:
 
 
 func _topo() -> void:
-	peca_png("barra_topo")
+	for lado in [-1,1]:
+		draw_line(base+Vector2(960+lado*282,56)*k,base+Vector2(960+lado*560,56)*k,VIS.OURO,maxf(1,2*k))
 	texto_peca("titulo_jogo", tx("titulo_jogo"))
 	texto_peca("texto_modo", nome_modo())
 	texto_peca("titulo_tela", tx("titulo_tela"))
@@ -474,8 +473,10 @@ func _equipe() -> void:
 		var j: Dictionary = lista[i]
 		var mine := int(j["id"]) == meu_id()
 		var desloc := Vector2(0, float(d.get("espaco", 132)) * i)
-		var arq := str(d.get("arquivo_voce" if mine else "arquivo", ""))
-		var r := peca_png("cartao_aliado", Color.WHITE, desloc, arq)
+		var r := rect_de(d, null, desloc)
+		VIS.painel(self,r, VIS.OURO if mine else Color(VIS.OURO,0.32))
+		if mine:
+			draw_line(r.position,Vector2(r.position.x,r.end.y),VIS.OURO,3*k)
 		var o := r.position / k - base / k   # canto do cartão no quadro 1920x1080
 		var cls := str(j["cls"])
 		var bot := bool(j["bot"])
@@ -508,13 +509,11 @@ func _equipe() -> void:
 		texto_peca("heroi_aliado", heroi, Color.WHITE, o)
 		# selo: ESCOLHENDO (dourado), CONFIRMADO (verde) ou BOT
 		var sd := peca("selo_aliado")
-		var chave := "arquivo_bot" if bot and not conf else ("arquivo_confirmado" if conf else "arquivo_escolhendo")
-		var ts := textura(str(sd.get(chave, "")))
 		var rs := Rect2(base + (o + Vector2(float(sd.get("x", 106)), float(sd.get("y", 84)))) * k, Vector2(float(sd.get("largura", 150)), float(sd.get("altura", 30))) * k)
 		var pulsa := 1.0 if conf or bot else 0.82 + 0.18 * sin(t * 5.0 + i)
-		fatiado(ts, rs, Color(1, 1, 1, pulsa))
+		var tinta := Color("#81e6ce") if conf else Color(VIS.OURO,pulsa)
 		var rot := tx("bot") if bot and not conf else (tx("confirmado") if conf else tx("escolhendo"))
-		texto(rot, rs.get_center(), float(sd.get("tamanho_texto", 17)), cor("texto_selo_confirmado") if conf else cor("texto_selo"), "negrito", "centro", false)
+		texto(rot, rs.get_center(), float(sd.get("tamanho_texto", 17)), tinta, "negrito", "centro", false)
 
 
 ## Coluna dos inimigos: nome e se já confirmou. O herói deles nunca chega nesta tela.
@@ -609,20 +608,18 @@ func _grade() -> void:
 		var hov := hover == ("aleatorio" if aleatorio else "heroi:" + cls)
 		if ok and not confirmei():
 			alvos["aleatorio" if aleatorio else "heroi:" + cls] = r
-		if sel:
-			for n in 4:
-				draw_rect(r.grow((10.0 - n * 2.5) * k), Color(0.98, 0.8, 0.4, 0.05 + n * 0.03))
-		painel(r, cor("ouro") if sel else (cor("ciano") if hov else Color(cor("ouro_forte"), 0.45)))
-		var arte_r := Rect2(r.position + Vector2(4, 4) * k, Vector2(cw - 8, ch - 52) * k)
+		var arte_r := r.grow(-k)
 		if aleatorio:
 			draw_rect(arte_r, Color(0.05, 0.1, 0.3))
 			texto("?", arte_r.get_center(), 92.0, cor("ciano"), "titulo", "centro")
 		elif ok:
 			var mod := Color(0.32, 0.32, 0.38) if travado or (confirmei() and not sel) else Color(1.08, 1.08, 1.08) if hov else Color.WHITE
-			retrato_ret(cls, arte_r, mod, retratos)
+			if not VIS.retrato(self,cls,arte_r,mod):
+				retrato_ret(cls, arte_r, mod, retratos)
 		else:
 			draw_rect(arte_r, Color(0.05, 0.08, 0.18))
 			texto("?", arte_r.get_center(), 84.0, Color(0.55, 0.6, 0.75, 0.8), "titulo", "centro")
+		VIS.moldura(self,r,sel,hov)
 		if travado:
 			var tc := textura(str(d.get("cadeado", "")))
 			if tc != null:
@@ -721,7 +718,7 @@ func _pocoes() -> void:
 
 
 ## Destaque à direita: splash atrás, arte grande, nome enorme, função e tags, habilidades.
-func _destaque() -> void:
+func _destaque(cena := false) -> void:
 	var cls := olhando
 	if not jogavel(cls):
 		return
@@ -729,7 +726,7 @@ func _destaque() -> void:
 	var ease := 1.0 - pow(1.0 - e, 3.0)
 	var col: Color = UI.CLS_COL.get(cls, Color(0.9, 0.75, 0.4))
 	# sem quadrado grande atras do boneco em destaque: solto, so luz e nome
-	if visivel("arte_heroi"):
+	if not cena and visivel("arte_heroi"):
 		var d := peca("arte_heroi")
 		var art := SPL.arte_rework(g, cls)
 		# padronização por herói (artes_destaque): escala, descida de quem flutua, brilho, contorno
@@ -757,7 +754,7 @@ func _destaque() -> void:
 	var bd: Dictionary = g.BAL.get(cls, {})
 	var en := idioma() == "en"
 	texto_peca("nome_heroi", nome_heroi(cls).to_upper(), Color(1, 1, 1, ease), Vector2((1.0 - ease) * 40.0, 0))
-	peca_png("faixa_funcao", Color(1, 1, 1, ease))
+
 	var papel := str(bd.get("papel", ""))
 	var funcoes: Dictionary = T.get(idioma(), {}).get("funcoes", {})
 	var classe := str(bd.get("nome", ""))
@@ -767,11 +764,12 @@ func _destaque() -> void:
 	var classe_txt := (IDIOMA.t(classe) if en else classe).to_upper()
 	# faixa só com função e classe: com a dificuldade junto o texto vazava da faixa
 	# (print do Aion em 15/12/2026). Dificuldade desce para a linha do título.
-	texto_peca("texto_funcao", papel_txt if papel_txt == classe_txt
-		else "%s  ·  %s" % [papel_txt, classe_txt])
+	if visivel("texto_funcao"):
+		var rotulo := papel_txt if papel_txt == classe_txt else "%s  ·  %s" % [papel_txt, classe_txt]
+		texto(rotulo,ponto(peca("texto_funcao")),29,VIS.OURO,"titulo","centro",true,500)
 	var titulo := str(bd.get("titulo", ""))
 	texto_peca("titulo_heroi", "%s, %s  ·  %s" % [nome_heroi(cls), IDIOMA.t(titulo) if en else titulo, estrelas])
-	peca_png("painel_habilidades")
+
 	var hd := peca("habilidades")
 	if visivel("habilidades"):
 		var sks: Dictionary = bd.get("skills", {})

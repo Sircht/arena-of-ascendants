@@ -1,5 +1,6 @@
 extends RefCounted
 
+const VIS := preload("res://interface/visual_selecao.gd")
 const SK := preload("res://nucleo/skins_heroi.gd")
 const COL := preload("res://nucleo/colecao.gd")
 const SPL := preload("res://interface/splash.gd")
@@ -25,14 +26,14 @@ func abrir(g, cls: String) -> void:
 		var dados := SK.dados(cls, id)
 		var item := str(dados.get("item", "skin_" + cls + "_" + str(id)))
 		var livre: bool = id == "" or id == equipada or COL.possui(perfil, item)
-		var caminho := SPL.caminho_arte_rework(g, cls, "original" if id == "" else id)
+		var caminho := "res://assets/%s/cena.webp" % cls if id == "" else SPL.caminho_arte_rework(g, cls, id)
 		if not ResourceLoader.exists(caminho):
 			caminho = SPL.caminho_arte_rework(g, cls, "original")
 		if id == equipada:
 			indice = opcoes.size()
-		var foco := Vector2(0.5, 0.25)
-		if cls == "war":
-			foco = Vector2(0.53, 0.13) if id == "alpha" else Vector2(0.48, 0.22)
+		var foco := VIS.foco(cls) if id == "" else Vector2(0.5, 0.25)
+		if cls == "war" and id == "alpha":
+			foco = Vector2(0.53, 0.13)
 		opcoes.append({"id": id, "nome": dados.get("nome", "Original"),
 			"livre": livre, "arte": null, "caminho": caminho, "foco": foco})
 	centralizar()

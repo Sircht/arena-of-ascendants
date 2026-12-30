@@ -4,6 +4,7 @@ extends RefCounted
 # centro, herói em destaque à direita com função, tags e habilidades, CONFIRMAR grande embaixo.
 # Fundo novo do hub. Todos os números mostrados vêm de data/balance.json (mudou lá, muda aqui).
 
+const VIS := preload("res://interface/visual_selecao.gd")
 const UI := preload("res://interface/ui.gd")
 const SP := preload("res://interface/seletor_pocao.gd")   # placas de poção
 const FF := preload("res://interface/filtro_funcao.gd")   # botões de símbolo do filtro
@@ -201,7 +202,7 @@ static func pocao_rect(tipo: String) -> Rect2:
 		float(d.get("y", 509)), larg, float(d.get("altura", 58)))
 
 static func ready_rect() -> Rect2:
-	return Rect2(458.0, 508.0, 152.0, 60.0)
+	return Rect2(VIS.V.BOTAO.position + Vector2(54, 41), VIS.V.BOTAO.size)
 
 static func arrow_rect(i: int) -> Rect2:
 	return Rect2(612.0 if i == 0 else 916.0, 210.0, 32.0, 70.0)
@@ -465,9 +466,7 @@ const PAINEL := Color(0.016, 0.045, 0.14, 0.88)
 
 
 static func painel(g, r: Rect2, borda := Color(0.91, 0.75, 0.42, 0.55)) -> void:
-	g.draw_rect(r, PAINEL)
-	g.draw_rect(r, borda, false, 1.5)
-	g.draw_rect(r.grow(-2.0), Color(CIANO, 0.14), false, 1.0)
+	VIS.painel(g, r, borda)
 
 
 static func draw(g) -> void:
@@ -481,18 +480,15 @@ static func draw(g) -> void:
 		draw_team(g, cls)
 		draw_band(g, cls, col, mp)
 		return
-	g.draw_bg(0.55)
-	g.draw_rect(Rect2(-400, -300, 1760, 1200), Color(0.01, 0.03, 0.12, 0.35))
-	for k in range(6):
-		g.draw_circle(Vector2(780, 240), 250.0 - k * 36.0, Color(col.r, col.g, col.b, 0.02 + k * 0.008))
-	UI.embers(g, t, 20)
+	var cena := VIS.fundo(g, g.screen_rect(), cls, Vector2(788,251), 180, g.sel_anim)
 	draw_top(g, mp)
 	draw_team(g, cls)
 	draw_chips(g, mp)
 	draw_roster(g, cls, mp)
 	draw_grade_scrollbar(g, mp)
 	draw_skill_info(g, cls, col, data, mp)
-	draw_hero_art(g, cls, col, t)
+	if not cena:
+		draw_hero_art(g, cls, col, t)
 	draw_identity(g, cls, col, data)
 	draw_band(g, cls, col, mp)
 	draw_ready(g, mp, t)
@@ -501,11 +497,10 @@ static func draw(g) -> void:
 
 
 static func draw_top(g, mp: Vector2) -> void:
-	g.draw_polygon(PackedVector2Array([Vector2(0, 0), Vector2(960, 0), Vector2(960, 76), Vector2(0, 76)]),
-		PackedColorArray([Color(0.01, 0.03, 0.1, 0.95), Color(0.01, 0.03, 0.1, 0.95), Color(0.01, 0.03, 0.1, 0.0), Color(0.01, 0.03, 0.1, 0.0)]))
-	logo(g)
-	UI.title(g, "ESCOLHA SEU HERÓI", Vector2(176, 42), 32, CREAM, HORIZONTAL_ALIGNMENT_LEFT, -1.0, true)
-	UI.text(g, subtitulo_modo(g), Vector2(178, 62), 12, Color(0.7, 0.85, 0.95))
+	VIS.V.texto(g, "ESCOLHA SEU HERÓI", Vector2(395,38), 29, 392)
+	VIS.V.texto(g, subtitulo_modo(g), Vector2(395,60), 13, 378, VIS.OURO)
+	for lado in [-1,1]:
+		g.draw_line(Vector2(395+lado*135,28),Vector2(395+lado*215,28),VIS.OURO,1)
 	if not bloco_modo_bots_visivel():
 		return   # topo direito limpo, sem elemento substituto
 	for i in range(3):
@@ -528,7 +523,7 @@ static func draw_top(g, mp: Vector2) -> void:
 
 # esquerda: você e os aliados (bots revelados na roleta do confirmar), igual à coluna da sala
 static func draw_team(g, cls: String) -> void:
-	painel(g, Rect2(8, 80, 156, 462))
+	g.draw_line(Vector2(16,114),Vector2(156,114),VIS.OURO,1)
 	UI.title(g, "SUA EQUIPE", Vector2(20, 108), 17, GOLD, HORIZONTAL_ALIGNMENT_LEFT, -1.0, false)
 	var n: int = {"3x3": 3, "runas": 5}.get(g.mode, 1)
 	var passo := 84 if n > 4 else 96
@@ -585,20 +580,15 @@ static func draw_roster(g, cls: String, mp: Vector2) -> void:
 		var sel: bool = not aleatorio and c3 == cls
 		var hov := r.has_point(mp)
 		UI.hov(g, r, hov)
-		if sel:
-			for n in 4:
-				g.draw_rect(r.grow(6.0 - n * 1.5), Color(0.98, 0.8, 0.4, 0.05 + n * 0.03))
-		painel(g, r, GOLD if sel else (CIANO if hov else Color(GOLD, 0.45)))
-		var arte := Rect2(r.position + Vector2(3, 3), Vector2(r.size.x - 6, r.size.y - 40))
+		var arte := r.grow(-1)
 		if aleatorio:
-			g.draw_rect(arte, Color(0.05, 0.1, 0.3))
-			UI.title(g, "?", Vector2(arte.position.x, arte.get_center().y + 22), 54, CIANO,
-				HORIZONTAL_ALIGNMENT_CENTER, arte.size.x, false)
-		else:
+			VIS.painel(g, r, VIS.OURO)
+			VIS.V.texto(g, "?", r.get_center() + Vector2(0,6), 44, r.size.x)
+		elif not VIS.retrato(g, c3, arte, Color.WHITE if sel or hov else Color(0.84,0.87,0.94)):
 			retrato_carta(g, c3, arte, 1.0)
+		VIS.moldura(g, r, sel, hov)
 		var nome: String = "ALEATÓRIO" if aleatorio else str(g.BAL.get(c3, {}).get("heroi", c3)).to_upper()
-		UI.text(g, nome, Vector2(r.position.x, r.end.y - 22), 15, GOLD if sel else CREAM,
-			HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
+		VIS.V.texto(g, nome, Vector2(r.get_center().x,r.end.y-19), 16, r.size.x-6, VIS.OURO if sel else CREAM)
 		var sub := "" if aleatorio else str(g.BAL.get(c3, {}).get("papel", "")).to_upper()
 		if sub != "":
 			UI.text(g, sub, Vector2(r.position.x, r.end.y - 7), 11, Color(0.7, 0.82, 0.95),
@@ -837,15 +827,11 @@ static func shown_skill(g, mp: Vector2) -> int:
 	return g.sel_skill
 
 
-static func draw_ready(g, mp: Vector2, t: float) -> void:
+static func draw_ready(g, mp: Vector2, _t: float) -> void:
 	var rr := ready_rect()
-	var pulse := 0.5 + 0.5 * sin(t * 5.0)
-	var bp := PackedVector2Array([rr.position + Vector2(14, 0), Vector2(rr.end.x, rr.position.y),
-		rr.end - Vector2(14, 0), Vector2(rr.position.x, rr.end.y)])
-	g.draw_colored_polygon(bp, GOLD.lightened(0.15 * pulse))
-	g.draw_polyline(bp + PackedVector2Array([bp[0]]), CREAM if rr.has_point(mp) else INK, 3.0)
-	var lbl := "CONFIRMAR"
-	UI.title(g, lbl, Vector2(rr.position.x, rr.position.y + 38), 23, INK, HORIZONTAL_ALIGNMENT_CENTER, rr.size.x, false)
+	g.draw_set_transform(rr.get_center() - VIS.V.BOTAO.get_center())
+	VIS.V.confirmar(g,rr.has_point(mp),false)
+	g.draw_set_transform(Vector2.ZERO)
 
 
 static func lore_lines(g, cls: String) -> Array:
