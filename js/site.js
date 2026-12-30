@@ -5,6 +5,8 @@ const $ = (s) => document.querySelector(s);
 const semAcento = (t) => (t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 const reduzMovimento = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 const focoCss = (h) => `${Math.round(h.foco[0] * 100)}% ${Math.round(h.foco[1] * 100)}%`;
+const papeisDe = (h) => (Array.isArray(h.papeis) && h.papeis.length ? h.papeis : [h.papel]);
+const rotuloPapeis = (h) => papeisDe(h).join(" / ");
 
 let herois = [], palcoIds = [], notas = [];
 let palcoAtual = 0, palcoTimer = null, palcoPausado = reduzMovimento, camadaAtiva = "a";
@@ -38,7 +40,7 @@ function mostraPalco(i) {
   palcoAtual = (i + palcoIds.length) % palcoIds.length;
   const h = herois.find((x) => x.id === palcoIds[palcoAtual]);
   document.documentElement.style.setProperty("--acento", h.cor);
-  $("#palco-olho").textContent = `${h.papel}, dificuldade ${h.dificuldade} de 3`;
+  $("#palco-olho").textContent = `${rotuloPapeis(h)}, dificuldade ${h.dificuldade} de 3`;
   $("#palco-nome").textContent = h.nome.toUpperCase();
   $("#palco-titulo").textContent = h.titulo;
   $("#palco-frase").textContent = h.frase;
@@ -101,8 +103,8 @@ function montaFiltros(caixaId, valores, atual, aoClicar) {
 function desenhaGrade() {
   const busca = semAcento($("#busca-heroi").value);
   const lista = herois.filter((h) =>
-    (papelFiltro === "Todos" || h.papel === papelFiltro) &&
-    semAcento(`${h.nome} ${h.titulo} ${h.papel}`).includes(busca));
+    (papelFiltro === "Todos" || papeisDe(h).includes(papelFiltro)) &&
+    semAcento(`${h.nome} ${h.titulo} ${rotuloPapeis(h)}`).includes(busca));
   const grade = $("#grade-herois");
   grade.innerHTML = "";
   lista.forEach((h) => {
@@ -113,7 +115,7 @@ function desenhaGrade() {
     c.setAttribute("aria-label", `Abrir ficha de ${h.nome}`);
     c.innerHTML = `<span class="mini"><img src="${h.arte}" alt="Splash de ${h.nome}" loading="lazy" style="object-position:${focoCss(h)}"></span>
       <span class="corpo"><h3>${h.nome}</h3><p class="titulo">${h.titulo}</p><p class="frase">${h.frase}</p>
-      <span class="meta"><b>${h.papel}</b><span>Dificuldade ${h.dificuldade} de 3</span></span></span>`;
+      <span class="meta"><b>${rotuloPapeis(h)}</b><span>Dificuldade ${h.dificuldade} de 3</span></span></span>`;
     c.addEventListener("click", () => abreFicha(herois.indexOf(h)));
     grade.appendChild(c);
   });
@@ -130,7 +132,7 @@ function abreFicha(i) {
   img.src = h.arte;
   img.alt = `Splash de ${h.nome}`;
   img.style.objectPosition = focoCss(h);
-  $("#ficha-olho").textContent = `${h.papel}, dificuldade ${h.dificuldade} de 3`;
+  $("#ficha-olho").textContent = `${rotuloPapeis(h)}, dificuldade ${h.dificuldade} de 3`;
   $("#ficha-olho").style.color = h.cor;
   $("#ficha-nome").textContent = h.nome.toUpperCase();
   $("#ficha-titulo").textContent = h.titulo;
@@ -151,7 +153,7 @@ function fechaFicha() {
 }
 
 function ligaHerois() {
-  const papeis = ["Todos", ...new Set(herois.map((h) => h.papel))];
+  const papeis = ["Todos", ...new Set(herois.flatMap(papeisDe))];
   const desenhaFiltros = () => montaFiltros("#filtros-papel", papeis, papelFiltro, (v) => {
     papelFiltro = v; desenhaFiltros(); desenhaGrade();
   });
@@ -275,7 +277,7 @@ function cartaoHeroiNota(m) {
   return `<article class="cartao-heroi-nota" id="nota-heroi-${h.id}" tabindex="-1">
     <div class="cartao-heroi-topo">
       <span class="cartao-retrato"><img src="${h.arte}" alt="Splash de ${h.nome}" loading="lazy" style="object-position:${focoCss(h)}"></span>
-      <div><h5>${h.nome.toUpperCase()}</h5><p class="cartao-papel">${h.papel} · ${h.titulo}</p></div>
+      <div><h5>${h.nome.toUpperCase()}</h5><p class="cartao-papel">${rotuloPapeis(h)} · ${h.titulo}</p></div>
       <span class="selo-direcao selo-${m.direcao}">${m.selo}</span>
     </div>
     <p class="nota-comentario">${m.justificativa || ""}</p>

@@ -14,7 +14,7 @@
    "classe_interna": "aion",
    "nome": "Aion",
    "titulo": "o Último Éon",
-   "papel": "Controle",
+   "papel": "Mago",
    "dificuldade": 3.0,
    "frase": "Tecla C troca de forma (recarga de 6 s). Tecelão das Eras é frágil e seguro de longe. Ponteiro do Ocaso é combo de espada forte e exposto, golpeando no lugar. Passiva Última Hora marca, gera Areia e amplia a próxima skill.",
    "terra": "Anterior às eras",
@@ -190,7 +190,7 @@
    "classe_interna": "mag",
    "nome": "Boreas",
    "titulo": "o Guardião do Instante Branco",
-   "papel": "Controle",
+   "papel": "Mago",
    "dificuldade": 2.0,
    "frase": "Congela o ritmo da luta. Três acúmulos de Frio congelam.",
    "terra": "Nivareth",
@@ -278,7 +278,7 @@
    "classe_interna": "vorana",
    "nome": "Ember",
    "titulo": "a Faísca Errante",
-   "papel": "Atiradora",
+   "papel": "Atirador",
    "dificuldade": 2.0,
    "frase": "Atira com o dedo, nunca fica parada e gira cuspindo fogo.",
    "terra": "Coroa Ígnea; sem endereço fixo",
@@ -366,7 +366,7 @@
    "classe_interna": "arc",
    "nome": "Lyra",
    "titulo": "a Flecha do Horizonte",
-   "papel": "Atiradora",
+   "papel": "Atirador",
    "dificuldade": 2.0,
    "frase": "Mantém distância e cobra cada erro de posição.",
    "terra": "Serynth",
@@ -454,7 +454,7 @@
    "classe_interna": "mori",
    "nome": "Mori",
    "titulo": "o Coveiro que Não Enterra Ninguém",
-   "papel": "Tanque",
+   "papel": "Suporte",
    "dificuldade": 2.0,
    "frase": "Segura golpe com o escudo de caixão, cura com lírios e divide a dor dos aliados pela lanterna. Sozinho, a lanterna cuida dele.",
    "terra": "O cemitério que ficou vazio",
@@ -491,6 +491,10 @@
      "nome": "Marcha Fúnebre",
      "desc": "Avança com o escudo de caixão, fere quem atropelar e segue com ele erguido por s, mesmo atacando. Segura tiro de frente, reduz do dano que vem de frente e dá escudo ao aliado logo atrás."
     }
+   ],
+   "papeis": [
+    "Suporte",
+    "Tanque"
    ]
   },
   {
@@ -586,7 +590,7 @@
    "classe_interna": "sirius",
    "nome": "Sirius",
    "titulo": "o Trovão Ancestral",
-   "papel": "Controle",
+   "papel": "Mago",
    "dificuldade": 3.0,
    "frase": "Junta energia acertando de longe e vira Raijin, o lobo do trovão.",
    "terra": "",
@@ -630,7 +634,7 @@
    "classe_interna": "tekton",
    "nome": "Tekton",
    "titulo": "o Arquiteto Astral",
-   "papel": "Controle",
+   "papel": "Mago",
    "dificuldade": 3.0,
    "frase": "Ergue obeliscos e fecha o espaço entre eles.",
    "terra": "",
