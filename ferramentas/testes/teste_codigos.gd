@@ -19,7 +19,7 @@ static func rodar(sim) -> Array:
 	_p = []
 	var antes := {"prof": sim.prof, "acc_name": sim.acc_name, "transporte": sim.supabase.transporte,
 		"sessao": sim.supabase.sessao, "perfil": sim.supabase.perfil, "state": sim.state, "fila": sim.supabase.fila_path}
-	sim.acc_name = ""       # sem conta local: o teste não grava nada no disco
+	sim.acc_name = "Teste"  # identidade do servidor falso; não é uma conta real
 	sim.state = "hub"
 	sim.supabase.fila_path = "user://teste_codigos_fila.cfg"
 	_sem_validacao_local()
@@ -167,7 +167,7 @@ static func _retomar_no_resgate(sim) -> void:
 	_entrou_uma_vez(sim, "resgate retomando sessão")
 	sim.supabase.esquecer_sessao()
 	sim.supabase.sessao_path = caminho_antes
-	sim.acc_name = ""
+	sim.acc_name = "Teste"
 
 
 # o login do Supabase vence em uma hora: renova e tenta de novo, sem pedir para o jogador entrar outra vez
@@ -254,3 +254,4 @@ static func _aba_e_presente(sim) -> void:
 		_falha("comando presente não lista as skins: %s" % str(resp))
 	if adm.executar("presente", "Jogador", {"gold": 0}, {"online": true})["ok"]:
 		_falha("jogador comum não pode usar o comando presente")
+
