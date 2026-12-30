@@ -640,6 +640,11 @@ func _ready() -> void:
 		var volta: Dictionary = Engine.get_meta("arena3d_volta")
 		Engine.remove_meta("arena3d_volta")
 		if str(volta.get("acc_name", "")) != "":
+			if not headless and bool(supabase.config.get("ligado", true)) and not _conta_online_confirmada(str(volta["acc_name"])):
+				SESSAO.encerrar()
+				tela_login._msg(tela_login.erro_tx("sessao_online_necessaria"), "erro")
+				sync_text_inputs()
+				return
 			f_name = str(volta.get("f_name", ""))
 			acc_name = str(volta["acc_name"])
 			acc_title = str(volta.get("acc_title", ""))
@@ -3408,7 +3413,15 @@ func logout_rect() -> Rect2:
 	return Rect2(800.0, 14.0, 140.0, 30.0)
 
 # login deu certo (tela_login.gd chama com o nome da conta): carrega a conta e vai para o lobby
+func _conta_online_confirmada(n: String) -> bool:
+	return supabase != null and supabase.logado_online() and str(supabase.perfil.get("nome", "")).to_lower() == n.to_lower()
+
+
 func entrar_conta(n: String) -> void:
+	if not headless and supabase != null and bool(supabase.config.get("ligado", true)) and not _conta_online_confirmada(n):
+		SESSAO.encerrar()
+		tela_login._msg(tela_login.erro_tx("sessao_online_necessaria"), "erro")
+		return
 	f_name = accounts.display_name(n)
 	acc_name = f_name
 	PRG.load_all()

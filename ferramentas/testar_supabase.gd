@@ -1,11 +1,12 @@
 extends SceneTree
 # Fluxo completo do cliente Supabase com transporte falso, sem rede e sem
 # tocar nas contas reais: cadastro reserva nome, nome repetido é recusado,
-# login baixa perfil, progresso sobe e, sem rede, cai para a conta local.
+# login baixa perfil, progresso sobe e, sem rede, preserva a fila da sessão.
 # Rode: godot --headless --path . -s res://ferramentas/testar_supabase.gd
 
 const SUPA := preload("res://nucleo/supabase_cliente.gd")
 const ACC := preload("res://nucleo/accounts.gd")
+const COD := preload("res://nucleo/codigos.gd")
 
 var banco := {}        # nome em minúsculas -> linha do perfil (imita o índice único)
 var espelho := {}      # tabela -> id -> linha (progresso, inventario, ranking)
@@ -13,6 +14,18 @@ var usuarios := {}     # email -> {senha, id, nome}
 var sem_rede := false
 var vencido := false      # o login de uma hora venceu
 var problemas: Array = []
+var resgates := 0
+var renovacoes := 0
+var atrasar_refresh := false
+var retorno_codigo := {"codigo": 200, "dados": {"ok": true, "entrega": "recibo-skin", "recompensa": {"colecao": ["skin_atlas_alpha"]}, "versao": 2}}
+class HubTeste extends RefCounted:
+	var supabase
+	var acc_name := "Saint"
+	var prof := {"colecao": []}
+	var accounts = null
+	var net = null
+	func queue_redraw() -> void:
+		pass
 
 
 func _checar(cond: bool, msg: String) -> void:
@@ -23,6 +36,9 @@ func _checar(cond: bool, msg: String) -> void:
 func _transporte(metodo: String, caminho: String, corpo: Dictionary, _autenticado: bool) -> Dictionary:
 	if sem_rede:
 		return {"codigo": 0, "dados": {}}
+	if caminho.ends_with("/rpc/resgatar_codigo"):
+		resgates += 1
+		return retorno_codigo
 	if caminho.ends_with("/rpc/nome_disponivel"):
 		return {"codigo": 200, "dados": not banco.has(str(corpo.get("p_nome", "")).to_lower())}
 	if caminho.ends_with("/auth/v1/signup"):
@@ -35,6 +51,10 @@ func _transporte(metodo: String, caminho: String, corpo: Dictionary, _autenticad
 		return {"codigo": 200, "dados": {"access_token": "tok-" + id, "refresh_token": "ref",
 			"user": {"id": id, "email": email, "user_metadata": {"nome": usuarios[email]["nome"]}}}}
 	if "grant_type=refresh_token" in caminho:
+		renovacoes += 1
+		if atrasar_refresh:
+			await process_frame
+			await process_frame
 		for email in usuarios:
 			var u: Dictionary = usuarios[email]
 			if str(u.get("renova", "ref")) == str(corpo.get("refresh_token", "")) and str(u["nome"]) == "Saint":
@@ -98,6 +118,7 @@ func _initialize() -> void:
 
 
 func _rodar() -> void:
+	await process_frame # a árvore precisa estar pronta para testar concorrência
 	# sobra de uma rodada anterior faria o cadastro ser recusado
 	for sobra in ["contas", "contas2", "fila", "fila2", "sessao"]:
 		var arq := "user://teste_supabase_%s.cfg" % sobra
@@ -106,7 +127,7 @@ func _rodar() -> void:
 	var caminho_contas := "user://teste_supabase_contas.cfg"
 	var contas = ACC.new(caminho_contas)
 	var cliente = SUPA.new(contas, {"ligado": true, "url": "https://teste.supabase.co",
-		"chave_publica": "sb_publishable_teste", "fallback_offline": true})
+		"chave_publica": "sb_publishable_teste", "fallback_offline": false})
 	cliente.fila_path = "user://teste_supabase_fila.cfg"
 	cliente.sessao_path = "user://teste_supabase_sessao.cfg"
 	cliente.esquecer_sessao()
@@ -152,25 +173,39 @@ func _rodar() -> void:
 	r = await cliente.entrar("local@teste.com", "errada1")
 	_checar(not bool(r["ok"]) and r["erro"] == "senha_incorreta", "conta só local com senha errada tinha que ser recusada")
 	r = await cliente.entrar("local@teste.com", "senha123")
-	_checar(bool(r["ok"]) and r["modo"] == "offline" and r["nome"] == "LocalHeroi" and not bool(r.get("sem_email", true)),
-		"conta só local tinha que entrar pelo fallback com rede ligada")
-	# conta antiga pelo nome, sem e-mail: entra local e marca para vincular e-mail
+	_checar(not bool(r["ok"]) and r["erro"] == "senha_incorreta" and not cliente.logado_online(),
+		"senha local correta não pode mascarar recusa online")
+	# Conta antiga sem e-mail não entra na build online.
 	contas.register("AntigoTeste", "senha123", "senha123")
 	r = await cliente.entrar("AntigoTeste", "senha123")
-	_checar(bool(r["ok"]) and r["nome"] == "AntigoTeste" and bool(r.get("sem_email", false)),
-		"conta antiga tinha que entrar e pedir para vincular e-mail")
+	_checar(not bool(r["ok"]) and r["erro"] == "email_invalido" and not cliente.logado_online(),
+		"conta antiga sem e-mail não pode abrir o hub online")
+	# Configuração offline explícita permanece disponível só para desenvolvimento.
+	cliente.config["ligado"] = false
+	r = await cliente.entrar("AntigoTeste", "senha123")
+	_checar(bool(r["ok"]) and r["modo"] == "offline", "build offline de desenvolvimento deve continuar funcionando")
+	cliente.config["ligado"] = true
+	cliente.config["chave_publica"] = ""
+	r = await cliente.entrar("local@teste.com", "senha123")
+	_checar(not bool(r["ok"]) and r["erro"] == "servidor_indisponivel", "configuração inválida não deve abrir conta local")
+	cliente.config["chave_publica"] = "sb_publishable_teste"
 	# cadastro não cria segunda identidade para e-mail ou nome que já existem neste PC
 	r = await cliente.cadastrar("local@teste.com", "OutroNome", "senha123", "senha123")
 	_checar(not bool(r["ok"]) and r["erro"] == "email_em_uso", "cadastro com e-mail local tinha que ser recusado")
 	r = await cliente.cadastrar("novo@teste.com", "LocalHeroi", "senha123", "senha123")
 	_checar(not bool(r["ok"]) and r["erro"] == "nome_em_uso", "cadastro com nome local tinha que ser recusado")
 
+	r = await cliente.cadastrar("local@teste.com", "LocalHeroi", "senha123", "senha123")
+	_checar(bool(r["ok"]) and cliente.logado_online() and banco.has("localheroi"),
+		"conta local deve poder ativar explicitamente a mesma identidade no servidor")
+	r = await cliente.entrar("Saint", "senha123")
+	_checar(bool(r["ok"]) and cliente.logado_online(), "nome vinculado deve autenticar online")
 	sem_rede = true
 	r = await cliente.salvar_progresso({"xp": 900, "gold": 260}, "Pioneiro da Ascensão")
 	_checar(bool(r["ok"]) and r["modo"] == "offline", "sem rede, progresso tinha que ficar na fila")
 	r = await cliente.entrar("saint@teste.com", "senha123")
-	_checar(bool(r["ok"]) and r["modo"] == "offline" and r["nome"] == "Saint",
-		"sem rede, login tinha que cair na conta local espelhada")
+	_checar(not bool(r["ok"]) and r["erro"] == "sem_conexao" and not cliente.logado_online(),
+		"sem rede, login online precisa mostrar erro e não abrir perfil local")
 	sem_rede = false
 	r = await cliente.entrar("saint@teste.com", "senha123")
 	_checar(bool(r["ok"]) and int(banco["saint"]["progresso"].get("xp", 0)) == 900,
@@ -194,17 +229,34 @@ func _rodar() -> void:
 	SUPA.sessao["access_token"] = "velho"
 	vencido = true
 	_checar(bool((await cliente.carregar_perfil())["ok"]), "login vencido tinha que renovar sozinho")
+	# Dois pedidos simultâneos com o mesmo JWT expirado só podem rotacionar uma vez.
+	SUPA.sessao["access_token"] = "velho-outra-vez"
+	var renovacoes_antes := renovacoes
+	atrasar_refresh = true
+	var resultados: Array = []
+	(func(): resultados.append(await cliente.carregar_perfil())).call()
+	(func(): resultados.append(await cliente.carregar_perfil())).call()
+	for i in range(20):
+		if resultados.size() == 2:
+			break
+		await process_frame
+	_checar(resultados.size() == 2 and resultados.all(func(x): return x["ok"]) and renovacoes == renovacoes_antes + 1,
+		"dois pedidos simultâneos precisam compartilhar uma única renovação")
+	atrasar_refresh = false
 	vencido = false
-	# entrar com a nuvem atrasada não apaga o que foi jogado neste PC, e sobe o que faltava
+	# Cache local nunca vence o servidor, nem por XP maior ou empatado.
 	contas.save_profile("Saint", {"xp": 1500, "gold": 70})
 	cliente._apagar_pendente()
 	r = await cliente.entrar("saint@teste.com", "senha123")
-	_checar(int(contas.get_profile("Saint").get("xp", 0)) == 1500 and int(banco["saint"]["progresso"].get("xp", 0)) == 1500,
-		"login com a nuvem atrasada apagou o progresso do PC")
-	# XP empatado: a skin equipada no hub depois da última partida não pode voltar atrás
-	contas.save_profile("Saint", {"xp": 1500, "gold": 70, "equip": {"skin": "skin_atlas_alpha"}})
+	_checar(int(contas.get_profile("Saint").get("xp", 0)) == 900 and int(banco["saint"]["progresso"].get("xp", 0)) == 900,
+		"XP local maior não pode substituir a nuvem")
+	# O servidor recebeu uma skin em outro PC, enquanto existe gravação antiga pendente neste.
+	cliente._guardar_pendente("Saint", {"xp": 1500, "gold": 70, "colecao": []}, "")
+	banco["saint"]["progresso"]["colecao"] = ["skin_atlas_alpha"]
+	banco["saint"]["versao"] += 1
 	r = await cliente.entrar("saint@teste.com", "senha123")
-	_checar(str(banco["saint"]["progresso"].get("equip", {}).get("skin", "")) == "skin_atlas_alpha", "empate de XP desfez o que mudou no hub")
+	_checar("skin_atlas_alpha" in contas.get_profile("Saint").get("colecao", []) and "skin_atlas_alpha" in banco["saint"]["progresso"].get("colecao", []),
+		"fila antiga não pode apagar skin entregue pelo servidor")
 	# e com a nuvem adiantada (jogou em outro PC) vale a nuvem
 	banco["saint"]["progresso"] = {"xp": 2000, "gold": 5}
 	r = await cliente.entrar("saint@teste.com", "senha123")
@@ -217,6 +269,31 @@ func _rodar() -> void:
 	contas.forget()
 	await cliente.ao_entrar_conta("Saint")
 	_checar(not cliente.tem_sessao_lembrada("Saint"), "sem Lembrar de mim a sessão não pode ficar guardada")
+	_checar(cliente.logado_online(), "sem Lembrar de mim não pode perder a sessão ativa")
+	var hub := HubTeste.new()
+	hub.supabase = cliente
+	var presente: Dictionary = await COD.resgatar(hub, "CODIGO-TESTE")
+	_checar(presente["ok"] and "skin_atlas_alpha" in hub.prof["colecao"] and resgates == 1,
+		"presente de skin deve resgatar sem Lembrar de mim")
+	await COD.resgatar(hub, "CODIGO-TESTE")
+	_checar(hub.prof["colecao"].count("skin_atlas_alpha") == 1 and hub.prof["entregas_codigo"].size() == 1,
+		"recibo repetido não pode duplicar a skin")
+	hub.acc_name = "OutraConta"
+	var antes := resgates
+	presente = await COD.resgatar(hub, "OUTRO-CODIGO")
+	_checar(not presente["ok"] and presente["motivo"] == "conta_diferente" and resgates == antes,
+		"token de outra conta não pode consumir um presente")
+	hub.acc_name = "Saint"
+	cliente.lembrar_sessao("Saint")
+	SUPA.sessao["refresh_token"] = "revogado"
+	SUPA.sessao["access_token"] = "expirado"
+	vencido = true
+	var revogado: Dictionary = await cliente.carregar_perfil()
+	_checar(not revogado["ok"] and not cliente.logado_online() and not cliente.tem_sessao_lembrada("Saint"),
+		"refresh revogado deve encerrar sessão e remover a persistência")
+	vencido = false
+	r = await cliente.entrar("saint@teste.com", "senha123")
+	_checar(bool(r["ok"]), "novo login após refresh revogado")
 	cliente.lembrar_sessao("Saint")
 	await cliente.sair()
 	_checar(not cliente.tem_sessao_lembrada("Saint") and not cliente.logado_online(), "sair tinha que esquecer a conta online")

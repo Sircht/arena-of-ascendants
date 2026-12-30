@@ -19,7 +19,7 @@ static func rodar(sim) -> Array:
 	_p = []
 	var antes := {"prof": sim.prof, "acc_name": sim.acc_name, "transporte": sim.supabase.transporte,
 		"sessao": sim.supabase.sessao, "perfil": sim.supabase.perfil, "state": sim.state, "fila": sim.supabase.fila_path}
-	sim.acc_name = ""       # sem conta local: o teste não grava nada no disco
+	sim.acc_name = "Teste"  # identidade do servidor falso; não é uma conta real
 	sim.state = "hub"
 	sim.supabase.fila_path = "user://teste_codigos_fila.cfg"
 	_sem_validacao_local()
@@ -168,7 +168,7 @@ static func _retomar_no_resgate(sim) -> void:
 	_entrou_uma_vez(sim, "resgate retomando sessão")
 	sim.supabase.esquecer_sessao()
 	sim.supabase.sessao_path = caminho_antes
-	sim.acc_name = ""
+	sim.acc_name = "Teste"
 
 
 # o login do Supabase vence em uma hora: renova e tenta de novo, sem pedir para o jogador entrar outra vez
@@ -219,7 +219,7 @@ static func _painel(sim) -> void:
 		_falha("o campo do código aparece por cima da janela aberta")
 	if P.click(sim, r, Vector2(5, 5)):
 		_falha("o painel engoliu clique de fora")
-	for motivo in ["invalido", "ja_seu", "bloqueado", "indisponivel", "erro", "rede", "sem_conta", "sem_sessao_salva", "sessao_vencida", "conta_diferente", "sessao", "senha_recusada"]:
+	for motivo in ["invalido", "ja_seu", "bloqueado", "indisponivel", "erro", "rede", "sem_conta", "sem_sessao_salva", "sessao_vencida", "conta_diferente", "sessao"]:
 		if P.mensagem({"ok": false, "motivo": motivo, "ate": 0}).begins_with("codigo."):
 			_falha("motivo %s sem texto" % motivo)
 
