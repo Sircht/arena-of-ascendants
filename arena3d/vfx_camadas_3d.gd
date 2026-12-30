@@ -80,11 +80,20 @@ func atualizar(cena, dt: float) -> void:
 				_cancelar(p["m"], str(p["chave"]))
 			else:
 				_nascer(p)
-	_continuar(sim, passo)
-	for e in _vivos:
+	if not _continuos.is_empty() or not sim.fx.skills.niveis.is_empty():
+		_continuar(sim, passo)
+	# Compactação estável: só desloca elementos após a primeira expiração.
+	var destino := 0
+	for i in range(_vivos.size()):
+		var e: Dictionary = _vivos[i]
 		e["t"] = float(e["t"]) + passo
 		_andar(e, clampf(float(e["t"]) / float(e["vida"]), 0.0, 1.0), passo)
-	_vivos = _vivos.filter(_manter)
+		if _manter(e):
+			if destino != i:
+				_vivos[destino] = e
+			destino += 1
+	if destino < _vivos.size():
+		_vivos.resize(destino)
 
 
 func limpar() -> void:
