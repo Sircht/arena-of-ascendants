@@ -16,8 +16,8 @@ extends Node
 #   avisa no log e tenta de novo no próximo salvamento.
 # - Configuração em data/supabase.json (URL + chave publishable, que é pública).
 #   NUNCA coloque chave service_role/secret no jogo: ela ignora o RLS.
-# - Desligado ou sem internet: cai para as contas locais (nucleo/accounts.gd),
-#   o jogo continua abrindo e o progresso fica na fila para sincronizar depois.
+# - Conta local só quando o jogador escolhe jogar offline ou o online está desligado.
+#   Uma recusa de autenticação nunca abre o hub automaticamente.
 #
 # Todas as funções devolvem Dictionary: {"ok": bool, "erro": código, "modo":
 # "online"|"offline", "nome": nome do herói, "perfil": {...}, "aviso": código}.
@@ -36,6 +36,9 @@ var modo := "offline"             # online | offline
 # Estáticos: a partida 3D troca de cena e recria este cliente; a conta online continua aberta.
 static var senha_recusada := false   # o servidor recusou a senha e a entrada valeu so neste PC (aba Admin)
 static var sessao := {}           # {access_token, refresh_token, user_id, email}
+static var _geracao := 0           # invalida respostas de uma sessão anterior
+var _renovando := false
+var _retomando := false
 static var perfil := {}           # linha da tabela perfis da conta logada
 var fila_path := ARQ_FILA
 var sessao_path := ARQ_SESSAO
@@ -144,9 +147,22 @@ static func _resultado(ok: bool, erro: String, modo_: String, nome: String = "",
 # Devolve {"codigo": HTTP (0 = sem rede), "dados": Variant}. O teste troca o transporte.
 # O login do Supabase vence em uma hora: pedido da conta recusado com 401 renova e tenta uma vez.
 func _requisicao(metodo: String, caminho: String, corpo: Dictionary = {}, autenticado := false, preferencia := "return=representation") -> Dictionary:
+	var geracao := _geracao
+	var token := str(sessao.get("access_token", ""))
+	if autenticado and not logado_online():
+		return {"codigo": 401, "dados": {}}
 	var r := await _enviar(metodo, caminho, corpo, autenticado, preferencia)
-	if autenticado and int(r["codigo"]) == 401 and await _renovar_sessao():
-		r = await _enviar(metodo, caminho, corpo, autenticado, preferencia)
+	if autenticado and geracao != _geracao:
+		return {"codigo": 401, "dados": {}}
+	if autenticado and int(r["codigo"]) == 401:
+		if await _renovar_sessao(token) and geracao == _geracao:
+			r = await _enviar(metodo, caminho, corpo, autenticado, preferencia)
+		if geracao != _geracao:
+			return {"codigo": 401, "dados": {}}
+	if autenticado and int(r["codigo"]) == 0:
+		_mudar_modo("offline")
+	elif autenticado and int(r["codigo"]) >= 200 and int(r["codigo"]) < 300:
+		_mudar_modo("online")
 	return r
 
 
@@ -160,10 +176,12 @@ func _enviar(metodo: String, caminho: String, corpo: Dictionary, autenticado: bo
 	var token := str(sessao.get("access_token", "")) if autenticado else chave
 	var cabecalhos := PackedStringArray([
 		"apikey: " + chave,
-		"Authorization: Bearer " + (token if token != "" else chave),
 		"Content-Type: application/json",
 		"Prefer: " + preferencia,
 	])
+	# Chave publishable não é JWT; o gateway a recebe no apikey.
+	if autenticado or not chave.begins_with("sb_publishable_"):
+		cabecalhos.append("Authorization: Bearer " + token)
 	var metodos := {"GET": HTTPClient.METHOD_GET, "POST": HTTPClient.METHOD_POST,
 		"PATCH": HTTPClient.METHOD_PATCH, "DELETE": HTTPClient.METHOD_DELETE}
 	var texto := "" if corpo.is_empty() else JSON.stringify(corpo)
@@ -250,22 +268,30 @@ func cadastrar(email: String, nome: String, senha: String, senha2: String) -> Di
 	for e in [validar_email(email), validar_nome(nome), validar_senha(senha, senha2)]:
 		if e != "":
 			return _resultado(false, e, modo, nome)
-	# Conta que já existe neste PC não vira uma segunda identidade online.
-	if contas_locais != null and contas_locais.name_by_email(email) != "":
-		return _resultado(false, "email_em_uso", modo, nome)
-	if contas_locais != null and contas_locais.exists(nome):
-		return _resultado(false, "nome_em_uso", modo, nome)
+	# Permite ativar a mesma conta local, por escolha explícita em Criar conta.
+	# Nunca troca e-mail/nome nem cria outra identidade para um cadastro local.
+	if contas_locais != null:
+		var dono: String = contas_locais.name_by_email(email)
+		var existe: bool = contas_locais.exists(nome)
+		if dono != "" and dono.to_lower() != nome.to_lower():
+			return _resultado(false, "email_em_uso", modo, nome)
+		if existe:
+			if not configurado() or dono == "" or str(contas_locais.email_of(nome)).to_lower() != email:
+				return _resultado(false, "nome_em_uso", modo, nome)
+			var local: Dictionary = contas_locais.login_ident(email, senha)
+			if local.get("erro", "") != "":
+				return _resultado(false, str(local["erro"]), modo, nome)
 	if not configurado():
 		return _cadastrar_local(email, nome, senha, senha2, "nome_pendente")
 	var disp := await nome_disponivel(nome)
 	if not disp["ok"]:
-		if disp["modo"] == "offline" and disp["erro"] == "sem_conexao":
-			return _cadastrar_local(email, nome, senha, senha2, "nome_pendente")
 		return disp
+	_limpar_sessao()
+	esquecer_sessao()
 	var r := await _requisicao("POST", "/auth/v1/signup",
 		{"email": email, "password": senha, "data": {"nome": nome}})
 	if int(r["codigo"]) == 0:
-		return _cadastrar_local(email, nome, senha, senha2, "nome_pendente") if _fallback() else _resultado(false, "sem_conexao", "online", nome)
+		return _resultado(false, "sem_conexao", "offline", nome)
 	if int(r["codigo"]) < 200 or int(r["codigo"]) >= 300:
 		return _resultado(false, codigo_de_erro(int(r["codigo"]), r["dados"]), "online", nome)
 	_guardar_sessao(r["dados"] if r["dados"] is Dictionary else {})
@@ -277,6 +303,7 @@ func cadastrar(email: String, nome: String, senha: String, senha2: String) -> Di
 		return _resultado(true, "", "online", nome, {}, "confirme_email")
 	var p := await _garantir_perfil(nome)
 	if not p["ok"]:
+		_limpar_sessao()
 		return p
 	_mudar_modo("online")
 	return _resultado(true, "", "online", nome, perfil)
@@ -284,6 +311,8 @@ func cadastrar(email: String, nome: String, senha: String, senha2: String) -> Di
 
 func entrar(email: String, senha: String) -> Dictionary:
 	senha_recusada = false
+	_limpar_sessao()
+	esquecer_sessao()
 	email = email.strip_edges()
 	if email == "":
 		return _resultado(false, "preencha_email", modo)
@@ -292,32 +321,36 @@ func entrar(email: String, senha: String) -> Dictionary:
 	if not configurado():
 		return _entrar_local(email, senha)
 	if not ("@" in email):
-		# Conta antiga entrava pelo nome: sem e-mail não há login online, usa o local.
-		return _entrar_local(email, senha)
+		# Nome de conta espelhada: autentica com o e-mail vinculado, não com o hash local.
+		var vinculado: String = contas_locais.email_of(email) if contas_locais != null else ""
+		if vinculado == "":
+			return _entrar_local(email, senha)
+		email = vinculado
 	var e := validar_email(email)
 	if e != "":
 		return _resultado(false, e, "online")
+	var geracao := _geracao
 	var r := await _requisicao("POST", "/auth/v1/token?grant_type=password",
 		{"email": email.to_lower(), "password": senha})
+	if geracao != _geracao:
+		return _resultado(false, "erro_servidor", "offline")
 	if int(r["codigo"]) == 0:
-		return _entrar_local(email, senha, "sem_conexao") if _fallback() else _resultado(false, "sem_conexao", "online")
+		return _resultado(false, "sem_conexao", "offline")
 	if int(r["codigo"]) < 200 or int(r["codigo"]) >= 300:
-		var erro_online := codigo_de_erro(int(r["codigo"]), r["dados"])
-		# Conta criada antes do Supabase só existe neste PC: o online recusa como
-		# senha incorreta, mas a senha certa local tem que entrar (fallback).
-		# Senha errada nos dois continua recusada, com o erro local e o bloqueio.
-		if erro_online == "senha_incorreta" and _fallback() and contas_locais.name_by_ident(email) != "":
-			var so_aqui := _entrar_local(email, senha)
-			senha_recusada = bool(so_aqui["ok"])
-			return so_aqui
-		return _resultado(false, erro_online, "online")
+		return _resultado(false, codigo_de_erro(int(r["codigo"]), r["dados"]), "offline")
 	_guardar_sessao(r["dados"] if r["dados"] is Dictionary else {})
+	if not logado_online():
+		_limpar_sessao()
+		return _resultado(false, "erro_servidor", "offline")
 	var p := await carregar_perfil()
 	if not p["ok"] and p["erro"] == "perfil_sem_nome":
 		var pendente := str(sessao.get("nome_pendente", ""))
 		if pendente != "":
 			p = await _garantir_perfil(pendente)
+	if geracao != _geracao:
+		return _resultado(false, "erro_servidor", "offline")
 	if not p["ok"]:
+		_limpar_sessao()
 		return p
 	var nome := str(perfil.get("nome", ""))
 	_espelhar_local(email.to_lower(), nome, senha)
@@ -326,7 +359,17 @@ func entrar(email: String, senha: String) -> Dictionary:
 	await sincronizar_pendente()
 	if perfil.get("progresso", {}) is Dictionary and not perfil.get("progresso", {}).is_empty():
 		await _espelhar_tabelas(perfil["progresso"])
+	if geracao != _geracao or not logado_online():
+		return _resultado(false, "erro_servidor", "offline")
 	return _resultado(true, "", "online", nome, perfil)
+
+
+## Só a ação explícita "Jogar offline" chama este caminho.
+func entrar_offline(ident: String, senha: String) -> Dictionary:
+	if not _fallback():
+		return _resultado(false, "sem_conexao", "offline")
+	_limpar_sessao()
+	return _entrar_local(ident, senha)
 
 
 func sair() -> void:
@@ -335,6 +378,11 @@ func sair() -> void:
 		# sem esperar a resposta: quem entrar logo depois não pode perder a sessão nova.
 		# scope=local: sair aqui não derruba a conta em outro computador.
 		_enviar("POST", "/auth/v1/logout?scope=local", {}, true, "return=minimal")
+	_limpar_sessao()
+
+
+func _limpar_sessao() -> void:
+	_geracao += 1
 	sessao = {}
 	perfil = {}
 	_mudar_modo("offline")
@@ -348,7 +396,8 @@ func lembrar_sessao(nome: String) -> void:
 	var cf := ConfigFile.new()
 	cf.set_value("sessao", "nome", nome)
 	cf.set_value("sessao", "refresh_token", str(sessao["refresh_token"]))
-	cf.save_encrypted_pass(sessao_path, _cifra())
+	if cf.save_encrypted_pass(sessao_path, _cifra()) != OK:
+		push_warning("supabase: não foi possível guardar a sessão online neste PC")
 
 
 func esquecer_sessao() -> void:
@@ -394,9 +443,12 @@ func retomar_sessao(nome: String) -> bool:
 ## guardado com "Lembrar de mim". Devolve {ok, motivo} com o motivo real quando não dá:
 ## sem_sessao_salva (entrou só neste PC), sessao_vencida, conta_diferente, rede, indisponivel ou erro.
 func tentar_sessao_online(nome: String) -> Dictionary:
+	if _retomando:
+		var retomada := await _retomar_sessao_motivo(nome)
+		return {"ok": retomada == "", "motivo": retomada}
 	if logado_online():
 		var dono := str(perfil.get("nome", ""))
-		if dono == "" or dono.to_lower() == nome.to_lower():
+		if dono != "" and dono.to_lower() == nome.to_lower():
 			return {"ok": true, "motivo": ""}
 		return {"ok": false, "motivo": "conta_diferente"}
 	if not configurado():
@@ -411,13 +463,29 @@ func tentar_sessao_online(nome: String) -> Dictionary:
 
 
 func _retomar_sessao_motivo(nome: String) -> String:
+	var geracao := _geracao
+	while _retomando:
+		await get_tree().process_frame
+		if geracao != _geracao:
+			return "conta_diferente"
+	if logado_online():
+		return "" if str(perfil.get("nome", "")).to_lower() == nome.to_lower() else "conta_diferente"
+	_retomando = true
+	var motivo := await _retomar_sessao_impl(nome)
+	_retomando = false
+	return motivo
+
+
+func _retomar_sessao_impl(nome: String) -> String:
 	if not configurado():
 		return "indisponivel"
 	if not tem_sessao_lembrada(nome):
 		return "sem_sessao_salva"
-	var r := await _requisicao("POST", "/auth/v1/token?grant_type=refresh_token", {"refresh_token": _sessao_lembrada()["refresh_token"]})
+	var salva := _sessao_lembrada()
+	var geracao := _geracao
+	var r := await _requisicao("POST", "/auth/v1/token?grant_type=refresh_token", {"refresh_token": salva["refresh_token"]})
 	var http := int(r["codigo"])
-	if not tem_sessao_lembrada(nome) or logado_online():
+	if geracao != _geracao or _sessao_lembrada() != salva or logado_online():
 		return "conta_diferente"            # saiu ou trocou de conta enquanto esperava
 	if http == 0:
 		return "rede"
@@ -427,22 +495,24 @@ func _retomar_sessao_motivo(nome: String) -> String:
 	if http != 200 or not r["dados"] is Dictionary:
 		return "erro"
 	_guardar_sessao(r["dados"])
+	if not logado_online() or str(sessao.get("refresh_token", "")) == "":
+		_limpar_sessao()
+		return "erro"
 	lembrar_sessao(nome)    # o Supabase troca o código a cada uso
 	var p := await carregar_perfil()
 	if not logado_online():
 		return "conta_diferente"            # saiu da conta enquanto esperava
 	if not p["ok"]:
-		sessao = {}
-		perfil = {}
+		_limpar_sessao()
 		return "rede" if str(p.get("erro", "")) == "sem_conexao" else "erro"
 	if str(p["nome"]).to_lower() != nome.to_lower():
-		sessao = {}
-		perfil = {}
+		esquecer_sessao()
+		_limpar_sessao()
 		return "conta_diferente"
 	_acertar_progresso()
 	_mudar_modo("online")
 	await sincronizar_pendente()
-	return ""
+	return "" if geracao == _geracao and logado_online() else "conta_diferente"
 
 
 # Esqueci a senha online: o Supabase manda o e-mail de redefinição.
@@ -480,7 +550,12 @@ func carregar_perfil() -> Dictionary:
 	var linhas: Array = r["dados"] if r["dados"] is Array else []
 	if linhas.is_empty():
 		return _resultado(false, "perfil_sem_nome", "online")
-	perfil = linhas[0] if linhas[0] is Dictionary else {}
+	var linha: Dictionary = linhas[0] if linhas[0] is Dictionary else {}
+	if str(linha.get("nome", "")) == "":
+		return _resultado(false, "perfil_sem_nome", "online")
+	if str(linha.get("id", sessao.get("user_id", ""))) != str(sessao.get("user_id", "")):
+		return _resultado(false, "erro_servidor", "offline")
+	perfil = linha
 	return _resultado(true, "", "online", str(perfil.get("nome", "")), perfil)
 
 
@@ -769,17 +844,36 @@ func cargo_definir(nome: String, cargo: String) -> Dictionary:
 		return {"ok": false, "erro": codigo_de_erro(int(r.get("codigo", 0)), r.get("dados", {}))}
 	return {"ok": true, "msg": str(r.get("dados", ""))}
 
-func _renovar_sessao() -> bool:
+func _renovar_sessao(token_anterior: String = "") -> bool:
+	var geracao := _geracao
+	while _renovando:
+		await get_tree().process_frame
+		if geracao != _geracao:
+			return false
+	# Outro pedido já renovou o mesmo token: não rotaciona novamente.
+	if token_anterior != "" and token_anterior != str(sessao.get("access_token", "")):
+		return logado_online()
 	var conta := str(sessao.get("user_id", ""))
-	if str(sessao.get("refresh_token", "")) == "":
+	var refresh := str(sessao.get("refresh_token", ""))
+	if conta == "" or refresh == "":
 		return false
-	var r := await _requisicao("POST", "/auth/v1/token?grant_type=refresh_token", {"refresh_token": str(sessao["refresh_token"])})
-	if conta != str(sessao.get("user_id", "")):
-		return false   # trocou de conta enquanto esperava
-	if int(r["codigo"]) != 200 or not r["dados"] is Dictionary or str(r["dados"].get("access_token", "")) == "":
+	_renovando = true
+	var r := await _requisicao("POST", "/auth/v1/token?grant_type=refresh_token", {"refresh_token": refresh})
+	_renovando = false
+	if geracao != _geracao or conta != str(sessao.get("user_id", "")):
 		return false
-	sessao["access_token"] = str(r["dados"]["access_token"])
-	sessao["refresh_token"] = str(r["dados"].get("refresh_token", ""))
+	if int(r["codigo"]) in [400, 401, 403]:
+		esquecer_sessao()
+		_limpar_sessao()
+		return false
+	if int(r["codigo"]) != 200 or not r["dados"] is Dictionary:
+		return false
+	var dados: Dictionary = r["dados"]
+	var usuario: Dictionary = dados.get("user", {}) if dados.get("user", {}) is Dictionary else {}
+	if str(usuario.get("id", "")) != conta or str(dados.get("access_token", "")) == "" or str(dados.get("refresh_token", "")) == "":
+		return false
+	sessao["access_token"] = str(dados["access_token"])
+	sessao["refresh_token"] = str(dados["refresh_token"])
 	if tem_sessao_lembrada(str(perfil.get("nome", ""))):
 		lembrar_sessao(str(perfil["nome"]))
 	return true
