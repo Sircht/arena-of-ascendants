@@ -14,6 +14,7 @@ const TX := preload("res://interface/hub/textos.gd")
 const D := preload("res://interface/hub/dados.gd")
 const MINI := preload("res://interface/hub/miniaturas.gd")
 const PALCO := preload("res://interface/hub/palco.gd")
+const FF := preload("res://interface/filtro_funcao.gd")   # classes do herói, Mori tem duas
 const CAMPOS := preload("res://interface/hub/campos.gd")
 const ANIM := preload("res://interface/hub/personagens_animacao.gd")
 
@@ -130,7 +131,7 @@ static func lista(g) -> Array:
 	for cls in g.ORDER:
 		var d: Dictionary = g.BAL.get(cls, {})
 		var nome := D.COL._normalizar(D.nome_heroi(g, cls))
-		var alvo := " ".join([nome, D.COL._normalizar(str(d.get("nome", ""))), D.COL._normalizar(str(d.get("papel", "")))])
+		var alvo := " ".join([nome, D.COL._normalizar(str(d.get("nome", ""))), D.COL._normalizar(" ".join(FF.papeis_de(d)))])
 		if q == "" or alvo.contains(q):
 			pares.append([nome, cls])
 	pares.sort()
@@ -249,7 +250,7 @@ static func _ficha(g, cls: String, d: Dictionary) -> void:
 	C.divisor(g, x, x + w, 200, true)
 	var ex := x
 	var vistos: Array = []
-	for t in [str(d.get("nome", "")), str(d.get("papel", ""))]:
+	for t in [str(d.get("nome", ""))] + FF.papeis_de(d):
 		if t == "" or t in vistos:
 			continue
 		vistos.append(t)

@@ -3,6 +3,7 @@ extends RefCounted
 # A cor da interface é independente da família usada nos efeitos 3D.
 
 const IDIOMA := preload("res://interface/idioma.gd")
+const CORES := preload("res://interface/cores_leitura.gd")
 const CAMINHO := "res://data/status_personagem.json"
 const ICONES_V1 := {
 	"stun": preload("res://assets/ui/status_v1/stun.svg"),
@@ -215,7 +216,7 @@ static func desenhar(g, m, anchor: Vector2, bw: float, by: float, fonte: Font, n
 	desenhar_icone(g, principal.icone_ui, centro, icone_w * 0.5, cor)
 	var pos := Vector2(esquerda + icone_w + respiro, by - 12.0)
 	g.draw_string_outline(fonte, pos, texto, HORIZONTAL_ALIGNMENT_LEFT, tw, tam, int(e.sombra_contorno_px), sombra)
-	g.draw_string(fonte, pos, texto, HORIZONTAL_ALIGNMENT_LEFT, tw, tam, Color.WHITE)
+	g.draw_string(fonte, pos, texto, HORIZONTAL_ALIGNMENT_LEFT, tw, tam, CORES.cor_nome())
 	var alt := float(e.barra_altura_px)
 	var yb := by - alt - float(e.barra_respiro_px)
 	var bx := anchor.x - bw * 0.5

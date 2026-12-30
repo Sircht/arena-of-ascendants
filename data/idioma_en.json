@@ -1,12 +1,12 @@
 {
   "_LEIA": "Tradução para inglês. Chave = texto em português como está no jogo; valor = inglês. %d = número, %s = texto (entram na mesma ordem). Veja interface/idioma.gd.",
   "textos": {
+    "LUZ": "LIGHT",
+    "ACELERAÇÃO": "HASTE",
     "LENTO": "SLOWED",
     "MENOS CURA": "HEALING REDUCED",
     "IMPARÁVEL": "UNSTOPPABLE",
     "CONTRA-ATAQUE": "COUNTERATTACK",
-    "LUZ": "LIGHT",
-    "ACELERAÇÃO": "HASTE",
     "Arena dos Anéis": "Arena of Rings",
     "DISPUTA DAS RUNAS": "RUNE DISPUTE",
     "Disputa das Runas": "Rune Dispute",
@@ -289,7 +289,7 @@
     "ATACAR": "ATTACK",
     "Ataque básico": "Basic attack",
     "Atirador de Elite": "Sharpshooter",
-    "Atiradora": "Marksman",
+    "Atirador": "Marksman",
     "ATIVA!": "ACTIVE!",
     "ATIVA! ": "ACTIVE! ",
     "ATIVO": "ACTIVE",
