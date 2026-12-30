@@ -16,8 +16,8 @@ extends Node
 #   avisa no log e tenta de novo no próximo salvamento.
 # - Configuração em data/supabase.json (URL + chave publishable, que é pública).
 #   NUNCA coloque chave service_role/secret no jogo: ela ignora o RLS.
-# - Conta local só quando o jogador escolhe jogar offline ou o online está desligado.
-#   Uma recusa de autenticação nunca abre o hub automaticamente.
+# - Conta local apenas com o online desligado explicitamente (ambiente de desenvolvimento).
+#   Em produção exige Auth e carrega o perfil remoto; o PC é cache/fila, não outra conta.
 #
 # Todas as funções devolvem Dictionary: {"ok": bool, "erro": código, "modo":
 # "online"|"offline", "nome": nome do herói, "perfil": {...}, "aviso": código}.
@@ -53,8 +53,8 @@ func _init(contas = null, config_extra: Dictionary = {}) -> void:
 
 
 static func _ler_config() -> Dictionary:
-	var base := {"ligado": false, "url": "", "chave_publica": "", "timeout_s": 8,
-		"fallback_offline": true, "tabela_perfis": "perfis", "tabela_progresso": "progresso",
+	var base := {"ligado": true, "url": "", "chave_publica": "", "timeout_s": 8,
+		"fallback_offline": false, "tabela_perfis": "perfis", "tabela_progresso": "progresso",
 		"tabela_inventario": "inventario", "tabela_ranking": "ranking", "view_ranking": "ranking_publico",
 		"nomes_reservados": ["admin", "administrador", "moderador", "gm", "sistema", "bot", "voce", "you"],
 		"nome_min": 3, "nome_max": 16, "senha_min": 6, "senha_max": 32}
@@ -249,12 +249,11 @@ func nome_disponivel(n: String) -> Dictionary:
 	if e != "":
 		return _resultado(false, e, modo, n.strip_edges())
 	if not configurado():
+		if bool(config.get("ligado", true)):
+			return _resultado(false, "servidor_indisponivel", "offline", n.strip_edges())
 		var livre_local: bool = contas_locais == null or not contas_locais.exists(n)
 		return _resultado(livre_local, "" if livre_local else "nome_em_uso", "offline", n.strip_edges(), {}, "nome_pendente")
 	var r := await _requisicao("POST", "/rest/v1/rpc/nome_disponivel", {"p_nome": n.strip_edges()})
-	if int(r["codigo"]) == 0 and _fallback():
-		var livre_local: bool = not contas_locais.exists(n)
-		return _resultado(livre_local, "" if livre_local else "nome_em_uso", "offline", n.strip_edges(), {}, "nome_pendente")
 	if int(r["codigo"]) < 200 or int(r["codigo"]) >= 300:
 		return _resultado(false, codigo_de_erro(int(r["codigo"]), r["dados"]), "online", n.strip_edges())
 	var livre := bool(r["dados"]) if r["dados"] is bool else false
@@ -282,6 +281,8 @@ func cadastrar(email: String, nome: String, senha: String, senha2: String) -> Di
 			if local.get("erro", "") != "":
 				return _resultado(false, str(local["erro"]), modo, nome)
 	if not configurado():
+		if bool(config.get("ligado", true)):
+			return _resultado(false, "servidor_indisponivel", "offline", nome)
 		return _cadastrar_local(email, nome, senha, senha2, "nome_pendente")
 	var disp := await nome_disponivel(nome)
 	if not disp["ok"]:
@@ -305,6 +306,7 @@ func cadastrar(email: String, nome: String, senha: String, senha2: String) -> Di
 	if not p["ok"]:
 		_limpar_sessao()
 		return p
+	_espelhar_progresso_local()
 	_mudar_modo("online")
 	return _resultado(true, "", "online", nome, perfil)
 
@@ -319,12 +321,14 @@ func entrar(email: String, senha: String) -> Dictionary:
 	if senha == "":
 		return _resultado(false, "digite_senha", modo)
 	if not configurado():
+		if bool(config.get("ligado", true)):
+			return _resultado(false, "servidor_indisponivel", "offline")
 		return _entrar_local(email, senha)
 	if not ("@" in email):
 		# Nome de conta espelhada: autentica com o e-mail vinculado, não com o hash local.
 		var vinculado: String = contas_locais.email_of(email) if contas_locais != null else ""
 		if vinculado == "":
-			return _entrar_local(email, senha)
+			return _resultado(false, "email_invalido", "offline")
 		email = vinculado
 	var e := validar_email(email)
 	if e != "":
@@ -362,14 +366,6 @@ func entrar(email: String, senha: String) -> Dictionary:
 	if geracao != _geracao or not logado_online():
 		return _resultado(false, "erro_servidor", "offline")
 	return _resultado(true, "", "online", nome, perfil)
-
-
-## Só a ação explícita "Jogar offline" chama este caminho.
-func entrar_offline(ident: String, senha: String) -> Dictionary:
-	if not _fallback():
-		return _resultado(false, "sem_conexao", "offline")
-	_limpar_sessao()
-	return _entrar_local(ident, senha)
 
 
 func sair() -> void:
@@ -567,18 +563,15 @@ func _garantir_perfil(nome: String) -> Dictionary:
 		return atual
 	if atual["erro"] != "perfil_sem_nome":
 		return atual
-	var progresso_local := {}
-	if contas_locais != null and contas_locais.exists(nome):
-		progresso_local = contas_locais.get_profile(nome)
+	var progresso_inicial := {}
 	var corpo := {"id": str(sessao["user_id"]), "nome": nome,
-		"titulo": str(contas_locais.get_title(nome)) if contas_locais != null and contas_locais.exists(nome) else "",
-		"progresso": progresso_local}
+		"titulo": "", "progresso": progresso_inicial}
 	var r := await _requisicao("POST", "/rest/v1/" + _tabela(), corpo, true)
 	if int(r["codigo"]) < 200 or int(r["codigo"]) >= 300:
 		return _resultado(false, codigo_de_erro(int(r["codigo"]), r["dados"]), "online", nome)
 	var linhas: Array = r["dados"] if r["dados"] is Array else []
 	perfil = linhas[0] if not linhas.is_empty() and linhas[0] is Dictionary else corpo
-	await _espelhar_tabelas(progresso_local)
+	await _espelhar_tabelas(progresso_inicial)
 	return _resultado(true, "", "online", nome, perfil)
 
 
@@ -586,6 +579,8 @@ func _garantir_perfil(nome: String) -> Dictionary:
 # Sem rede, fica na fila e sincronizar_pendente() manda quando voltar.
 func salvar_progresso(progresso: Dictionary, titulo: String = "") -> Dictionary:
 	var nome := str(perfil.get("nome", ""))
+	if bool(config.get("ligado", true)) and (nome == "" or not logado_online()):
+		return _resultado(false, "sem_conexao", "offline")
 	if nome == "" and contas_locais != null:
 		nome = str(contas_locais.last_user)   # jogando sem a conta online: a fila guarda de quem é
 	if contas_locais != null and nome != "" and contas_locais.exists(nome):
@@ -611,6 +606,11 @@ func sincronizar_pendente() -> Dictionary:
 	if not _fila_e_minha(pendente):
 		return _resultado(true, "", modo, str(perfil.get("nome", "")), perfil)   # nunca sobe o progresso de outra conta
 	var versao := int(perfil.get("versao", 1))
+	if str(pendente.get("user_id", "")) != str(sessao.get("user_id", "")) or int(pendente.get("base_versao", -1)) != versao:
+		# Não substitui a conta online por um cache antigo, inclusive após resgate de skin.
+		_arquivar_pendente()
+		_espelhar_progresso_local()
+		return _resultado(false, "progresso_conflito", "online", str(perfil.get("nome", "")), perfil)
 	var corpo := {"progresso": pendente.get("progresso", {}), "versao": versao + 1}
 	if str(pendente.get("titulo", "")) != "":
 		corpo["titulo"] = str(pendente["titulo"])
@@ -625,8 +625,11 @@ func sincronizar_pendente() -> Dictionary:
 	if linhas.is_empty():
 		# Outra sessão salvou antes (versão mudou): recarrega e avisa, sem sobrescrever.
 		await carregar_perfil()
+		_arquivar_pendente()
+		_espelhar_progresso_local()
 		return _resultado(false, "progresso_conflito", "online", str(perfil.get("nome", "")), perfil)
 	perfil = linhas[0] if linhas[0] is Dictionary else perfil
+	_espelhar_progresso_local()
 	await _espelhar_tabelas(pendente.get("progresso", {}) if pendente.get("progresso", {}) is Dictionary else {})
 	_apagar_pendente()
 	_mudar_modo("online")
@@ -722,24 +725,9 @@ func _fila_e_minha(pendente: Dictionary) -> bool:
 	return str(pendente.get("nome", "")).to_lower() == str(perfil.get("nome", "")).to_lower()
 
 
-# Ao entrar: vale o progresso com mais XP, o deste PC ou o da conta. Empate: o deste PC, que pode ter
-# compra ou skin equipada no hub que ainda não subiu (menos em PC novo, sem XP: aí vale a conta).
-# Assim entrar online nunca apaga o que foi jogado aqui sem a conta.
+# Ao entrar, o perfil do servidor é a fonte de verdade. Só a fila de uma sessão
+# autenticada, com a MESMA versão do servidor, pode completar uma gravação interrompida.
 func _acertar_progresso() -> void:
-	var nome := str(perfil.get("nome", ""))
-	if contas_locais == null or nome == "" or not contas_locais.exists(nome):
-		return
-	var nuvem: Variant = perfil.get("progresso", {})
-	var xp_nuvem := int(nuvem.get("xp", 0)) if nuvem is Dictionary else 0
-	var local: Dictionary = contas_locais.get_profile(nome)
-	var xp_local := int(local.get("xp", 0))
-	var pendente := _ler_pendente()
-	var na_fila := not pendente.is_empty() and _fila_e_minha(pendente)
-	if xp_local > xp_nuvem or (xp_local == xp_nuvem and (na_fila or xp_local > 0)):
-		_guardar_pendente(nome, local, contas_locais.get_title(nome))
-		return
-	if na_fila:
-		_apagar_pendente()
 	_espelhar_progresso_local()
 
 
@@ -748,10 +736,10 @@ func _espelhar_progresso_local() -> void:
 		return
 	var nome := str(perfil.get("nome", ""))
 	var progresso = perfil.get("progresso", {})
-	if nome != "" and contas_locais.exists(nome) and progresso is Dictionary and not progresso.is_empty():
+	if nome != "" and contas_locais.exists(nome) and progresso is Dictionary:
 		contas_locais.save_profile(nome, progresso)
-	if nome != "" and contas_locais.exists(nome) and str(perfil.get("titulo", "")) != "":
-		contas_locais.set_title(nome, str(perfil["titulo"]))
+	if nome != "" and contas_locais.exists(nome):
+		contas_locais.set_title(nome, str(perfil.get("titulo", "")))
 
 
 func _mudar_modo(novo: String) -> void:
@@ -764,6 +752,8 @@ func _mudar_modo(novo: String) -> void:
 func _guardar_pendente(nome: String, progresso: Dictionary, titulo: String) -> void:
 	var cf := ConfigFile.new()
 	cf.set_value("pendente", "nome", nome)
+	cf.set_value("pendente", "user_id", str(sessao.get("user_id", "")))
+	cf.set_value("pendente", "base_versao", int(perfil.get("versao", -1)))
 	cf.set_value("pendente", "progresso", progresso)
 	cf.set_value("pendente", "titulo", titulo)
 	cf.set_value("pendente", "quando", int(Time.get_unix_time_from_system()))
@@ -775,8 +765,19 @@ func _ler_pendente() -> Dictionary:
 	if cf.load(fila_path) != OK or not cf.has_section("pendente"):
 		return {}
 	return {"nome": str(cf.get_value("pendente", "nome", "")),
+		"user_id": str(cf.get_value("pendente", "user_id", "")),
+		"base_versao": int(cf.get_value("pendente", "base_versao", -1)),
 		"progresso": cf.get_value("pendente", "progresso", {}),
 		"titulo": str(cf.get_value("pendente", "titulo", ""))}
+
+
+func _arquivar_pendente() -> void:
+	var origem := ProjectSettings.globalize_path(fila_path)
+	var destino := origem + ".conflito-" + str(Time.get_unix_time_from_system()) + "-" + str(Time.get_ticks_usec())
+	if DirAccess.copy_absolute(origem, destino) == OK:
+		_apagar_pendente()
+	else:
+		push_warning("supabase: não foi possível arquivar progresso em conflito")
 
 
 func _apagar_pendente() -> void:
