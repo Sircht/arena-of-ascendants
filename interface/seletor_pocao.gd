@@ -1,5 +1,5 @@
 extends RefCounted
-# SELETOR DE POÇÃO: as duas placas lado a lado (Cura e Escudo) da escolha de herói.
+# SELETOR DE POÇÃO: frasco equipado e janela de escolha da escolha de herói.
 # A mesma peça serve a tela contra bots (interface/ui_select.gd) e a da sala (interface/tela_selecao.gd).
 #
 # SÓ MOSTRA E GUARDA A ESCOLHA. O que cada poção faz fica em main.gd (use_pocao); os números escritos na
@@ -8,7 +8,7 @@ extends RefCounted
 
 const UI := preload("res://interface/ui.gd")
 const VAL := preload("res://rede/validacao.gd")
-const TIPOS := ["cura", "escudo"]
+const TIPOS := VAL.POCOES
 const NOMES := {"cura": "CURA", "escudo": "ESCUDO"}
 const COR := {"cura": Color(0.96, 0.31, 0.30), "escudo": Color(0.32, 0.68, 1.0)}
 const OURO := Color(0.98, 0.8, 0.4)
@@ -35,7 +35,7 @@ static func escolher(g, tipo: String) -> void:
 
 
 static func trocar(g) -> void:
-	escolher(g, "escudo" if g.my_pocao == "cura" else "cura")
+	escolher(g, TIPOS[(TIPOS.find(g.my_pocao) + 1) % TIPOS.size()])
 
 
 ## A última escolha guardada nas configurações; arquivo estragado ou antigo vira cura.
@@ -48,8 +48,8 @@ static func guardada(settings: Dictionary) -> String:
 static func efeito(g, tipo: String) -> String:
 	var pc: Dictionary = g.BAL.get("pocao", {})
 	if tipo == "escudo":
-		return UI.IDIOMA.t("%d%% da vida por %d s" % [roundi(float(pc.get("escudo_pct", 0.25)) * 100.0), roundi(float(pc.get("escudo_duracao", 4.0)))])
-	return UI.IDIOMA.t("%d%% da vida na hora" % roundi(float(pc.get("cura_pct", 0.30)) * 100.0))
+		return UI.IDIOMA.t("%d%% da vida por %d s" % [roundi(float(pc.get("escudo_pct", 0.30)) * 100.0), roundi(float(pc.get("escudo_duracao", 3.0)))])
+	return UI.IDIOMA.t("%d%% da vida na hora" % roundi(float(pc.get("cura_pct", 0.20)) * 100.0))
 
 
 static func dica(g) -> String:
@@ -113,3 +113,73 @@ static func _linhas(tela, f: Font, t: String, p: Vector2, cabe: float, tam: floa
 static func _chanfro(r: Rect2, k: float) -> PackedVector2Array:
 	return PackedVector2Array([r.position + Vector2(k, 0), Vector2(r.end.x, r.position.y), Vector2(r.end.x, r.end.y - k),
 		Vector2(r.end.x - k, r.end.y), Vector2(r.position.x, r.end.y), Vector2(r.position.x, r.position.y + k)])
+
+
+# Cada tela mantém a própria janela. O botão ocupa o espaço das duas placas antigas.
+var aberto := false
+
+
+func opcao(area: Rect2, i: int) -> Rect2:
+	var s := area.size.x / 272.0
+	var linhas := ceili(TIPOS.size() / 2.0)
+	var pos := Vector2((i % 2) * 140, -12 - (linhas - floori(i / 2.0)) * 68)
+	return Rect2(area.position + pos * s, Vector2(132, 58) * s)
+
+
+func clicar(g, area: Rect2, mp: Vector2) -> bool:
+	if aberto:
+		aberto = false
+		for i in TIPOS.size():
+			if opcao(area, i).has_point(mp):
+				escolher(g, TIPOS[i])
+				break
+		return true  # clique fora fecha sem ativar o herói ou botão atrás
+	if not area.has_point(mp):
+		return false
+	aberto = true
+	g.sfx.play("click")
+	return true
+
+
+func tecla_menu(g, code: int) -> bool:
+	if code == KEY_F:
+		aberto = false
+		trocar(g)
+		return true
+	if not aberto:
+		return false
+	if code == KEY_ESCAPE:
+		aberto = false
+	elif code >= KEY_1 and code <= KEY_9 and code - KEY_1 < TIPOS.size():
+		escolher(g, TIPOS[code - KEY_1])
+		aberto = false
+	return true
+
+
+func desenhar(tela, g, area: Rect2, mp: Vector2, titulo: Font, corpo: Font) -> void:
+	var s := area.size.x / 272.0
+	var tipo: String = g.my_pocao
+	var cor: Color = COR[tipo]
+	var meio := Vector2(area.position.x, area.get_center().y)
+	var pts := _chanfro(area, 7 * s)
+	tela.draw_colored_polygon(pts, Color("#08142c").lerp(cor, 0.22 if aberto or area.has_point(mp) else 0.10))
+	tela.draw_polyline(pts + PackedVector2Array([pts[0]]), OURO, 1.4 * s, true)
+	var arte := UI.arte_pocao(tipo)
+	if arte != null:
+		var lado := minf(area.size.y, 54 * s)
+		tela.draw_texture_rect(arte, Rect2(meio + Vector2(30 * s, 0) - Vector2.ONE * lado / 2, Vector2.ONE * lado), false)
+	_linha(tela, titulo, UI.IDIOMA.t(NOMES[tipo]), meio + Vector2(62, -2) * s, 150*s, 17*s, OURO)
+	_linha(tela, corpo, efeito(g, tipo), meio + Vector2(62, 15) * s, 160*s, 12*s, CLARO)
+	var ponta := meio + Vector2(250, 0) * s
+	var dy := (4 if aberto else -4) * s
+	tela.draw_polyline(PackedVector2Array([ponta + Vector2(-7*s,-dy), ponta + Vector2(0,dy), ponta + Vector2(7*s,-dy)]), OURO, 2*s, true)
+	_linha(tela, corpo, dica(g), Vector2(area.position.x, area.end.y + 12*s), area.size.x, 10*s, Color("#c1d4ee"))
+	if not aberto:
+		return
+	var painel := opcao(area, 0).merge(opcao(area, 1)).grow(10*s)
+	painel.end.y = area.position.y - 12*s
+	tela.draw_rect(painel, Color("#040c20"))
+	tela.draw_rect(painel, OURO, false, s)
+	for i in TIPOS.size():
+		var r := opcao(area, i)
+		desenhar_placa(tela, g, TIPOS[i], r, r.has_point(mp), titulo, corpo)

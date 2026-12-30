@@ -417,7 +417,7 @@
     "visivel": true
   },
   "pocao_sala": {
-    "explicacao": "As duas placas de poção da sala, ao lado do CONFIRMAR. Desenho em interface/seletor_pocao.gd; a arte e o texto acompanham a largura.",
+    "explicacao": "Área do seletor de poção da sala, ao lado do CONFIRMAR. Desenho em interface/seletor_pocao.gd; a arte e o texto acompanham a largura.",
     "x": 340,
     "y": 952,
     "largura": 218,

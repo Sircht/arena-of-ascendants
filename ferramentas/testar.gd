@@ -677,13 +677,13 @@ func check_pocao_buffs() -> void:
 	problems.append_array(load("res://ferramentas/testes/teste_layout_lan.gd").rodar(sim))
 	if str(sim.net.VERSION) != "aoa-lan-34":
 		problems.append("Rede: VERSION deveria ser aoa-lan-34 (ALT + skill, Aurelia, passivas, Mori, skin da marca e Sirius no snapshot)")
-	# cura: 35% da vida máx, cooldown 40 s
+	# cura: 20% da vida máx, cooldown 40 s
 	m.pocao_tipo = "cura"
 	m.hp = m.maxhp * 0.5
 	m.cd["p"] = 0.0
 	sim.use_pocao(m)
-	if absf(m.hp - m.maxhp * 0.85) > 1.0:
-		problems.append("Poção de cura não curou 35%% da vida máx (hp=%s)" % str(m.hp))
+	if absf(m.hp - m.maxhp * 0.70) > 1.0:
+		problems.append("Poção de cura não curou 20%% da vida máx (hp=%s)" % str(m.hp))
 	if m.cd["p"] < 39.0:
 		problems.append("Poção: cooldown não foi para 40 s")
 	# segundo uso com cooldown não faz nada
@@ -697,20 +697,20 @@ func check_pocao_buffs() -> void:
 	sim.use_pocao(m)
 	if m.cd["p"] > 0.0:
 		problems.append("Poção de cura com vida cheia entrou em cooldown")
-	# escudo: 35% da vida máx, absorve antes da vida
+	# escudo: 30% da vida máx, absorve antes da vida
 	m.pocao_tipo = "escudo"
 	m.hp = m.maxhp * 0.5
 	m.inv = 0.0
 	m.blk = false
 	m.blk_t = 0.0
 	sim.use_pocao(m)
-	if m.escudo < m.maxhp * 0.34:
-		problems.append("Poção de escudo não deu 35% da vida máx")
+	if absf(m.escudo - m.maxhp * 0.30) > 1.0 or not is_equal_approx(m.escudo_t, 3.0):
+		problems.append("Poção de escudo não deu 30% da vida máx")
 	var hp1: float = m.hp
 	sim.dmg(m, 100.0, foe, {"src": "b", "tipo_dano": "verdadeiro", "sem_escala": true})
 	if m.hp != hp1:
 		problems.append("Escudo não absorveu o dano antes da vida")
-	if absf(m.escudo - (m.maxhp * 0.35 - 100.0)) > 1.0:
+	if absf(m.escudo - (m.maxhp * 0.30 - 100.0)) > 1.0:
 		problems.append("Escudo não foi consumido pelo dano como esperado (escudo=%s)" % str(m.escudo))
 	# buffs: spawn, aplicação e limpeza na morte
 	sim.init_buffs()

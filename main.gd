@@ -5746,8 +5746,8 @@ var clique_basico = preload("res://nucleo/clique_basico.gd").new()   # apertar, 
 var clique_runa := false        # o botão de ataque está segurado por um clique na runa: não ataca até soltar
 
 # ---------------------------------------------------------------- poção (tecla 1)
-# 1 tipo por partida, escolhido no loadout (my_pocao): cura 30% da vida máx ou
-# escudo 25% da vida máx por 4 s. Recarga 40 s, começa pronta. O uso vai pelo
+# 1 tipo por partida, escolhido no loadout (my_pocao): cura 20% da vida máx ou
+# escudo 30% da vida máx por 3 s. Recarga 40 s, começa pronta. O uso vai pelo
 # caminho padrão de skill (queue_press "p" / c_press "p"), então a detecção de
 # uso do PR da invisibilidade (quebra ao usar skill) passa a cobri-la no merge.
 func use_pocao(m: Fighter) -> void:
@@ -5759,8 +5759,8 @@ func use_pocao(m: Fighter) -> void:
 	var PC: Dictionary = pocao_cfg()
 	var rec := float(PC.get("recarga", 40.0))
 	if m.pocao_tipo == "escudo":
-		escudar(m, m.maxhp * float(PC.get("escudo_pct", 0.25)))
-		m.escudo_t = float(PC.get("escudo_duracao", 4.0))
+		escudar(m, m.maxhp * float(PC.get("escudo_pct", 0.30)))
+		m.escudo_t = float(PC.get("escudo_duracao", 3.0))
 		m.cd["p"] = rec
 		fx.ring(m.x, m.y + 12.0, 44.0, Color(0.45, 0.75, 1.0), 0.7, 3.0)
 		sfx.play("pocao_escudo", -6.0 + dist_db(m.x, m.y), 1.0)
@@ -5771,7 +5771,7 @@ func use_pocao(m: Fighter) -> void:
 		if not P.is_empty() and m == P[0]:
 			sfx.play("block", -6.0)
 		return
-	curar(m, m.maxhp * float(PC.get("cura_pct", 0.30)), true)
+	curar(m, m.maxhp * float(PC.get("cura_pct", 0.20)), true)
 	m.cd["p"] = rec
 	IMPACTO.som_cura(self)
 	fx.ring(m.x, m.y + 12.0, 44.0, Color(0.95, 0.3, 0.35), 0.7, 3.0)

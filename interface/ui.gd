@@ -1968,9 +1968,9 @@ static func pocao_tip(g, m, anchor: Vector2) -> void:
 	var rows: Array = []
 	rows.append(["TIPO", "Cura" if cura else "Escudo"])
 	if cura:
-		rows.append(["EFEITO", "Cura %d%% da vida máx na hora" % int(float(PC.get("cura_pct", 0.30)) * 100.0)])
+		rows.append(["EFEITO", "Cura %d%% da vida máx na hora" % int(float(PC.get("cura_pct", 0.20)) * 100.0)])
 	else:
-		rows.append(["EFEITO", "Escudo %d%% da vida máx por %d s" % [int(float(PC.get("escudo_pct", 0.25)) * 100.0), int(float(PC.get("escudo_duracao", 4.0)))]])
+		rows.append(["EFEITO", "Escudo %d%% da vida máx por %d s" % [int(float(PC.get("escudo_pct", 0.30)) * 100.0), int(float(PC.get("escudo_duracao", 3.0)))]])
 	rows.append(["RECARGA", "%d s" % int(float(PC.get("recarga", 40.0)))])
 	rows.append(["TECLA", key_name(g, 5)])
 	var w := 320.0

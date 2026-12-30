@@ -6,6 +6,7 @@ extends RefCounted
 # teclas, escolhas do lobby, chat, nome). Tudo que chega de um convidado passa por aqui antes de ser usado.
 # Só funções estáticas, sem depender de nós da cena (dá para testar sozinho).
 
+const POCOES := ["cura", "escudo"]
 const MX_LIM := 1.0
 const AIM_LIM := 20000.0
 
@@ -84,7 +85,7 @@ static func escolha_valida(chave: String, valor, classes: Array) -> bool:
 		"team":
 			return typeof(valor) == TYPE_INT and valor >= 0 and valor < 10
 		"pocao":
-			return typeof(valor) == TYPE_STRING and valor in ["cura", "escudo"]
+			return typeof(valor) == TYPE_STRING and valor in POCOES
 	return false
 
 

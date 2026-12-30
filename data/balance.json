@@ -146,9 +146,9 @@
   },
   "pocao": {
     "recarga": 40.0,
-    "cura_pct": 0.35,
-    "escudo_pct": 0.35,
-    "escudo_duracao": 5.0
+    "cura_pct": 0.20,
+    "escudo_pct": 0.30,
+    "escudo_duracao": 3.0
   },
   "buffs": {
     "pontos": [
