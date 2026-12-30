@@ -30,7 +30,8 @@
   },
   "regras": {
     "explicacao": "tempo_s = segundos da seleção (o anfitrião manda). Quando acaba, quem não confirmou leva o herói que olhava, se ninguém do time já confirmou, ou o primeiro livre.",
-    "tempo_s": 30
+    "tempo_s": 30,
+    "fase_skin_tempo_s": 8
   },
   "herois_grade": {
     "explicacao": "Ordem alfabética pelo nome visível dos retratos da grade (a tela lê g.ORDER; esta lista só guarda quem está em breve). Herói que ainda não existe no jogo (sem bloco no data/balance.json) aparece como EM BREVE e não pode ser escolhido.",

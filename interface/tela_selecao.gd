@@ -22,6 +22,7 @@ const SPL := preload("res://interface/splash.gd")      # padronização da arte 
 const FF := preload("res://interface/filtro_funcao.gd")   # botões de símbolo do filtro
 const SP := preload("res://interface/seletor_pocao.gd")   # placas de poção
 const SALA := preload("res://rede/sala_personalizada.gd")
+const FASE := preload("res://interface/fase_skin.gd")   # fase de skin depois de confirmar o herói
 const SK_ORDEM := [["b", 0], ["q", 1], ["e", 2], ["s", 4], ["r", 3]]   # a tecla vem de UI.key_name (Configurações)
 
 var olhando := ""          # herói que ESTE jogador está vendo no destaque (segue o anfitrião)
@@ -34,6 +35,9 @@ var rolagem := 0           # primeira fileira visível da grade
 var arrastando := false    # segurando a barra de rolagem da grade
 var arrasto_y := 0.0       # onde o mouse pegou dentro da barra
 var skill_vista := 3       # habilidade com a descrição aberta (começa na ultimate)
+var skin_pronta := false   # já confirmou a skin nesta seleção (volta para a espera)
+var _fase_aberta := false  # fase de skin já aberta nesta seleção (animação de entrada uma vez)
+var _ultimo_segundo_skin := -1  # tick da contagem nos últimos 3 segundos
 
 
 func _init(jogo = null) -> void:
@@ -66,6 +70,62 @@ func bloqueados() -> Array:
 
 func confirmei() -> bool:
 	return str(eu().get("estado", "")) == "confirmado"
+
+
+## Fase de skin da sala: confirmou o herói e ainda não confirmou a skin.
+## O tempo é o que resta da seleção, o anfitrião continua mandando no fechamento.
+func na_fase_skin() -> bool:
+	return confirmei() and not skin_pronta and not estado().get("fechada", false)
+
+
+## Contexto da fase de skin nesta tela: splash cobre a tela inteira, a HUD de
+## equipes e a preparação (poção) desenham entre o fundo e a frente e
+## continuam clicáveis pelos alvos de sempre.
+func fase_ctx() -> Dictionary:
+	var cls := olhando if olhando != "" else str(eu().get("cls", ""))
+	return {"canvas": self, "tela": Rect2(Vector2.ZERO, size), "origem": base, "k": k,
+		"cls": cls, "heroi_nome": nome_heroi(cls),
+		"ops": FASE.opcoes(g, cls), "atual": FASE.atual(g, cls),
+		"resta": tempo_restante(),
+		"total": maxf(1.0, float(estado().get("total", 30.0))),
+		"mouse": get_global_mouse_position(), "alvos": alvos,
+		"titulo": tx("escolha_skin"), "titulo_pos": Vector2(48.0, 74.0),
+		"titulo_tam": 44.0, "subtitulo": nome_modo(),
+		"subtitulo_pos": Vector2(80.0, 112.0), "subtitulo_tam": 20.0,
+		"centro_x": 1000.0, "confirmar_x": 1040.0, "carrossel_largura": 1120.0,
+		"rotulo_confirmar": tx("confirmar"), "rotulo_aguardando": tx("aguardando_skin"),
+		"confirmado": skin_pronta}
+
+
+func skin_rect(i: int, total: int) -> Rect2:
+	return FASE.geometria(fase_ctx())["cartoes"].get(i, Rect2())
+
+
+func skin_ok_rect() -> Rect2:
+	return FASE.geometria(fase_ctx())["confirmar"]
+
+
+## Confirmou a skin: volta para a tela de espera. Trava contra clique duplo,
+## o fechamento da seleção continua sendo do anfitrião.
+func _confirmar_skin() -> void:
+	if skin_pronta or not FASE.travar_confirmacao():
+		return
+	skin_pronta = true
+	g.sfx.play("lockin")
+
+
+## Executa a ação que a fase devolveu, sem a fase decidir resultado nenhum.
+func _executar_fase(ctx: Dictionary, acao: Dictionary) -> void:
+	match str(acao.get("acao", "")):
+		"escolher", "bloqueada":
+			var ops: Array = ctx.get("ops", [])
+			var i := int(acao.get("indice", -1))
+			if i >= 0 and i < ops.size():
+				FASE.escolher(g, str(ctx.get("cls", "")), ops[i])
+		"confirmar":
+			_confirmar_skin()
+		"rolar":
+			g.sfx.play("click", -8.0, 1.2)
 
 
 ## Grade da sala na mesma fonte única da seleção solo e do Dojo: g.ORDER, alfabética
@@ -236,6 +296,13 @@ func confirmar() -> void:
 
 
 func tecla(code: int) -> void:
+	if na_fase_skin():
+		if code == KEY_F:
+			SP.trocar(g)   # preparação continua valendo na fase
+			return
+		var ctx := fase_ctx()
+		_executar_fase(ctx, FASE.tecla(ctx, code))
+		return
 	var gr := na_grade()
 	match code:
 		KEY_ENTER, KEY_KP_ENTER, KEY_SPACE:
@@ -276,6 +343,18 @@ func _process(delta: float) -> void:
 		return
 	t += delta
 	anim += delta
+	if not confirmei():
+		skin_pronta = false   # seleção nova: a fase de skin abre de novo
+		_fase_aberta = false
+	elif na_fase_skin() and not _fase_aberta:
+		_fase_aberta = true
+		_ultimo_segundo_skin = -1
+		FASE.abrir()
+	if na_fase_skin():
+		var segundo := ceili(tempo_restante())
+		if segundo != _ultimo_segundo_skin and segundo <= 3 and segundo > 0:
+			g.sfx.play("click", -10.0, 1.5 if segundo <= 1 else 1.25)
+		_ultimo_segundo_skin = segundo
 	# primeiro estado: o destaque mostra o herói que eu já tinha na sala
 	if olhando == "" or (confirmei() and olhando != str(eu().get("cls", ""))):
 		var c := str(eu().get("cls", ""))
@@ -305,13 +384,26 @@ func _gui_input(ev: InputEvent) -> void:
 	if mb != null and not mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
 		arrastando = false
 	if mb != null and mb.pressed and mb.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
-		if carta_rect(rolagem * int(peca("grade").get("colunas", 4))).merge(barra_rect()).has_point(mb.position):
+		if na_fase_skin():
+			FASE.roda(fase_ctx(), 1 if mb.button_index == MOUSE_BUTTON_WHEEL_DOWN else -1, mb.position)
+			accept_event()
+		elif carta_rect(rolagem * int(peca("grade").get("colunas", 4))).merge(barra_rect()).has_point(mb.position):
 			rolar(1 if mb.button_index == MOUSE_BUTTON_WHEEL_DOWN else -1)
 			accept_event()
 	if mb != null and mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
 		var id := alvo_em(mb.position)
 		busca_ativa = id == "busca"
-		if id == "confirmar":
+		if id == "skin_ok":
+			_confirmar_skin()
+		elif id.begins_with("skin_seta:"):
+			var ctx := fase_ctx()
+			_executar_fase(ctx, FASE.clicar(ctx, mb.position))
+		elif id.begins_with("skin:"):
+			var ops := FASE.opcoes(g, olhando)
+			var i := int(id.trim_prefix("skin:"))
+			if i >= 0 and i < ops.size():
+				FASE.escolher(g, olhando, ops[i])
+		elif id == "confirmar":
 			confirmar()
 		elif id == "aleatorio":
 			escolher_aleatorio()
@@ -330,6 +422,25 @@ func _gui_input(ev: InputEvent) -> void:
 			skill_vista = int(id.trim_prefix("skill:"))
 			g.sfx.play("click", -6.0)
 		accept_event()
+
+
+## Controle na fase de skin: D-pad troca de skin, A confirma, B confirma e sai da fase.
+func _unhandled_input(ev: InputEvent) -> void:
+	var jb := ev as InputEventJoypadButton
+	if jb == null or not jb.pressed or not is_visible_in_tree() or not na_fase_skin():
+		return
+	match jb.button_index:
+		JOY_BUTTON_DPAD_LEFT, JOY_BUTTON_LEFT_SHOULDER:
+			tecla(KEY_LEFT)
+		JOY_BUTTON_DPAD_RIGHT, JOY_BUTTON_RIGHT_SHOULDER:
+			tecla(KEY_RIGHT)
+		JOY_BUTTON_A:
+			tecla(KEY_ENTER)
+		JOY_BUTTON_B:
+			tecla(KEY_ESCAPE)
+		_:
+			return
+	get_viewport().set_input_as_handled()
 
 
 func _unhandled_key_input(ev: InputEvent) -> void:
@@ -359,6 +470,9 @@ func _unhandled_key_input(ev: InputEvent) -> void:
 func _draw() -> void:
 	recalcular()
 	alvos.clear()
+	if na_fase_skin():
+		_desenhar_fase_skin()
+		return
 	var fd := peca("fundo")
 	fundo_cobrir(textura(str(fd.get("arquivo", ""))) if visivel("fundo") else null, Color.from_string(str(fd.get("veu", "#040a24a6")), Color(0, 0, 0, 0.6)))
 	_destaque()
@@ -782,3 +896,16 @@ static func linhas_nome_skill(nome: String) -> Array:
 			menor = absi(a - b)
 			melhor = i
 	return [" ".join(palavras.slice(0, melhor)), " ".join(palavras.slice(melhor))]
+
+
+## Fase de skin da sala: splash tela cheia atrás, equipes, inimigos e poção
+## por cima nos lugares de sempre, cartões de skin onde ficava a grade.
+## Decorativo não registra alvo, então o clique da HUD continua da HUD.
+func _desenhar_fase_skin() -> void:
+	var ctx := fase_ctx()
+	FASE.desenhar_fundo(ctx)
+	_equipe()
+	_inimigos()
+	_pocoes()
+	FASE.desenhar_frente(ctx)
+	_aviso()

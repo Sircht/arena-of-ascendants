@@ -6068,6 +6068,14 @@ func pad_menu_event(event: InputEvent) -> void:
 	if jb.button_index == JOY_BUTTON_B and jb.pressed:
 		CTRL.tecla(KEY_ESCAPE)
 		return
+	# fase de skin solo: D-pad troca de skin, A clica e B confirma pelo ESC acima
+	if jb.pressed and state == "menu" and sel_phase == "skin" and not pause_open:
+		match jb.button_index:
+			JOY_BUTTON_DPAD_LEFT, JOY_BUTTON_LEFT_SHOULDER:
+				UIS.key(self, KEY_LEFT)
+			JOY_BUTTON_DPAD_RIGHT, JOY_BUTTON_RIGHT_SHOULDER:
+				UIS.key(self, KEY_RIGHT)
+		return
 	# aba HERÓIS: D-pad para cima/baixo troca de herói (a lista rola junto), esquerda/direita troca a skill
 	if jb.pressed and state == "hub" and hub_tab == "herois" and not pause_open:
 		match jb.button_index:

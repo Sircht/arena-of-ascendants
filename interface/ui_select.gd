@@ -9,7 +9,8 @@ const SP := preload("res://interface/seletor_pocao.gd")   # placas de poção
 const FF := preload("res://interface/filtro_funcao.gd")   # botões de símbolo do filtro
 const SPL := preload("res://interface/splash.gd")
 const CARTAS := preload("res://interface/ui_cards.gd")  # arte dos ícones de skill (cartas existentes)
-const ASC_BOTS := preload("res://nucleo/ascensao_bots.gd")   # Ascensão normal contra bots: quantidade fixa
+const ASC_BOTS := preload("res://nucleo/ascensao_bots.gd")
+const FASE := preload("res://interface/fase_skin.gd")   # fase de skin depois de confirmar o herói   # Ascensão normal contra bots: quantidade fixa
 const GOLD := Color(0.94, 0.7, 0.29)
 const INK := Color(0.03, 0.035, 0.06)
 const SK_KEYS := ["b", "q", "e", "r", "s"]
@@ -134,6 +135,9 @@ static func rolar_grade(g, d: int) -> void:
 # Quem chama e o main.gd no estado menu (selecao solo). Sem essa chamada a
 # rodinha nao chegava aqui e so o clique na barra rolava (bug 18/12/2026).
 static func wheel(g, d: int, mp: Vector2) -> void:
+	if g.sel_phase == "skin":
+		FASE.roda(fase_ctx(g, mp), d, mp)   # roda rola o carrossel, nunca troca herói nem reinicia a contagem
+		return
 	var na_grade := grade_area(g).grow(14.0).has_point(mp) \
 		or grade_scrollbar_rect(g).grow_individual(8, 8, 8, 8).has_point(mp)
 	if na_grade and grade_max_scroll(g) > 0:
@@ -244,16 +248,67 @@ static func cycle(g, d: int) -> void:
 			return
 
 
+## Confirmou o herói: abre a fase de skin (contagem em data/selecao_layout.json).
 static func lock_in(g) -> void:
 	if g.sel_phase != "pick":
 		return
+	g.sel_phase = "skin"
+	g.sel_t = 0.0
+	FASE.abrir()
+	g.sfx.play("lockin")
+
+
+## Confirmou a skin ou o tempo acabou: roleta dos bots e partida, como antes.
+static func confirmar_skin(g) -> void:
+	if g.sel_phase != "skin" or not FASE.travar_confirmacao():
+		return   # clique e expiração no mesmo instante finalizam uma vez só
 	g.pick_teams()
 	g.sel_phase = "lock"
 	g.sel_t = 0.0
 	g.sfx.play("lockin")
 
 
+static func skin_opcoes(g) -> Array:
+	return FASE.opcoes(g, g.my_cls)
+
+
+## Contexto da fase de skin nesta tela: splash cobre a tela visível inteira
+## (screen_rect inclui as laterais do 16:9), composição no quadro 1920x1080
+## deslocada para a direita porque equipe e poção ocupam a esquerda.
+static func fase_ctx(g, mp: Vector2) -> Dictionary:
+	var tela: Rect2 = g.screen_rect() if g.has_method("screen_rect") else Rect2(0, 0, 960, 600)
+	var k := minf(tela.size.x / 1920.0, tela.size.y / 1080.0)
+	var origem := tela.position + (tela.size - Vector2(1920.0, 1080.0) * k) * 0.5
+	return {"canvas": g, "tela": tela, "origem": origem, "k": k, "cls": g.my_cls,
+		"heroi_nome": str(g.BAL.get(g.my_cls, {}).get("heroi", g.my_cls)),
+		"ops": skin_opcoes(g), "atual": FASE.atual(g, g.my_cls),
+		"resta": maxf(0.0, FASE.tempo() - g.sel_t), "total": FASE.tempo(),
+		"mouse": mp, "titulo": "ESCOLHA A SKIN", "titulo_pos": Vector2(382.0, 76.0),
+		"titulo_tam": 52.0, "subtitulo": subtitulo_modo(g),
+		"subtitulo_pos": Vector2(414.0, 112.0), "subtitulo_tam": 22.0,
+		"centro_x": 1140.0, "confirmar_x": 1140.0, "carrossel_largura": 860.0,
+		"rotulo_confirmar": "JOGAR", "rotulo_aguardando": "AGUARDANDO"}
+
+
+static func skin_confirm_rect() -> Rect2:
+	return Rect2(470.0, 524.0, 200.0, 42.0)
+
+
+static func skin_rect(i: int, total: int) -> Rect2:
+	var w := 116.0
+	var x := 570.0 - (w * total + 10.0 * (total - 1)) * 0.5 + i * (w + 10.0)
+	return Rect2(x, 426.0, w, 71.0)
+
+
 static func update(g, dt: float) -> void:
+	if g.sel_phase == "skin":
+		var resta_antes: float = FASE.tempo() - float(g.sel_t)
+		g.sel_t += dt
+		var resta: float = FASE.tempo() - float(g.sel_t)
+		if resta > 0.0 and resta <= 3.0 and ceili(resta) != ceili(resta_antes):
+			g.sfx.play("click", -10.0, 1.5 if resta <= 1.0 else 1.25)
+		if g.sel_t >= FASE.tempo():
+			confirmar_skin(g)
 	if g.sel_phase == "lock":
 		var before: float = g.sel_t
 		g.sel_t += dt
@@ -266,6 +321,17 @@ static func update(g, dt: float) -> void:
 
 
 static func click(g, mp: Vector2) -> void:
+	if g.sel_phase == "skin":
+		# preparação continua clicável na fase, o resto é da fase de skin
+		if pocao_rect("cura").has_point(mp):
+			SP.escolher(g, "cura")
+			return
+		if pocao_rect("escudo").has_point(mp):
+			SP.escolher(g, "escudo")
+			return
+		var ctx := fase_ctx(g, mp)
+		executar_fase(g, ctx, FASE.clicar(ctx, mp))
+		return
 	for i in range(3):
 		if bloco_modo_bots_visivel() and mode_rect(i).has_point(mp) and g.sel_phase == "pick":
 			g.modo3d = true
@@ -315,7 +381,28 @@ static func click(g, mp: Vector2) -> void:
 		lock_in(g)
 
 
+## Executa a ação que a fase devolveu, na finalização que já existia aqui.
+static func executar_fase(g, ctx: Dictionary, acao: Dictionary) -> void:
+	match str(acao.get("acao", "")):
+		"escolher", "bloqueada":
+			var ops: Array = ctx.get("ops", [])
+			var i := int(acao.get("indice", -1))
+			if i >= 0 and i < ops.size():
+				FASE.escolher(g, g.my_cls, ops[i])
+		"confirmar":
+			confirmar_skin(g)
+		"rolar":
+			g.sfx.play("click", -8.0, 1.2)
+
+
 static func key(g, code: int) -> void:
+	if g.sel_phase == "skin":
+		if code == KEY_F:
+			SP.trocar(g)
+			return
+		var ctx := fase_ctx(g, g.get_global_mouse_position())
+		executar_fase(g, ctx, FASE.tecla(ctx, code))
+		return
 	match code:
 		KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6, KEY_7, KEY_8, KEY_9:
 			var i := code - KEY_1
@@ -442,6 +529,9 @@ static func draw(g) -> void:
 	var col: Color = UI.CLS_COL[cls]
 	var data: Dictionary = g.BAL.get(cls, {})
 	var mp: Vector2 = g.get_global_mouse_position()
+	if g.sel_phase == "skin":
+		draw_fase_skin(g, cls, col, mp)
+		return
 	g.draw_bg(0.55)
 	g.draw_rect(Rect2(-400, -300, 1760, 1200), Color(0.01, 0.03, 0.12, 0.35))
 	for k in range(6):
@@ -488,11 +578,13 @@ static func draw_top(g, mp: Vector2) -> void:
 
 
 # esquerda: você e os aliados (bots revelados na roleta do confirmar), igual à coluna da sala
-static func draw_team(g, cls: String) -> void:
-	painel(g, Rect2(8, 80, 156, 462))
-	UI.title(g, "SUA EQUIPE", Vector2(20, 108), 17, GOLD, HORIZONTAL_ALIGNMENT_LEFT, -1.0, false)
+static func draw_team(g, cls: String, mostrar_voltar := true) -> void:
 	var n: int = {"3x3": 3, "runas": 5}.get(g.mode, 1)
 	var passo := 84 if n > 4 else 96
+	# na fase de skin o painel encolhe até o último aliado, sem caixa vazia
+	var altura_painel := 462.0 if mostrar_voltar else 44.0 + float(n) * float(passo)
+	painel(g, Rect2(8, 80, 156, altura_painel))
+	UI.title(g, "SUA EQUIPE", Vector2(20, 108), 17, GOLD, HORIZONTAL_ALIGNMENT_LEFT, -1.0, false)
 	for i in range(n):
 		var r := Rect2(16, 120 + i * passo, 140, passo - 8)
 		var c2: String = cls
@@ -510,9 +602,11 @@ static func draw_team(g, cls: String) -> void:
 			UI.title(g, "?", r.position + Vector2(6, 40), 26, Color(0.55, 0.65, 0.8), HORIZONTAL_ALIGNMENT_CENTER, 46.0, false)
 			UI.text(g, "BOT", r.position + Vector2(58, 26), 14, CREAM)
 		UI.text(g, g.acc_name if i == 0 else "escolhe no fim", r.position + Vector2(58, 44), 11, Color(0.7, 0.82, 0.95))
-		var conf: bool = i == 0 and g.sel_phase == "lock"
+		var conf: bool = i == 0 and g.sel_phase in ["skin", "lock"]
 		UI.text(g, "CONFIRMADO" if conf else "ESCOLHENDO", r.position + Vector2(8, passo - 18), 12,
 			Color(0.45, 1.0, 0.6) if conf else GOLD)
+	if not mostrar_voltar:
+		return
 	var lr := logout_rect()
 	painel(g, lr, Color(GOLD, 0.5))
 	UI.text(g, "< VOLTAR", Vector2(lr.position.x, lr.position.y + 22), 14, CREAM, HORIZONTAL_ALIGNMENT_CENTER, lr.size.x)
@@ -783,6 +877,11 @@ static func draw_band(g, cls: String, col: Color, mp: Vector2) -> void:
 		var kb := Rect2(r.end.x - kw, r.end.y - 13, kw, 13)
 		g.draw_rect(kb, Color(0, 0, 0, 0.75))
 		UI.text(g, UI.key_name(g, i), Vector2(kb.position.x, kb.end.y - 2), 11, CREAM, HORIZONTAL_ALIGNMENT_CENTER, kw)
+	draw_pocao(g, mp)
+
+
+## Placas de poção, a preparação que continua visível e clicável na fase de skin.
+static func draw_pocao(g, mp: Vector2) -> void:
 	for tipo in SP.TIPOS:
 		var mr := pocao_rect(tipo)
 		var hov := mr.has_point(mp)
@@ -818,3 +917,14 @@ static func lore_lines(g, cls: String) -> Array:
 			if d is Dictionary:
 				g.dicas_data = d
 	return g.dicas_data.get("lore", {}).get(cls, [])
+
+## Fase de skin: apresentação cinematográfica na própria seleção. A splash
+## cobre a tela, equipe e poção da tela solo continuam por cima e clicáveis,
+## só a grade de heróis dá lugar aos cartões de skin.
+static func draw_fase_skin(g, cls: String, col: Color, mp: Vector2) -> void:
+	var ctx := fase_ctx(g, mp)
+	FASE.desenhar_fundo(ctx)
+	logo(g)
+	draw_team(g, cls, false)
+	draw_pocao(g, mp)
+	FASE.desenhar_frente(ctx)
