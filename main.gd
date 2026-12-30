@@ -9,8 +9,9 @@ const CENTER := Vector2(468, 334)
 const BASE_RAD := Vector2(800, 266)     # elipse onde dá para andar na ilha em escala 1
 const BASE_BG_POS := Vector2(-574, -229) # canto da imagem assets/arena/ilha.png (centro do chão = CENTER)
 const BASE_BG_SIZE := Vector2(2090, 1176)
-const ARENA_PATH := "res://data/arena.json"
-const MAPS_DIR := "res://data/mapas/"
+const CATALOGO := preload("res://mundo/catalogo_arenas.gd")
+const ARENA_PATH := CATALOGO.ARENA_PATH
+const MAPS_DIR := CATALOGO.MAPS_DIR
 const PROPS_DIR := "res://assets/props/"
 # mapa atual (data/arena.json ou data/mapas/<nome>.json); a escala aumenta a ilha inteira
 var RAD := BASE_RAD
@@ -29,7 +30,7 @@ var map_fill := Color(0.05, 0.05, 0.07)
 var map_emit: Array = []   # cachoeiras e brilhos de cristal do cenário pronto (em pixels do mundo)
 var arena_pick := ""   # escolha do hub: "" = padrão do modo, "aleatoria" ou o nome de um mapa
 var map_lights: Array = []        # LIGHTS na escala do mapa + luzes dos props
-var prop_tex: Dictionary = {}     # nome -> Texture2D de assets/props/*.png
+var prop_tex: Dictionary = {}     # nome -> caminho ou Texture2D de assets/props/*.png
 const ACC := preload("res://nucleo/accounts.gd")
 const SUPA := preload("res://nucleo/supabase_cliente.gd")   # conta online (data/supabase.json)
 const SFX := preload("res://mundo/sfx.gd")
@@ -2305,32 +2306,13 @@ const BASE_TYPES := ["pilar"]
 # "muro" e "bloco" antigos (arte recortada da arena, com o fundo mal cortado) viram as
 # peças novas ao abrir qualquer mapa: muro em pé -> muro em ruína; muro deitado e bloco -> rochas.
 func convert_old_prop(o: Dictionary) -> void:
-	var tipo := str(o.get("tipo", "bloco"))
-	if tipo == "muro":
-		var l := float(o.get("largura", 112))
-		var a := float(o.get("profundidade", 30))
-		o["tipo"] = "muro_ruina" if l >= a else "rochas_musgo"
-		if l < a and not o.has("escala"):
-			o["escala"] = minf(3.0, a / maxf(l, 1.0) * 0.6)  # pedras em pé: desenha do tamanho do muro
-	elif tipo == "bloco":
-		o["tipo"] = "rochas_musgo"
-
+	CATALOGO.convert_old_prop(o)
 
 func map_path(n: String) -> String:
-	return ARENA_PATH if n == "arena" else MAPS_DIR + n + ".json"
-
+	return CATALOGO.map_path(n)
 
 func list_maps() -> Array:
-	var out := ["arena"]
-	var d := DirAccess.open(MAPS_DIR)
-	if d != null:
-		var names: Array = []
-		for f in d.get_files():
-			if f.ends_with(".json"):
-				names.append(f.get_basename())
-		names.sort()
-		out.append_array(names)
-	return out
+	return CATALOGO.list_maps()
 
 
 var force_map := ""   # ferramentas/testar.gd usa para jogar em todos os mapas
@@ -2340,19 +2322,7 @@ var force_map := ""   # ferramentas/testar.gd usa para jogar em todos os mapas
 var arena_opts: Array = []
 
 func arena_options() -> Array:
-	if arena_opts.is_empty():
-		arena_opts = [{"id": "", "nome": "Padrão", "fundo": "ceu" if FileAccess.file_exists(map_path("ceu")) else ""}, {"id": "aleatoria", "nome": "Aleatória", "fundo": ""}]
-		for n in list_maps():
-			var nome: String = "Santuário" if n == "arena" else n.capitalize()
-			var fundo := ""
-			var f := FileAccess.open(map_path(n), FileAccess.READ)
-			if f != null:
-				var d = JSON.parse_string(f.get_as_text())
-				if d is Dictionary:
-					nome = str(d.get("nome", nome))
-					fundo = str(d.get("fundo", ""))
-			arena_opts.append({"id": n, "nome": nome, "fundo": fundo})
-	return arena_opts
+	return CATALOGO.arena_options(arena_opts)
 
 
 func arena_current() -> Dictionary:
@@ -2401,31 +2371,36 @@ func load_props() -> void:
 	var d := DirAccess.open(PROPS_DIR)
 	if d == null:
 		return
-	var seen := {}
+	mat_tex.clear()
 	for f in d.get_files():
-		var fn: String = f.trim_suffix(".import").trim_suffix(".remap")
-		if not fn.to_lower().ends_with(".png") or seen.has(fn):
-			continue
-		seen[fn] = true
-		var path := PROPS_DIR + fn
-		var tex: Texture2D = null
-		# lê o PNG direto do disco (pega na hora os que acabaram de ser importados no editor); no jogo exportado usa o importado
-		var full := ProjectSettings.globalize_path(path)
+		var fn := f.trim_suffix(".import").trim_suffix(".remap")
+		if fn.to_lower().ends_with(".png"):
+			prop_tex[fn.get_basename()] = PROPS_DIR + fn
+
+
+# Guarda o caminho até o primeiro uso. O editor também pode abrir PNGs sem importação.
+func textura_prop(tipo: String) -> Texture2D:
+	var valor = prop_tex.get(tipo)
+	if valor is String:
+		var tex: Texture2D
+		var full := ProjectSettings.globalize_path(valor)
 		if FileAccess.file_exists(full):
 			var img := Image.load_from_file(full)
 			if img != null and not img.is_empty():
 				tex = ImageTexture.create_from_image(img)
-		if tex == null and ResourceLoader.exists(path):
-			tex = load(path)
-		if tex != null:
-			prop_tex[fn.get_basename()] = tex
+		if tex == null and ResourceLoader.exists(valor):
+			tex = load(valor)
+		if tex == null:
+			prop_tex.erase(tipo)
+		else:
+			prop_tex[tipo] = tex
+		return tex
+	return valor
 
 
 func obstacle_tex(tipo: String, mat: String = "") -> Texture2D:
-	var base: Texture2D
-	if prop_tex.has(tipo):
-		base = prop_tex[tipo]
-	else:
+	var base := textura_prop(tipo)
+	if base == null:
 		base = sky_tex.get("pilar" if tipo == "pilar" else "bloco", null)
 	if mat == "" or base == null or not PROP_MAT.has(tipo) or MAT_SETS[PROP_MAT[tipo]][0] == mat:
 		return base
@@ -2530,6 +2505,8 @@ func load_arena(n: String = "") -> String:
 		if typeof(o) != TYPE_DICTIONARY:
 			continue
 		add_obstacle_from(o)
+		# Prepara os objetos do mapa antes do primeiro desenho.
+		textura_prop(str(o.get("tipo", "rochas_musgo")))
 	add_map_blocks()
 	return ""
 
@@ -2661,6 +2638,8 @@ func gv(key: String, def: float) -> float:
 	return float(BAL.get("geral", {}).get(key, def))
 
 
+const HABILIDADES := preload("res://combate/habilidades.gd")
+
 func sk(m, key: String) -> Dictionary:
 	if m.cls == "sirius" and m.sirius_forma == 1:   # Raijin: a mesma tecla, outra skill (C continua a de sempre)
 		var R: Dictionary = BAL["sirius"]["raijin"]
@@ -2755,7 +2734,11 @@ func alive(m) -> bool:
 
 func enemies(m) -> Array:
 	# observador fantasma não é alvo de ninguém: sem personagem nenhum
-	return P.filter(func(o): return o.team != m.team and o.hp > 0.0 and not (adm_fantasma and o == P[0]) and o.no_plano(m))
+	var alvos: Array = []
+	for o: Fighter in P:
+		if o.team != m.team and o.hp > 0.0 and not (adm_fantasma and o == P[0]) and o.no_plano(m):
+			alvos.append(o)
+	return alvos
 
 
 func _tem_inimigo(m: Fighter) -> bool:
@@ -4389,11 +4372,7 @@ const DASH_PRECISO_HEROIS := ["war", "arc", "mag", "dk", "brom", "ves", "daiken"
 
 
 static func destino_dash_preciso(origem: Vector2, mouse: Vector2, alcance: float) -> Vector2:
-	var delta := mouse - origem
-	var dist := delta.length()
-	if dist <= 0.001 or alcance <= 0.0:
-		return origem
-	return origem + delta * (minf(dist, alcance) / dist)
+	return HABILIDADES.destino_dash_preciso(origem, mouse, alcance)
 
 
 func _dash_preciso(m: Fighter) -> bool:
@@ -4411,17 +4390,7 @@ func alcance_dash_preciso(m: Fighter) -> float:
 # O primeiro comeca na origem e o ultimo termina no destino, sem sobrar
 # comprimento alem do pouso em dash curto. Vector3 guarda x, y e raio.
 static func pontos_rastro_dash(origem: Vector2, destino: Vector2, raio_maximo: float) -> Array:
-	var distancia := origem.distance_to(destino)
-	if distancia <= 0.001 or raio_maximo <= 0.0:
-		return []
-	var direcao := (destino - origem) / distancia
-	var raio := minf(raio_maximo, distancia * 0.25)
-	var meio := origem.lerp(destino, 0.5)
-	return [
-		Vector3(origem.x + direcao.x * raio, origem.y + direcao.y * raio, raio),
-		Vector3(meio.x, meio.y, raio),
-		Vector3(destino.x - direcao.x * raio, destino.y - direcao.y * raio, raio),
-	]
+	return HABILIDADES.pontos_rastro_dash(origem, destino, raio_maximo)
 
 
 # Onde um dash até o mouse para: no ponto do mouse ou no limite do alcance, nunca dentro de parede.
@@ -5843,28 +5812,7 @@ func pedir_emote(emocao: String) -> void:
 
 # em_si = ALT + skill: pede para cair no próprio herói (nucleo/em_si.gd)
 func queue_press(m: Fighter, k: String, em_si := false) -> void:
-	if k == "p":
-		if net.is_client_match() and not P.is_empty() and m == P[0]:
-			net.send_press("p")   # em rede quem usa a poção é o anfitrião
-			return
-		use_pocao(m)
-		return
-	if net.is_client_match() and not P.is_empty() and m == P[0]:
-		net.send_press(k, em_si)   # em rede quem usa a skill é o anfitrião
-		return
-	if m.cls == "sirius" and k in ["q", "qs", "qc"]:
-		SK["sirius"].tecla(m, k)
-	if k in ["qs", "qc"]:
-		return   # soltar e cancelar a Lança não são skill
-	if em_si:
-		m.em_si[k] = true
-	else:
-		m.em_si.erase(k)
-	m.set("p" + k, true)
-	if not P.is_empty() and m == P[0]:
-		in_buf[k] = BUF_T
-	elif m.peer != 0:
-		m.buf[k] = BUF_T
+	HABILIDADES.queue_press(self, m, k, em_si)
 
 
 func read_input() -> void:
@@ -6136,21 +6084,7 @@ func pad_menu_event(event: InputEvent) -> void:
 var lanca_segura := false   # Sirius: a tecla da Lança do Trovão está presa neste PC
 
 func press_skill(m: Fighter, k: String) -> void:
-	var ind: String = sk(m, k).get("indicador", "linha")
-	var instant: bool = ind == "nenhum" or gv("conjurar_ao_soltar", 1.0) < 0.5 or (m.cls == "dk" and k == "e" and m.mark_t > 0.0) \
-		or (m.cls == "aurelia" and k == "r" and SK["aurelia"].na_ult(m)) \
-		or (m.cls == "sirius" and ((k == "r" and SK["sirius"].na_ult(m)) or (k == "q" and SK["sirius"].lobo(m) and SK["sirius"].orbe(self, m) != null))) \
-		or (m.cls == "gravion" and k == "q" and SK["gravion"].esfera(self, m) != null)   # o segundo toque sai na hora
-	if m.cls == "sirius" and k == "r" and not SK["sirius"].lobo(m):
-		sfx.play("click", -8.0, 0.7)   # a ult só existe como Raijin
-		return
-	if instant:
-		queue_press(m, k)
-	else:
-		m.aim = k
-		if m.cls == "sirius" and k == "q" and not SK["sirius"].lobo(m):
-			lanca_segura = true
-			queue_press(m, "q")   # a Lança carrega enquanto a tecla está presa
+	HABILIDADES.press_skill(self, m, k)
 
 
 func admin_abrir_console() -> void:
@@ -6685,7 +6619,7 @@ func update_transition(delta: float) -> void:
 		return
 	var key := screen_key()
 	if key != last_screen:
-		if last_screen != "" and gv("transicoes", 1.0) > 0.5:
+		if last_screen != "" and gv("transicoes", 1.0) > 0.5 and DisplayServer.get_name() != "headless":
 			var img := get_viewport().get_texture().get_image()
 			if img != null and not img.is_empty():
 				trans_img.texture = ImageTexture.create_from_image(img)
@@ -6697,9 +6631,9 @@ func update_transition(delta: float) -> void:
 		trans_img.visible = trans_t > 0.0
 		trans_img.modulate = Color(1, 1, 1, k)
 		trans_dark.color = Color(0.02, 0.02, 0.04, sin(PI * (1.0 - trans_t)) * 0.4)
-	else:
-		trans_img.visible = false
-		trans_dark.color = Color(0, 0, 0, 0)
+		if trans_t == 0.0:
+			trans_img.texture = null
+			trans_dark.color = Color(0, 0, 0, 0)
 
 
 # faixa por contexto. tema_principal é o tema épico do login/menu e
@@ -7443,9 +7377,11 @@ func blocked_by_wind(q: Dictionary) -> bool:
 # Quem está na moita ou invisível não puxa a curva (senão o tiro entrega onde ele está).
 func alvo_teleguiado(p: Dictionary):
 	var best = null
-	var bd := 380.0
+	var bd := 380.0 * 380.0
 	for e in enemies(p["o"]):
-		var dd: float = hyp(e.x - p["x"], e.y - p["y"])
+		var dx: float = e.x - p["x"]
+		var dy: float = e.y - p["y"]
+		var dd := dx * dx + dy * dy
 		if dd < bd and not p["hit"].has(e) and seen_by(p["o"].team, e):
 			bd = dd
 			best = e
@@ -7544,8 +7480,9 @@ func step_proj() -> void:
 		if p.get("solenne", false):
 			SK["solenne"].no_voo(self, p, ox, oy)   # cura o time no caminho e fortalece o tiro
 		SK["tekton"].tiro_no_obelisco(self, p, ox, oy)
+		var explosivo: bool = p.get("gravion", false) and str(p["src"]) != "b"
 		for pt in enemies(p["o"]):
-			if p.get("gravion", false) and str(p["src"]) != "b":
+			if explosivo:
 				# esfera e onda do Gravion: encostou, estoura; quem fere é a área
 				if distancia_segmento(pt.x, pt.y, ox, oy, p["x"], p["y"]) < p["r"] + corpo(pt):
 					p["dead"] = true

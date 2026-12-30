@@ -1450,7 +1450,7 @@ func client_update(delta: float) -> void:
 	# guarda o comando até o anfitrião confirmar (o mesmo tempo de passo que a simulação usaria: g.DT)
 	_hist.append([_seq, mx, my, mp.x, mp.y, g.DT])
 	if _hist.size() > PREV_HIST:
-		_hist = _hist.slice(-PREV_HIST)
+		_hist.pop_front()
 	if _prevendo and pode_prever(m):
 		# anda já, sem esperar o anfitrião
 		m.x = _pred.x
@@ -1523,7 +1523,14 @@ func passo_previsto(m, mx: float, my: float, ax: float, ay: float, dt: float) ->
 # chegou o estado do anfitrião: parte da posição oficial (já em m.x/m.y) e refaz os comandos que ele
 # ainda não tinha usado. A diferença para o que estava na tela vira _err e some aos poucos.
 func _reconciliar(m, ack: int, na_tela: Vector2, pular: bool) -> void:
-	_hist = _hist.filter(func(e): return int(e[0]) > ack)
+	# Os comandos entram em ordem de sequência. Confirmações antigas não alteram a fila.
+	var usados := 0
+	while usados < _hist.size() and int(_hist[usados][0]) <= ack:
+		usados += 1
+	if usados == _hist.size():
+		_hist.clear()
+	elif usados > 0:
+		_hist = _hist.slice(usados)
 	if not pode_prever(m):
 		# sem previsão: igual aos outros lutadores (fica onde estava e anda até o destino)
 		_prevendo = false

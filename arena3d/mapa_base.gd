@@ -897,32 +897,16 @@ func _nuvens_e_poeira() -> void:
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(mi)
 	# poeira dourada subindo sobre a praça (ascensão)
-	var poeira := GPUParticles3D.new()
-	poeira.amount = 90
-	poeira.lifetime = 7.0
-	poeira.preprocess = 7.0
-	var pm := ParticleProcessMaterial.new()
-	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+	var poeira := preload("res://mundo/vfx.gd").poeira(90, 7.0, Vector2(0.09, 0.09), Color(1.0, 0.85, 0.5, 0.8))
+	var pm := poeira.process_material as ParticleProcessMaterial
 	pm.emission_box_extents = Vector3(20, 0.5, 12)
 	pm.direction = Vector3(0.15, 1, 0)
 	pm.spread = 14.0
 	pm.initial_velocity_min = 0.35
 	pm.initial_velocity_max = 0.8
-	pm.gravity = Vector3.ZERO
 	pm.scale_min = 0.5
 	pm.scale_max = 1.4
 	pm.color = Color(1.0, 0.82, 0.45, 0.75)
-	poeira.process_material = pm
-	var quad := QuadMesh.new()
-	quad.size = Vector2(0.09, 0.09)
-	var qm := StandardMaterial3D.new()
-	qm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	qm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	qm.albedo_color = Color(1.0, 0.85, 0.5, 0.8)
-	qm.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
-	qm.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
-	quad.material = qm
-	poeira.draw_pass_1 = quad
 	poeira.position = Vector3(0, 0.6, 0)
 	poeira.visibility_aabb = AABB(Vector3(-30, -2, -20), Vector3(60, 16, 40))
 	add_child(poeira)

@@ -14,8 +14,7 @@ var mat: ShaderMaterial
 func montar(_jogo) -> void:
 	show_behind_parent = true
 	visible = false
-	mat = ShaderMaterial.new()
-	mat.shader = SHADER
+	mat = preload("res://mundo/vfx.gd").material(SHADER)
 	material = mat
 
 
