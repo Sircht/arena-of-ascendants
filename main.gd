@@ -4781,15 +4781,18 @@ func _passo_lutador(m: Fighter, dt: float) -> void:
 		SK["vorana"].passo(self, m)   # janela da ult, que também anda no meio do dash
 	# mira aparece antes do corpo virar: mira_f responde na hora, corpo_f gira
 	# atras com teto de velocidade, so desenho. Tiro da Lyra sai pela mira_f.
-	if absf(m.ax - m.x) + absf(m.ay - m.y) > 1.0:
-		m.mira_f = atan2(m.ay - m.y, m.ax - m.x)
-	if m.cls == "arc":
-		m.corpo_f = FEEDBACK.girar_corpo(m.corpo_f, m.mira_f, dt,
-			FEEDBACK.num("giro_corpo_graus_s", 620.0))
-	else:
-		m.corpo_f = m.mira_f
-	if m.lock <= 0.0 or m.blk:
-		m.f = m.mira_f
+	# Midas: petrificado nao gira nem com o mouse, mira e corpo ficam no frame
+	# em que a pocao foi usada ate a quebra terminar.
+	if m.midas_t <= 0.0:
+		if absf(m.ax - m.x) + absf(m.ay - m.y) > 1.0:
+			m.mira_f = atan2(m.ay - m.y, m.ax - m.x)
+		if m.cls == "arc":
+			m.corpo_f = FEEDBACK.girar_corpo(m.corpo_f, m.mira_f, dt,
+				FEEDBACK.num("giro_corpo_graus_s", 620.0))
+		else:
+			m.corpo_f = m.mira_f
+		if m.lock <= 0.0 or m.blk:
+			m.f = m.mira_f
 	if m.dash > 0.0:
 		var tempo_dash := minf(dt, m.dash)   # ultimo quadro parcial nao passa do destino
 		if m.dash <= tempo_dash and not m.bot:

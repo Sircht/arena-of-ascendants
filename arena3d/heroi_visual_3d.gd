@@ -1588,6 +1588,9 @@ func _golpe(m) -> void:
 
 
 func _virar(m, golpe: bool, correndo: bool, dt: float) -> void:
+	if m.midas_t > 0.0:
+		rotation.y = _yaw   # Midas: estatua nao gira, nem terminando o giro anterior
+		return
 	# Para onde o modelo olha (estilo arena de cima, WASD nos eixos da tela):
 	# - em combate (atacando, segurando o clique, mirando skill, bloqueando, carregando)
 	#   olha para a mira e CONTINUA olhando por JANELA_COMBATE s depois do último golpe;

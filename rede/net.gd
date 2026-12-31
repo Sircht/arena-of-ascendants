@@ -1528,7 +1528,7 @@ func passo_previsto(m, mx: float, my: float, ax: float, ay: float, dt: float) ->
 	var kk := pow(0.0005, dt)
 	m.kx *= kk
 	m.ky *= kk
-	if m.lock <= 0.0 or m.blk:
+	if m.midas_t <= 0.0 and (m.lock <= 0.0 or m.blk):
 		m.f = atan2(m.ay - m.y, m.ax - m.x)
 	g.andar(m, dt)
 	g.colidir_cenario(m)

@@ -94,6 +94,12 @@ static func rodar(sim) -> Array:
 	for tipo in SP.TIPOS:
 		if UI.arte_pocao(tipo) == null or UI.arte_pocao(tipo, true) == null:
 			falha.call("arte da poção %s faltando" % tipo)
+	# Arte embutida em .b64.txt (Midas) so entra na build exportada se o
+	# include_filter do preset cobrir a pasta, senao o icone some no launcher
+	# mesmo existindo no editor. Foi o bug do icone da Midas em 31/12/2026.
+	var preset := FileAccess.get_file_as_string("res://export_presets.cfg")
+	if not preset.contains("assets/ui/icones/*.b64.txt"):
+		falha.call("export_presets.cfg sem assets/ui/icones/*.b64.txt no include_filter, icone embutido some na build")
 	_sem_encostar("contra bots", [UIS.pocao_rect("cura"), UIS.pocao_rect("escudo"), UIS.ready_rect()], falha)
 	var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/selecao_layout.json"))
 	var p: Dictionary = d["pocao_sala"]
@@ -101,6 +107,38 @@ static func rodar(sim) -> Array:
 	var a := Rect2(Vector2(p["x"], p["y"]), tam)
 	var b := Rect2(a.position + Vector2(tam.x + float(p["espaco"]), 0), tam)
 	_sem_encostar("sala", [a, b, _ret(d["botao_confirmar"]), _ret(d["info_centro"]), _ret(d["painel_habilidades"])], falha)
+	# Midas: petrificado nao gira nem com o mouse, e volta a girar ao quebrar.
+	var salvo_p: Array = sim.P
+	var m = sim.make_fighter("brom", sim.CENTER.x, false)
+	m.y = sim.CENTER.y
+	m.team = 0
+	m.slot = 0
+	m.mods = {}
+	m.hp = m.maxhp
+	m.f = 0.3
+	m.mira_f = 0.3
+	m.corpo_f = 0.3
+	m.midas_t = 2.5
+	m.stun = 2.5
+	m.inv = 2.5
+	sim.P = [m]
+	for i in 30:
+		var ang := TAU * float(i) / 30.0
+		m.ax = m.x + cos(ang) * 400.0
+		m.ay = m.y + sin(ang) * 400.0
+		sim.upd(m, sim.DT)
+	if absf(m.f - 0.3) > 0.001 or absf(m.mira_f - 0.3) > 0.001 or absf(m.corpo_f - 0.3) > 0.001:
+		falha.call("Midas girou com o mouse: f=%s mira=%s corpo=%s" % [m.f, m.mira_f, m.corpo_f])
+	if m.midas_t <= 0.0 or m.midas_t >= 2.5:
+		falha.call("Midas nao contou o tempo da estase: %s" % m.midas_t)
+	m.midas_t = 0.0
+	m.stun = 0.0
+	m.ax = m.x - 400.0
+	m.ay = m.y
+	sim.upd(m, sim.DT)
+	if absf(angle_difference(m.f, PI)) > 0.01:
+		falha.call("depois da Midas o personagem nao voltou a girar: f=%s" % m.f)
+	sim.P = salvo_p
 	print("   seletor de poção: ok = %s" % str(problemas.is_empty()))
 	return problemas
 
