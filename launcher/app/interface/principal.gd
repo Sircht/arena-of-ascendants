@@ -44,6 +44,7 @@ var online := false
 var versao_local := ""
 var edicao := "padrao"
 var _baixando_launcher := false
+var _sha_esperado := ""
 var _baixando_destino := ""
 var _thread: Thread
 var _delta: Delta        # atualização parcial em andamento; null = nenhuma
@@ -736,6 +737,7 @@ func _verificar() -> void:
 		var url: String = await AutoAtualizacao.verificar(rede, cfg, release)
 		if url != "":
 			_baixando_launcher = true
+			_sha_esperado = str(Versoes.asset(release, str(Config.valor(cfg, "auto_atualizacao_launcher.asset", ""))).get("sha256", ""))
 			_baixando_destino = Config.pasta_do_executavel().path_join(Instalacao.PASTA_TEMP).path_join("launcher.zip")
 			_definir_estado(Estado.ATUALIZANDO_LAUNCHER, T("atualizando_launcher"))
 			baixador.baixar(url, _baixando_destino)
@@ -1010,6 +1012,7 @@ func _baixar_completo(reparo := false) -> void:
 		_definir_estado(Estado.ERRO, T("release_sem_arquivo"))
 		return
 	_baixando_launcher = false
+	_sha_esperado = str(a.get("sha256", ""))
 	_baixando_destino = Instalacao.pasta_temp(pasta).path_join(str(a["name"]))
 	DirAccess.make_dir_recursive_absolute(pasta)
 	_definir_estado(Estado.BAIXANDO, T("baixando_tag", [release.get("tag_name", "")]))
@@ -1030,6 +1033,11 @@ func _ao_progresso_download(baixados: int, total: int, vel: float) -> void:
 
 
 func _ao_terminar_download(ok: bool, erro: String) -> void:
+	if ok and _sha_esperado != "" and FileAccess.get_sha256(_baixando_destino) != _sha_esperado:
+		DirAccess.remove_absolute(_baixando_destino)
+		ok = false
+		erro = "arquivo baixado não confere com o hash do manifesto, tente de novo"
+	_sha_esperado = ""
 	if not ok:
 		if _baixando_launcher:
 			_decidir_estado()   # o launcher velho continua servindo

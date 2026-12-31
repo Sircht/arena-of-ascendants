@@ -47,11 +47,19 @@ static func montar_release_canal(repositorio: String, tag: String, dados: Varian
 	var build := str(dados.get("build", "")).strip_edges()
 	if build == "":
 		return {}
+	var arquivos: Dictionary = dados.get("arquivos", {}) if dados.get("arquivos", {}) is Dictionary else {}
 	var assets: Array = []
 	for nome in nomes:
 		var n := str(nome).strip_edges()
 		if n != "" and asset({"assets": assets}, n).is_empty():
-			assets.append({"name": n, "browser_download_url": url_asset_canal(repositorio, tag, n, site)})
+			var info: Dictionary = arquivos.get(n, {}) if arquivos.get(n, {}) is Dictionary else {}
+			var url := str(info.get("url", "")).strip_edges()
+			assets.append({
+				"name": n,
+				"browser_download_url": url if url != "" else url_asset_canal(repositorio, tag, n, site),
+				"size": int(info.get("tamanho", 0)),
+				"sha256": str(info.get("sha256", "")).to_lower(),
+			})
 	return {"tag_name": build, "assets": assets}
 
 

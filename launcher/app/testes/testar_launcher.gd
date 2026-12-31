@@ -103,6 +103,11 @@ func testar_versoes() -> void:
 	checar(canal.get("tag_name") == "build-719" and canal.get("assets", []).size() == 2, "montar_release_canal build/assets")
 	checar(str(Versoes.asset(canal, "ArenaOfAscendants-windows.zip").get("browser_download_url", "")) == "https://github.com/Sircht/arena-of-ascendants/releases/download/atualizacao/ArenaOfAscendants-windows.zip", "link direto do canal sem API")
 	checar(Versoes.montar_release_canal("a/b", "atualizacao", {}, ["x"]).is_empty(), "canal sem build deveria devolver vazio")
+	var com_hash := Versoes.montar_release_canal("Sircht/arena-of-ascendants", "atualizacao",
+		{"build": "build-723", "arquivos": {"ArenaOfAscendants-windows.zip": {"url": "https://exemplo/zip", "tamanho": 123, "sha256": "ABC"}}},
+		["ArenaOfAscendants-windows.zip"])
+	var asset_hash := Versoes.asset(com_hash, "ArenaOfAscendants-windows.zip")
+	checar(str(asset_hash.get("browser_download_url", "")) == "https://exemplo/zip" and int(asset_hash.get("size", 0)) == 123 and str(asset_hash.get("sha256", "")) == "abc", "manifesto do canal traz url, tamanho e hash do pacote")
 	checar(Versoes.tag_do_location("https://github.com/Sircht/arena-of-ascendants/releases/tag/build-719") == "build-719", "tag_do_location")
 	checar(Versoes.tag_do_location("https://github.com/login") == "", "tag_do_location sem tag")
 	var cfg2 := Config.ler_json("res://config/launcher.json")
