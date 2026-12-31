@@ -5,7 +5,16 @@ extends Node3D
 
 const SHADER := preload("res://shaders/vfx_mascara_idade.gdshader")
 const SHADER_SLASH := preload("res://shaders/slash_espada.gdshader")
-const CFG_SLASH := "res://data/slash_espada.json"  # slash de espada: numeros por heroi, sem codigo
+const CFG_SLASH := "res://data/slash_espada.json"
+# Magnus V5 (PR 426, 31/12/2026): kit completo ligado nos eventos reais.
+# Impacto com fissura magmatica, detritos e brasas MultiMesh, ondas de
+# pressao, rugido, avalanche e brasa de corpo. Limite de impactos
+# simultaneos para partida cheia nao estourar geometria nem overdraw.
+const MAGNUS_IMPACTO := preload("res://assets/brom/efeitos/v5/impacto_terreno.tscn")
+const MAGNUS_KIT := preload("res://assets/brom/efeitos/v5/kit_secundarios.tscn")
+const MAGNUS_V5_MAX := 6
+var _magnus_v5: Array = []
+# slash de espada: numeros por heroi, sem codigo
 var _cfg_slash := {}
 const DIR := "res://assets/vfx/unreal_licenciado/"
 const DIR_ATLAS := "res://assets/vfx/atlas_skills/"
@@ -319,18 +328,37 @@ func slash_valeron(pos: Vector3, angulo: float, grande: bool) -> void:
 	_particulas(pos + dir * 1.7 + Vector3(0, 0.9, 0), Color(1, 0.55, 0.15), 18 if grande else 12, 4.2, 0.38, 1.0)
 
 
+
+func _magnus_impacto(pos: Vector3, raio_m: float, forca: float) -> void:
+	_magnus_v5 = _magnus_v5.filter(func(e): return is_instance_valid(e["no"]))
+	if _magnus_v5.size() >= MAGNUS_V5_MAX:
+		var velho: Dictionary = _magnus_v5.pop_front()
+		velho["no"].queue_free()
+	var no: Node3D = MAGNUS_IMPACTO.instantiate()
+	no.position = Vector3(pos.x, 0.02, pos.z)
+	add_child(no)
+	no.setup(clampf(raio_m, 1.2, 6.5), forca, randi())
+	_magnus_v5.append({"no": no, "t": 0.0, "vida": no.duration, "tipo": "impacto"})
+
+
+func _magnus_kit(pos: Vector3, tipo: String, raio_m: float, angulo := 0.0) -> void:
+	_magnus_v5 = _magnus_v5.filter(func(e): return is_instance_valid(e["no"]))
+	if _magnus_v5.size() >= MAGNUS_V5_MAX:
+		var velho: Dictionary = _magnus_v5.pop_front()
+		velho["no"].queue_free()
+	var no: Node3D = MAGNUS_KIT.instantiate()
+	no.position = Vector3(pos.x, 0.02, pos.z)
+	no.rotation.y = -angulo + PI * 0.5
+	add_child(no)
+	no.configure(tipo, clampf(raio_m, 1.2, 7.0), randi())
+	no.pose(0.0)
+	_magnus_v5.append({"no": no, "t": 0.0, "vida": no.duration, "tipo": "kit"})
+
+
 # Brom: shockwave no chão, rachadura acesa que fica um pouco mais.
 func shockwave_brom(pos: Vector3, raio_m: float) -> void:
-	var d := maxf(2.5, raio_m * 1.72)
-	var onda := _quad("brom_shockwave", Vector2(d, d), Color(1.0, 0.42, 0.08, 0.78), 0.48)
-	onda.position = pos + Vector3(0, 0.08, 0)
-	onda.rotation_degrees = Vector3(-90, 0, randf() * 360.0)
-	_efeitos[-1]["escala0"] = Vector3(0.35, 0.35, 0.35)
-	_efeitos[-1]["escala1"] = Vector3.ONE
-	var rachadura := _quad("brom_rachadura", Vector2(d * 0.92, d * 0.92), Color(0.85, 0.28, 0.04, 0.82), 1.15)
-	rachadura.position = pos + Vector3(0, 0.055, 0)
-	rachadura.rotation_degrees = Vector3(-90, 0, randf() * 360.0)
-	_particulas(pos + Vector3(0, 0.25, 0), Color(1, 0.62, 0.2), 30, 5.2, 0.55, 1.25)
+	_magnus_impacto(pos, raio_m, 1.15)
+	_magnus_kit(pos, "shock", raio_m)
 
 
 # Brom básico: arco pesado do martelo. Segundo golpe e Colosso racham o chão.
@@ -344,36 +372,21 @@ func martelada_brom(pos: Vector3, angulo: float, grande: bool) -> void:
 
 # Brom E: Rugido comunica área de lentidão e cura, sem fingir barreira.
 func rugido_brom(pos: Vector3, raio_m: float) -> void:
-	var d := maxf(4.0, raio_m * 1.72)
-	var onda := _quad("brom_shockwave", Vector2(d, d), Color(1.0, 0.58, 0.12, 0.72), 0.62)
-	onda.position = pos + Vector3(0, 0.1, 0)
-	onda.rotation_degrees = Vector3(-90, 0, randf() * 360.0)
-	_efeitos[-1]["escala0"] = Vector3(0.22, 0.22, 0.22)
-	_efeitos[-1]["escala1"] = Vector3.ONE
-	var aura := _quad("valeron_trilha", Vector2(3.4, 4.6), Color(1.0, 0.34, 0.08, 0.58), 0.72, Vector2.ONE, 1.0, true)
-	aura.position = pos + Vector3(0, 1.55, 0)
-	aura.rotation_degrees = Vector3(-50, 0, -90)
-	_particulas(pos + Vector3(0, 0.8, 0), Color(1, 0.72, 0.24), 34, 4.4, 0.72, 1.25)
+	_magnus_kit(pos, "roar", raio_m)
+	_magnus_kit(pos, "body", raio_m)
 
 
 # Brom R: impacto da transformação, explosão do Drive mais onda e rachadura.
 func colosso_brom(pos: Vector3, raio_m: float) -> void:
 	explosao(pos, Color(1.0, 0.3, 0.06, 0.98), raio_m)
-	shockwave_brom(pos, raio_m * 1.08)
-	var coluna := _quad("valeron_trilha", Vector2(4.8, 6.4), Color(1.0, 0.24, 0.05, 0.72), 0.9, Vector2.ONE, 1.0, true)
-	coluna.position = pos + Vector3(0, 2.15, 0)
-	coluna.rotation_degrees = Vector3(-50, 0, -90)
-	_particulas(pos + Vector3(0, 1.1, 0), Color(1, 0.42, 0.1), 52, 7.2, 0.82, 1.55)
+	_magnus_impacto(pos, raio_m * 1.08, 1.45)
+	_magnus_kit(pos, "shock", raio_m * 1.08)
+	_magnus_kit(pos, "body", raio_m)
 
 
 # Brom Shift: Avalanche deixa rastro de fogo e pedra atrás do ombro.
 func avalanche_brom(pos: Vector3, angulo: float) -> void:
-	var dir := Vector3(cos(angulo), 0, sin(angulo))
-	for i in range(3):
-		var rastro := _quad("valeron_trilha", Vector2(3.8 - i * 0.55, 1.55), Color(1.0, 0.42, 0.08, 0.66 - i * 0.14), 0.42 + i * 0.08, Vector2.ONE, 1.0, true)
-		rastro.position = pos - dir * (0.55 + i * 0.72) + Vector3(0, 0.62, 0)
-		rastro.rotation_degrees = Vector3(-62.0, -rad_to_deg(angulo), 0.0)
-	_particulas(pos + Vector3(0, 0.55, 0), Color(1, 0.58, 0.16), 24, 4.8, 0.5, 1.15)
+	_magnus_kit(pos, "dash", 4.667, angulo)
 
 
 # Explosão de ult e Eclipse: flipbook 4x4 recolorido, cauda curta.
@@ -390,12 +403,26 @@ func explosao(pos: Vector3, cor: Color, raio_m: float) -> void:
 
 ## Duelo Real: os golpes que estavam no ar ficaram no outro plano.
 func trocar_plano() -> void:
+	for e in _magnus_v5:
+		e["no"].queue_free()
+	_magnus_v5.clear()
 	for e in _efeitos:
 		e["no"].queue_free()
 	_efeitos.clear()
 
 
 func _process(dt: float) -> void:
+	for e in _magnus_v5:
+		e["t"] += dt
+		if e["tipo"] == "impacto":
+			e["no"].andar(e["t"], e["vida"], true)
+		else:
+			e["no"].pose(e["t"])
+	_magnus_v5 = _magnus_v5.filter(func(e):
+		if e["t"] >= e["vida"]:
+			e["no"].queue_free()
+			return false
+		return true)
 	for e in _efeitos:
 		e["t"] += dt
 		var k: float = clampf(e["t"] / e["vida"], 0.0, 1.0)
