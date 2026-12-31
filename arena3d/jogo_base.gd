@@ -117,6 +117,7 @@ var hologramas_aion: Array = []   # clone do Passo Anterior por lutador (modelo 
 var _holo_cfg := {}               # data/holograma_aion.json (lido uma vez)
 var _lanternas: Node3D = null    # lanterna no chão e fio de luz do Mori
 var _drenos: Node3D = null       # área e fios da ult da Aurelia
+var _lyra: Node3D
 var _laminas: Node3D = null      # lâminas, esfera e marca do Gravion
 var _duelo := {}                 # Duelo Real de quem está na tela (anthares_3d.gd duelo_na_tela); vazio = mapa à vista
 var _obeliscos: Node3D = null    # obeliscos, linhas, tiro e pirâmide do Tekton
@@ -1844,6 +1845,14 @@ func atualizar_cena(dt: float) -> void:
 	_sincronizar_lanternas(dt)
 	_sincronizar_drenos(dt)
 	_sincronizar_laminas()
+	if _lyra == null and sim.P.any(func(m): return m.cls == "arc"):
+		_lyra = preload("res://arena3d/lyra_vfx_3d.gd").new()
+		add_child(_lyra)
+	sim.lyra_vfx_3d = _lyra != null and sim.altura_tiro_m > 0.0
+	if _lyra != null:
+		_lyra.visible = sim.lyra_vfx_3d
+		if _lyra.visible:
+			_lyra.atualizar(sim, _mundo)
 	_sincronizar_obeliscos(dt)
 	_sincronizar_anthares(dt)
 	_sincronizar_solenne(dt)
