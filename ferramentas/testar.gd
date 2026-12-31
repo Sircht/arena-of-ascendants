@@ -747,7 +747,7 @@ func check_pocao_buffs() -> void:
 	sim.use_pocao(alvo)
 	sim.cc(alvo, "stun", 1.0, foe)
 	sim.lentidao(alvo, 1.0, foe)
-	if alvo.stun > 0 or alvo.slow > 0 or alvo.cd.p != 45.0 or alvo.inabalavel_t != 2.0:
+	if alvo.stun > 0 or alvo.slow > 0 or alvo.cd.p != 45.0 or alvo.inabalavel_t != 4.0:
 		problems.append("Inabalável não preveniu o controle")
 	alvo.inabalavel_t = 0.0
 	sim.lentidao(alvo, 1.0, foe)

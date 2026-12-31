@@ -126,7 +126,7 @@ static func _na_base(g, m, dt: float) -> void:
 	m.na_base = de == m.team
 	if m.na_base:
 		var antes: float = m.hp
-		m.hp = minf(m.maxhp, m.hp + m.maxhp * base("cura_por_s", 0.05) * dt)
+		m.hp = minf(m.maxhp, m.hp + base("cura_hp_por_s", 200.0) * dt)
 		g.IMPACTO.numero_cura(g, m, m.hp - antes)
 		for efeito in ["stun", "root", "frz", "slow", "cold"]:
 			m.set(efeito, 0.0)

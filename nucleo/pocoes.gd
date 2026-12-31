@@ -32,7 +32,7 @@ static func efeito(pc: Dictionary, tipo: String) -> String:
 		"purificacao":
 			return IDIOMA.t("Remove controles")
 		"inabalavel":
-			return IDIOMA.t("Imune a controle por %d s" % roundi(pc.get("inabalavel_duracao", 2.0)))
+			return IDIOMA.t("Imune a controle por %d s" % roundi(pc.get("inabalavel_duracao", 4.0)))
 	return ""
 
 
@@ -68,7 +68,7 @@ static func usar(g, m) -> void:
 			m.root = 0.0
 			m.slow = 0.0
 		"inabalavel":
-			var duracao := float(pc.get("inabalavel_duracao", 2.0))
+			var duracao := float(pc.get("inabalavel_duracao", 4.0))
 			g.STATUS.registrar(m, tipo, duracao)
 			m.inabalavel_t = duracao
 		_:

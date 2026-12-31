@@ -1083,6 +1083,18 @@ void fragment() {
 func sincronizar(m, sim, dt: float) -> void:
 	if ap == null:
 		return
+	# O teleporte para a base não deve interpolar a pose final da morte.
+	if m.hp > 0.0 and (_tempo_morto > 0.0 or estado == "die"):
+		ap.stop()
+		clipe = ""
+		estado = ""
+		_tempo_morto = 0.0
+		_seq_ref = []
+		_lugar_ant = Vector2.INF
+		_colosso_volta = false
+		_colosso_caido = false
+		_tocar("idle", _nome_clipe("idle"), true, 1.0, 0.0)
+		ap.advance(0.0)
 	if cls == "aion":
 		_aion_forma = int(m.aion_forma)
 	elif cls == "sirius":

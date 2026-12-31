@@ -5706,35 +5706,46 @@ func start_round() -> void:
 	snd_zona_fechando = false
 
 
+# Tudo que não pertence à partida ou à recarga começa do zero em cada vida.
+const CAMPOS_DA_PARTIDA := [
+	"cls", "bot", "pname", "title", "icone", "emote_eq", "moldura_eq", "adorno_eq",
+	"skin_eq", "guild_tag", "team", "slot", "peer", "maxhp", "pocao_tipo", "emote_cd",
+	"cd", "cd_prev", "chg", "ult", "renascer_cargas", "renascer_cargas_t", "runas_capturadas",
+	"war_golpe_seq", "lyra_conjuro", "ai_nivel", "ai_perfil", "kills", "deaths", "assists",
+	"dmg_done", "dmg_src", "mods", "cards", "pts", "rwins", "voltas", "nemesis",
+	"dummy", "dhits", "dtotal", "dbig", "dlast", "dlast_t", "dhome", "dojo_sim",
+	"dgolpes", "dinicio", "dqueda_t", "dultima_queda_t", "dnova"
+]
+
 func respawn(m: Fighter) -> void:
-	var k := m.kills
-	var d := m.deaths
+	if m.duelo_com != null:
+		SK["anthares"].encerrar_duelo(self, m)
+	for outro in P:
+		for prefixo in ["ves", "aion"]:
+			var alvo: String = prefixo + "_alvo"
+			if outro.has_meta(alvo) and outro.get_meta(alvo) == m:
+				outro.remove_meta(alvo)
+				outro.remove_meta(prefixo + "_marca_ate")
+	for chave in m.get_meta_list():
+		if chave != &"dojo_vida":
+			m.remove_meta(chave)
+	var novo := Fighter.new()
+	# chg_t também guarda efeitos temporários de habilidades.
+	for tecla in CHARGE_KEYS:
+		if m.chg.has(tecla) and m.chg_t.has(tecla):
+			novo.chg_t[tecla] = m.chg_t[tecla]
+	for campo in novo.get_property_list():
+		if (int(campo.usage) & PROPERTY_USAGE_SCRIPT_VARIABLE) != 0 and not String(campo.name) in CAMPOS_DA_PARTIDA:
+			m.set(campo.name, novo.get(campo.name))
 	m.hp = m.maxhp
 	m.ghost_hp = m.hp
-	for key in ["stun", "root", "frz", "slow", "dash", "lock", "armor", "cold", "jump", "z", "kx", "ky", "ch", "tiro_carregado_buf", "tiro_carregado_carga", "mark_t", "escudo_t", "agilidade_t", "inabalavel_t", "buff_dano_t", "buff_vel_t", "regen_t", "invis_t", "aion_marcado_t", "ves_marcado_t", "boreas_ritmo_t"]:
-		m.set(key, 0.0)
-	m.boreas_ritmo = 0
-	# Passivas por cargas reiniciam ao renascer; o contador de ids da Lyra
-	# permanece monotônico para não colidir com conjurações que ainda estão no mundo.
-	m.war_impeto = 0
-	m.war_impeto_golpe = 0
-	m.lyra_cargas = 0
-	m.lyra_conjuro_carga = 0
-	m.lyra_conjuros_carga.clear()
-	m.lyra_conjuro_bonus = 0
-	m.lyra_bonus_t = -1.0
-	m.escudo = 0.0
-	m.regen = 0.0
-	m.status_total.clear()
-	m.status_flash.clear()
-	m.blk = false
 	m.inv = gv("invencivel_ao_renascer", 1.5)
-	m.zone_t = 0.0
-	m.zone_graca_usada = false
 	m.ult = maxf(m.ult, gv("ult_inicial", 30.0) * 0.5)
 	place_at_spawn(m)
-	m.kills = k
-	m.deaths = d
+	m.corpo_f = m.f
+	m.mira_f = m.f
+	if m == P[0]:
+		in_buf.clear()
 	fx.ring(m.x, m.y + 12.0, 60.0, Color(1, 1, 1), 0.5, 4.0)
 	fx.burst(m.x, m.y - 10.0, UI.CLS_COL[m.cls], 20, 220.0, 0.5, 3.0, -100.0)
 	if m == P[0] and mode != "ffa":
