@@ -2,8 +2,9 @@
   "explicacao": "Fonte unica da versao e do nome da release. Avancar versao a cada release publica. Atualizar codinome e destaques a cada frente que entrar na main, para a release nao anunciar destaque velho.",
   "versao": "0.1.86-alpha",
   "build": "",
-  "codinome": "Ember de tiro único e ult revisada, combate fluido e maça da Aurelia, Launcher que atualiza, Aurelia prisma, Midas, Ember V8, Boreas Coveiro e Anthares",
+  "codinome": "Luz de cura, Ember de tiro único e ult revisada, combate fluido e maça da Aurelia, Launcher que atualiza, Aurelia prisma, Midas, Ember V8, Boreas Coveiro e Anthares",
   "destaques": [
+    "A regeneração ganha um aro com as mesmas cruzes translúcidas da poção na base, nos lírios e no elo de Mori e na poça de Solenne. Curas instantâneas de Solenne usam o efeito da poção.",
     "Ember ganha um clarão mais suave, sem a borda quadrada no giro e na explosão final da ultimate",
     "Aurelia preserva a meia-lua do terceiro ataque básico sem o quadrado claro no chão",
     "Ember dispara um tiro por ataque, alterna os indicadores e perde menos velocidade ao atirar",

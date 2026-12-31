@@ -4196,7 +4196,8 @@ func make_fighter(c: String, x: float, bot: bool) -> Fighter:
 
 # ---------------------------------------------------------------- dano / CC
 # na_hora: o número verde sobe já, sem esperar a soma dos pulsos (poção e abate)
-func curar(m: Fighter, valor: float, na_hora := false) -> void:
+# intervalo_fx: positivo para pulsos, zero para cura instantânea, negativo para visual próprio.
+func curar(m: Fighter, valor: float, na_hora := false, intervalo_fx := 0.0) -> void:
 	if SK["mori"].trava_cura(self, m):
 		return   # Vigília Eterna: no piso de vida ninguém cai nem se cura
 	var antes := m.hp
@@ -4209,6 +4210,21 @@ func curar(m: Fighter, valor: float, na_hora := false) -> void:
 	m.hp = minf(m.maxhp, antes + valor)
 	boletim.somar(self, m, "cura", m.hp - antes)
 	IMPACTO.numero_cura(self, m, m.hp - antes, na_hora)
+	if m.hp > antes and antes > 0.0:
+		visual_cura(m, m.hp - antes, intervalo_fx)
+
+
+func visual_cura(m: Fighter, ganho: float, intervalo: float) -> void:
+	# Mesmo canal das habilidades no snapshot. Um prazo por alvo, mesmo em áreas sobrepostas.
+	if intervalo > 0.0:
+		# Evita alterar o dicionário de rede a cada quadro de cura contínua.
+		var ate := float(m.chg_t.get("fx_regen", 0.0))
+		if ate <= gtime + intervalo + 0.06:
+			m.chg_t["fx_regen"] = gtime + intervalo + 0.20
+	elif intervalo == 0.0:
+		m.chg_t["fx_cura"] = gtime + 0.25
+		m.chg_t["fx_fracao"] = ganho / m.maxhp
+
 
 func escudar(m: Fighter, valor: float) -> void:
 	boletim.somar(self, m, "oferta", valor - m.escudo)
@@ -4664,14 +4680,19 @@ func _passo_lutador(m: Fighter, dt: float) -> void:
 		SK["sirius"].passo(self, m, dt)   # energia, forma, carga da Lança, rastro e feixe andam mesmo com ele atordoado
 	if m.cls == "solenne":
 		SK["solenne"].passo(self, m, dt)   # canos, frasco e a carga da ult andam mesmo com ela atordoada
+	if m.chg_t.has("fx_regen") and m.chg_t["fx_regen"] <= gtime:
+		m.chg_t.erase("fx_regen")
+	if m.chg_t.has("fx_cura") and m.chg_t["fx_cura"] <= gtime:
+		m.chg_t.erase("fx_cura")
+		m.chg_t.erase("fx_fracao")
 	if modv(m, "regeneracao") > 0.0 and m.hp > 0.0:
-		curar(m, m.maxhp * modv(m, "regeneracao") * dt)
+		curar(m, m.maxhp * modv(m, "regeneracao") * dt, false, dt)
 	elif modv(m, "regeneracao") < 0.0 and m.hp > 1.0:
 		# cartas malditas: sangra devagar, mas nunca mata (para em 1 de vida)
 		m.hp = maxf(1.0, m.hp + m.maxhp * modv(m, "regeneracao") * dt)
 	CARTAS.passo(self, m, dt)
 	if m.regen_t > 0.0 and m.hp > 0.0:
-		curar(m, m.maxhp * m.regen * dt)
+		curar(m, m.maxhp * m.regen * dt, false, dt)
 	var invis_antes: float = m.invis_t
 	# um por um, sem procurar o campo pelo nome: são 26 contagens por lutador em todo passo
 	if m.lock != 0.0:

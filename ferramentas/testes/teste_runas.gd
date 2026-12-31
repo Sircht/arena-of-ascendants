@@ -222,6 +222,7 @@ static func _base(g, confere: Callable) -> void:
 	a.hp = a.maxhp * 0.5
 	REGRA.passo(g, g.DT)
 	confere.call(a.na_base, "deveria reconhecer a própria base")
+	confere.call(a.chg_t.has("fx_regen") and not a.chg_t.has("fx_cura"), "a base deve mostrar regeneração e não o clarão da poção")
 	var antes: float = a.hp
 	for k in range(40):
 		g.dmg(a, 500.0, b, {"src": "r", "stun": 1.0})

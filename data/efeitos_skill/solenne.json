@@ -1,5 +1,5 @@
 {
- "_leia": "SELENNE: dourado = dano, verde-menta = cura, branco = impacto. Guia: docs/EFEITOS_SKILL.md. Escrito por ferramentas/solenne/receitas.py. Fragmentos, raio, frasco no ar, luz no chão e cone da ult: arena3d/solenne_3d.gd. Sons próprios solenne_* (ferramentas/solenne/sons.py).",
+ "_leia": "SOLENNE: dourado = dano, verde-menta = cura, branco = impacto. Guia: docs/EFEITOS_SKILL.md. Escrito por ferramentas/solenne/receitas.py. Fragmentos, raio, frasco no ar, luz no chão e cone da ult: arena3d/solenne_3d.gd. Sons próprios solenne_* (ferramentas/solenne/sons.py).",
  "paleta": {
   "principal": "ffb930",
   "nucleo": "fffbe6",
@@ -199,41 +199,6 @@
    "nome": "Cura do tiro",
    "preparo": [
     {
-     "tipo": "particulas",
-     "forma": "faisca",
-     "segue": true,
-     "quantidade": 7,
-     "vida": 0.75,
-     "velocidade": [
-      0.9,
-      2.2
-     ],
-     "direcao": [
-      0,
-      1,
-      0
-     ],
-     "abertura_graus": 16,
-     "gravidade": -0.8,
-     "tamanhos_m": [
-      0.12,
-      0.3
-     ],
-     "espalha_m": 0.42,
-     "altura_m": 0.4,
-     "cor": "@cura",
-     "nucleo": "@nucleo"
-    },
-    {
-     "usa": "clarao",
-     "segue": true,
-     "tamanho_m": 1.5,
-     "vida": 0.22,
-     "altura_m": 1.0,
-     "cor": "@cura:0.45",
-     "nucleo": "@cura"
-    },
-    {
      "tipo": "som",
      "som": "solenne_cura",
      "vol_db": -10,
@@ -244,41 +209,6 @@
   "cura_forte": {
    "nome": "Cura da ult",
    "preparo": [
-    {
-     "tipo": "particulas",
-     "forma": "faisca",
-     "segue": true,
-     "quantidade": 16,
-     "vida": 0.75,
-     "velocidade": [
-      0.9,
-      2.2
-     ],
-     "direcao": [
-      0,
-      1,
-      0
-     ],
-     "abertura_graus": 16,
-     "gravidade": -0.8,
-     "tamanhos_m": [
-      0.12,
-      0.3
-     ],
-     "espalha_m": 0.42,
-     "altura_m": 0.4,
-     "cor": "@cura",
-     "nucleo": "@nucleo"
-    },
-    {
-     "usa": "clarao",
-     "segue": true,
-     "tamanho_m": 2.6,
-     "vida": 0.22,
-     "altura_m": 1.0,
-     "cor": "@cura:0.45",
-     "nucleo": "@cura"
-    },
     {
      "tipo": "som",
      "som": "solenne_cura",

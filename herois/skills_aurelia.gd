@@ -63,9 +63,9 @@ static func aliados_na_ult(g, m) -> Array:
 
 
 # cura de aliado também enche a barra da ult
-static func _curar(g, m, o, valor: float) -> void:
+static func _curar(g, m, o, valor: float, intervalo_fx := -1.0) -> void:
 	var antes: float = o.hp
-	g.curar(o, valor)
+	g.curar(o, valor, false, intervalo_fx)
 	if o != m:
 		m.ult = minf(100.0, m.ult + maxf(0.0, o.hp - antes) * float(g.sk(m, "r").get("ult_por_cura", 0.02)))
 
@@ -344,9 +344,9 @@ static func _passo_r(g, m, dt: float) -> void:
 			m.chg_t["au_r"] = maxf(tempo(m, "au_r"), minf(teto, tempo(m, "au_r") + float(S.get("estica", 0.35)) * tick * pegos))
 			var time := aliados_na_ult(g, m)
 			var cura := minf(float(S.get("cura_max", 0.06)), float(S.get("cura", 0.03)) * pegos) * tick
-			_curar(g, m, m, m.maxhp * cura * (float(S.get("cura_sozinho", 1.3)) if time.is_empty() else 1.0))   # sozinha, a parte do time volta para ela
+			_curar(g, m, m, m.maxhp * cura * (float(S.get("cura_sozinho", 1.3)) if time.is_empty() else 1.0), tick)   # sozinha, a parte do time volta para ela
 			for o in time:
-				_curar(g, m, o, o.maxhp * cura * float(S.get("cura_aliado", 0.7)))
+				_curar(g, m, o, o.maxhp * cura * float(S.get("cura_aliado", 0.7)), tick)
 	m.set_meta("au_r_tk", falta)
 
 

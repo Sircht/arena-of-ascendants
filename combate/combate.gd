@@ -416,7 +416,7 @@ static func dano(g, alvo, valor: float, atacante, opcoes: Dictionary = {}) -> Di
 				s.ult = minf(100.0, s.ult + n * g.gv("ult_por_dano_causado", 1.8) * (1.0 + g.modv(s, "ult")) * fury_s)
 		# cartas: roubo de vida e espinhos (devolve parte do dano a quem bateu)
 		if s != t and g.modv(s, "roubo_de_vida") > 0.0 and s.hp > 0.0:
-			g.curar(s, real * g.modv(s, "roubo_de_vida"))
+			g.curar(s, real * g.modv(s, "roubo_de_vida"), false, -1.0)
 		if s != t and g.modv(t, "espinhos") > 0.0 and o.get("src", "") != "espinhos" and s.hp > 0.0:
 			dano(g, s, real * g.modv(t, "espinhos"), t, {"src": "espinhos", "snd": "", "dot": true})
 		# cartas: chance de atordoar e queimadura

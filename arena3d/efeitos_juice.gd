@@ -17,10 +17,11 @@ const CRISP_CENAS := {"fogo": "elements/fire_3d.tscn", "acerto": "combat/hit_imp
 	"fumaca": "elements/smoke_puff_3d.tscn", "brilhos": "magic/magic_sparkles_3d.tscn"}
 const COR_BUFF := {"dano": Color(1.0, 0.5, 0.18), "vel": Color(0.35, 0.85, 1.0), "regen": Color(0.4, 1.0, 0.5)}
 const COR_ESCUDO := Color(0.45, 0.78, 1.0)
+const REGEN := preload("res://shaders/regeneracao.gdshader")
 const COR_CURA := Color(0.45, 1.0, 0.55)
 
 var crisp := {}          # nome -> PackedScene (vazio = pack ausente)
-var _estado := {}        # lutador (id do objeto) -> {hp, escudo, buffs, bolha, aura, regen_t}
+var _estado := {}        # lutador (id do objeto) -> {hp, escudo, buffs, bolha, aura, regeneracao, opacidade, pulso}
 var pele := Callable()   # lutador -> skin que este PC mostra (jogo_base.gd)
 var _sh_escudo: Shader
 var _sh_runa: Shader
@@ -130,7 +131,7 @@ func acender_lava(mapa) -> void:
 
 # ------------------------------------------------------------------ acompanhar os lutadores
 # chamado a cada quadro pelo jogo 3D: lutadores da simulação e a posição 3D do pé de cada um
-func acompanhar(lutadores: Array, pes: Array, dt: float) -> void:
+func acompanhar(lutadores: Array, pes: Array, dt: float, agora := 0.0) -> void:
 	var vivos := {}
 	for i in range(lutadores.size()):
 		var m = lutadores[i]
@@ -140,12 +141,14 @@ func acompanhar(lutadores: Array, pes: Array, dt: float) -> void:
 		var e: Dictionary = _estado.get(id, {})
 		var visivel: bool = pe.is_finite()
 		if e.is_empty():
-			e = {"hp": float(m.hp), "escudo": float(m.escudo), "buffs": {}, "bolha": null, "aura": null, "regen_t": 0.0}
+			e = {"hp": float(m.hp), "escudo": float(m.escudo), "buffs": {}, "bolha": null, "aura": null, "regeneracao": null, "opacidade": 0.0, "pulso": 0.0}
 			_estado[id] = e
 		if visivel and m.hp <= 0.0 and float(e["hp"]) > 0.0:
 			fumaca(pe, 1.2)   # caiu: nuvem de fumaça
 			acerto(pe + Vector3.UP * 1.0, Color(0, 0, 0, 0), 1.3)
 		if not visivel or m.hp <= 0.0:
+			_ocultar_regen(e)
+			e["pulso"] = m.chg_t.get("fx_cura", 0.0)
 			_tirar_bolha(e, false)
 			_tirar_aura(e)
 			e["hp"] = float(m.hp)
@@ -163,29 +166,20 @@ func acompanhar(lutadores: Array, pes: Array, dt: float) -> void:
 			b.position = pe
 			if esc < float(e["escudo"]) - 0.5:
 				_pancada_bolha(b)   # absorveu dano: pisca
-		# CURA: subiu vida de uma vez (poção, skill de cura, carta)
+		# O ganho efetivo é marcado na simulação, inclusive quando há dano no mesmo quadro.
 		var hp := float(m.hp)
-		var subiu: float = hp - float(e["hp"])
-		if subiu >= m.maxhp * 0.04:
-			# no time da Solenne a cura é o brilho da receita dela, que sobe do corpo sem coluna nem aro em volta
-			if not lutadores.any(func(o): return o.cls == "solenne" and o.team == m.team):
-				cura(pe, clampf(subiu / m.maxhp, 0.05, 0.4))
-		# A perda de vida já tem impacto em combate/impacto.gd ou na receita.
-		# Disparar outro estouro por delta de HP duplicava acertos agrupados.
-		# regeneração: pequenos "+" subindo de tempos em tempos
-		if float(m.regen_t) > 0.0 and hp < m.maxhp:
-			e["regen_t"] = float(e["regen_t"]) - dt
-			if float(e["regen_t"]) <= 0.0:
-				e["regen_t"] = 0.6
-				_mais(pe, COR_CURA, 3, 0.7)
+		var pulso := float(m.chg_t.get("fx_cura", 0.0))
+		if pulso > agora and pulso != e["pulso"]:
+			cura(pe, clampf(float(m.chg_t.get("fx_fracao", 0.2)), 0.05, 0.4))
+		e["pulso"] = pulso
+		var curando: bool = hp < m.maxhp and float(m.chg_t.get("fx_regen", 0.0)) > agora
+		_regenerar(e, pe, curando, dt, agora)
 		# BUFF: aura no chão com a cor do buff ativo
 		var ativo := ""
 		if float(m.buff_dano_t) > 0.0:
 			ativo = "dano"
 		elif float(m.buff_vel_t) > 0.0:
 			ativo = "vel"
-		elif float(m.regen_t) > 0.0:
-			ativo = "regen"
 		var antes: String = str(e["buffs"].get("ativo", ""))
 		if ativo != antes:
 			_tirar_aura(e)
@@ -201,6 +195,8 @@ func acompanhar(lutadores: Array, pes: Array, dt: float) -> void:
 		if not vivos.has(id):
 			_tirar_bolha(_estado[id], false)
 			_tirar_aura(_estado[id])
+			if _estado[id]["regeneracao"] != null:
+				_estado[id]["regeneracao"].queue_free()
 			_estado.erase(id)
 
 
@@ -280,6 +276,52 @@ func _tirar_bolha(e: Dictionary, estalo: bool) -> void:
 
 
 # ------------------------------------------------------------------ CURA (própria)
+func _ocultar_regen(e: Dictionary) -> void:
+	e["opacidade"] = 0.0
+	if e["regeneracao"] != null:
+		e["regeneracao"].hide()
+		e["regeneracao"].get_node("Cruzes").emitting = false
+
+
+func _regenerar(e: Dictionary, pe: Vector3, ativa: bool, dt: float, agora: float) -> void:
+	if not ativa and e["opacidade"] <= 0.0:
+		return
+	var no: MeshInstance3D = e["regeneracao"]
+	if no == null:
+		_conta("regeneracao")
+		no = MeshInstance3D.new()
+		no.name = "Regeneracao"
+		no.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		no.custom_aabb = AABB(Vector3(-1.5, -0.3, -1.5), Vector3(3.0, 2.7, 3.0))
+		no.mesh = QuadMesh.new()
+		# Mesmo emissor, textura, material e curva da poção. Só muda a distribuição.
+		var cruzes := _cruzes(COR_CURA, 8, 1.1)
+		cruzes.name = "Cruzes"
+		cruzes.one_shot = false
+		cruzes.explosiveness = 0.0
+		cruzes.local_coords = true
+		cruzes.emission_ring_radius = 1.08
+		cruzes.emission_ring_inner_radius = 0.87
+		cruzes.position = Vector3.UP * 0.18
+		no.add_child(cruzes)
+		var mat := ShaderMaterial.new()
+		mat.shader = REGEN
+		no.material_override = mat
+		add_child(no)
+		e["regeneracao"] = no
+	e["opacidade"] = move_toward(e["opacidade"], 1.0 if ativa else 0.0, dt * 6.0)
+	var particulas := no.get_node("Cruzes") as CPUParticles3D
+	if ativa and not particulas.emitting:
+		particulas.restart()
+		particulas.emitting = true
+	elif not ativa and particulas.emitting:
+		particulas.emitting = false
+	no.visible = e["opacidade"] > 0.0
+	no.position = pe
+	no.material_override.set_shader_parameter("tempo", agora)
+	no.material_override.set_shader_parameter("intensidade", e["opacidade"])
+
+
 func cura(pe: Vector3, forca := 0.2) -> void:
 	_conta("cura")
 	var n := int(lerpf(6.0, 16.0, clampf(forca / 0.3, 0.0, 1.0)))
@@ -312,6 +354,14 @@ func cura(pe: Vector3, forca := 0.2) -> void:
 
 # "+" verdes subindo (quads com shader de cruz)
 func _mais(pe: Vector3, cor: Color, n: int, vida: float) -> void:
+	var p := _cruzes(cor, n, vida)
+	p.position = pe + Vector3.UP * 0.4
+	add_child(p)
+	p.emitting = true
+	_auto_apagar(p, vida + 0.2)
+
+
+func _cruzes(cor: Color, n: int, vida: float) -> CPUParticles3D:
 	var p := CPUParticles3D.new()
 	p.one_shot = true
 	p.explosiveness = 0.55
@@ -342,10 +392,7 @@ func _mais(pe: Vector3, cor: Color, n: int, vida: float) -> void:
 	var mat := _brilho(cor.lightened(0.2), BaseMaterial3D.BILLBOARD_PARTICLES, true, _tex_mais())
 	q.material = mat
 	p.mesh = q
-	p.position = pe + Vector3.UP * 0.4
-	add_child(p)
-	p.emitting = true
-	_auto_apagar(p, vida + 0.2)
+	return p
 
 
 # ------------------------------------------------------------------ BUFF (próprio)
