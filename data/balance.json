@@ -1297,7 +1297,7 @@
         "escala_forca": 0.0,
         "escala_magia": 0.65,
         "recarga": 0.32,
-        "dano": 120.0,
+        "dano": 105.0,
         "alcance": 175.0,
         "raio": 5.0,
         "velocidade": 740.0,
