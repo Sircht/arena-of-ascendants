@@ -1,0 +1,59 @@
+{
+  "_nota": "Estudo isolado, não é receita validada para o runtime do AoA. Nenhum balance alterado.",
+  "b2": {
+    "delay": 0.14,
+    "raio_m": 2.25,
+    "vida_visual": 1.72,
+    "forca": 0.74
+  },
+  "q": {
+    "delay": 0.35,
+    "raio_m": 5.625,
+    "deslocamento_m": 1.0,
+    "vida_visual": 1.72,
+    "forca": 1.0
+  },
+  "r": {
+    "delay": 0.45,
+    "raio_m": 6.25,
+    "vida_visual": 1.72,
+    "forca": 1.16,
+    "duracao_forma": 8,
+    "ondas_transformadas_m": [
+      4.05,
+      4.725
+    ]
+  },
+  "_vfx": {
+    "versao": 5,
+    "fratura": "malha_recortada_celulas_irregulares",
+    "magma": "camada_sob_terreno",
+    "rastro": "fita_41_amostras_osso_martelo",
+    "saida": "erosao_noise_espacial",
+    "janela_erosao_s": 0.78,
+    "escopo": "kit completo normal + transformado"
+  },
+  "b1": {
+    "delay": 0.1,
+    "raio_m": 3,
+    "arco_graus": 120,
+    "vfx": "rastro + fagulhas"
+  },
+  "e": {
+    "delay": 0,
+    "raio_m": 6.666666666666667,
+    "duracao": 3.2,
+    "furia": 15,
+    "vfx": "pressao + emissividade + brasa"
+  },
+  "shift": {
+    "velocidade_m_s": 23.333333333333332,
+    "duracao": 0.2,
+    "distancia_m": 4.666666666666667,
+    "vfx": "faixas e poeira"
+  },
+  "passiva": {
+    "ganho_furia": 1.3,
+    "medidor": "ilustrativo"
+  }
+}
