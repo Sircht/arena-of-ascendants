@@ -1182,11 +1182,7 @@ static func tooltip_pode_aparecer(g, m) -> bool:
 
 static func hud_extras(g, m, base: Vector2, mp := Vector2(-999.0, -999.0)) -> void:
 	# Direita menor: passiva do herói, cartas escolhidas e buffs ativos com tempo restante.
-	var itens: Array = []
-	var cc := STATUS.cc_principal(m)
-	if not cc.is_empty():
-		itens.append({"tipo": "cc", "icone": str(cc["icone"]), "col": cc["cor"],
-			"frac": float(cc["fracao"]), "numero": int(ceilf(float(cc["restante"]))), "status": cc})
+	var itens: Array = STATUS.hud_itens(m)
 	var frac_passiva := 1.0
 	if m.cls == "aion":
 		frac_passiva = clampf(float(m.aion_areia) / maxf(1.0, float(g.sk(m, "b").get("areia_max", 5.0))), 0.0, 1.0)
@@ -1216,8 +1212,6 @@ static func hud_extras(g, m, base: Vector2, mp := Vector2(-999.0, -999.0)) -> vo
 	var bc: Dictionary = g.BAL.get("buffs", {})
 	if m.buff_dano_t > 0.0:
 		itens.append({"tipo": "buff", "id": "dano", "icone": 3, "col": Color(1.0, 0.42, 0.22), "frac": m.buff_dano_t / maxf(0.1, float(bc.get("dano", {}).get("duracao", 12.0)))})
-	if m.buff_vel_t > 0.0:
-		itens.append({"tipo": "buff", "id": "velocidade", "icone": 4, "col": Color(0.3, 0.9, 0.85), "frac": m.buff_vel_t / maxf(0.1, float(bc.get("velocidade", {}).get("duracao", 12.0)))})
 	if m.regen_t > 0.0:
 		itens.append({"tipo": "buff", "id": "regeneracao", "icone": 5, "col": Color(0.45, 0.95, 0.45), "frac": m.regen_t / maxf(0.1, float(bc.get("regeneracao", {}).get("duracao", 10.0)))})
 	if m.rage_t > 0.0:
@@ -1237,15 +1231,15 @@ static func hud_extras(g, m, base: Vector2, mp := Vector2(-999.0, -999.0)) -> vo
 		var it: Dictionary = itens[i]
 		var c := base + Vector2(float(i % 7) * 29.0, -float(i / 7) * 29.0)
 		var col: Color = it["col"]
-		if it["tipo"] == "cc":
-			STATUS.desenhar_icone(g, str(it["icone"]), c + Vector2(0, -3), 5.5, col.lightened(0.2))
-			text(g, "%ds" % int(it["numero"]), c + Vector2(-12, 11), 10, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 24.0, true)
-			if mp.distance_to(c) <= 15.0:
-				status_hover = {"tipo": "cc", "item": it, "anchor": c}
-		elif it["tipo"] == "carta":
+		if it["tipo"] == "carta":
 			col = uic.rar_col(str(it["cd"].get("raridade", "comum")))
 		mini_hud(g, c, 12.5, col, float(it.get("frac", 1.0)))
-		if it["tipo"] == "carta":
+		if it["tipo"] == "status":
+			STATUS.desenhar_icone(g, str(it["icone"]), c + Vector2(0, -3), 7.5, col)
+			text(g, "%ds" % int(it["numero"]), c + Vector2(-12, 11), 10, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 24.0, true)
+			if mp.distance_to(c) <= 15.0:
+				status_hover = {"tipo": "status", "item": it, "anchor": c}
+		elif it["tipo"] == "carta":
 			uic.icon_carta(g, it["cd"], c, 5.2, uic.fam_col(g, str(it["cd"].get("familia", ""))).lightened(0.35))
 		elif it["tipo"] == "renascer":
 			simbolo_renascer(g, c, col)
@@ -1308,11 +1302,15 @@ static func status_tip(g, m, hover: Dictionary, agora: float) -> void:
 		var p: Dictionary = passiva_dados(g, m)
 		titulo = str(p.get("nome", "Passiva"))
 		desc = str(p.get("desc", ""))
-	elif str(hover.get("tipo", "")) == "cc":
+	elif str(hover.get("tipo", "")) == "status":
 		var status: Dictionary = item.get("status", {})
-		titulo = str(status.get("rotulo", "Status"))
-		desc = "Efeito de controle ativo por %s s." % num(float(status.get("restante", 0.0)))
-		col = status.get("cor", col)
+		titulo = str(status.get("hud_rotulo", "Status"))
+		desc = "Restante: %s s." % num(float(status.get("restante", 0.0)))
+		if status.get("id", "") == "aceleracao":
+			var vel: Dictionary = g.BAL.get("buffs", {}).get("velocidade", {})
+			desc = "Aumenta a velocidade de movimento em %s por %s s." % [CONTA.pct(float(vel.get("bonus", 0.2))), num(float(vel.get("duracao", 10.0)))]
+			tempo = " " + IDIOMA.t("Restante: %s s." % num(float(status.get("restante", 0.0))))
+		col = status.get("cor_ui", col)
 	else:
 		var bc: Dictionary = g.BAL.get("buffs", {})
 		var id := str(item.get("id", ""))
@@ -1571,7 +1569,7 @@ static func top_bars(g) -> void:
 
 # Nome acima do personagem. O título do jogador não aparece na partida: só no loading
 # (interface/tela_versus.gd), no hub e na sala.
-static func name_tag(g, f, is_player: bool, anchor: Vector2 = Vector2(INF, INF)) -> void:
+static func name_tag(g, f, is_player: bool, anchor: Vector2 = Vector2(INF, INF), bw: float = 0.0) -> void:
 	if anchor.x == INF:
 		anchor = Vector2(f.x, f.y - 78.0)
 	var by: float = anchor.y
@@ -1582,8 +1580,9 @@ static func name_tag(g, f, is_player: bool, anchor: Vector2 = Vector2(INF, INF))
 	var nome: String = f.nome_tela()
 	var fonte := nome_font()
 	var cor := CORES.cor_nome()   # nome sempre branco, ordem de 15/12/2026
-	g.draw_string_outline(fonte, Vector2(anchor.x - larg * 0.5, ny), nome, HORIZONTAL_ALIGNMENT_CENTER, larg, tam, int(cfg.get("contorno_px", 2)), Color.html(str(cfg.get("cor_contorno", "05070d"))))
-	g.draw_string(fonte, Vector2(anchor.x - larg * 0.5, ny), nome, HORIZONTAL_ALIGNMENT_CENTER, larg, tam, cor)
+	if bw <= 0.0 or not STATUS.desenhar(g, f, anchor, bw, by + 5.0, fonte, nome, larg):
+		g.draw_string_outline(fonte, Vector2(anchor.x - larg * 0.5, ny), nome, HORIZONTAL_ALIGNMENT_CENTER, larg, tam, int(cfg.get("contorno_px", 2)), Color.html(str(cfg.get("cor_contorno", "05070d"))))
+		g.draw_string(fonte, Vector2(anchor.x - larg * 0.5, ny), nome, HORIZONTAL_ALIGNMENT_CENTER, larg, tam, cor)
 	if f.emote_t > 0.0 and f.emote in g.EMOTES.IDS:
 		# roda de emotes (segurar T): balão com mascote e pop elástico, some sozinho
 		g.EMOTES.desenhar_balao(g, f, anchor, ny)

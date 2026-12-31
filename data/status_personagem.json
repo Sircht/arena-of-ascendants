@@ -1,17 +1,19 @@
 {
   "estilo_sutil": {
     "barra_alpha": 0.82,
-    "barra_altura_px": 4,
+    "barra_altura_px": 2,
     "barra_respiro_px": 1,
-    "icone_largura_px": 18,
-    "rotulo_fonte": 14,
+    "icone_largura_px": 15,
+    "rotulo_fonte": 12,
     "rotulo_respiro_px": 4,
     "sem_fundo": true,
     "sombra_alpha": 0.72,
-    "sombra_contorno_px": 3,
-    "sombra_deslocamento_px": 1
+    "sombra_contorno_px": 2,
+    "sombra_deslocamento_px": 1,
+    "gradiente_altura_px": 23,
+    "gradiente_alpha": 0.33
   },
-  "explicacao": "Um status acima do nome, em ordem de prioridade. Luz e aceleração mostram só o ícone.",
+  "explicacao": "Um status no lugar do nome, por prioridade. Luz e aceleração preservam o nome com ícone. Todos os status ativos aparecem no HUD local. A paleta cor_ui é exclusiva da interface; familias preserva os efeitos 3D.",
   "familias": {
     "ferida": "c62942",
     "buff": "3ee66b",
@@ -32,7 +34,10 @@
       "icone": "estrela",
       "id": "stun",
       "prioridade": 95,
-      "rotulo": "ATORDOADO"
+      "rotulo": "ATORDOADO",
+      "cor_ui": "c58aff",
+      "icone_ui": "stun",
+      "hud_rotulo": "ATORDOADO"
     },
     {
       "campo": "frz",
@@ -41,7 +46,10 @@
       "icone": "floco",
       "id": "frz",
       "prioridade": 90,
-      "rotulo": "CONGELADO"
+      "rotulo": "CONGELADO",
+      "cor_ui": "85e4ff",
+      "icone_ui": "frz",
+      "hud_rotulo": "CONGELADO"
     },
     {
       "campo": "root",
@@ -50,7 +58,10 @@
       "icone": "raiz",
       "id": "root",
       "prioridade": 80,
-      "rotulo": "PRESO"
+      "rotulo": "PRESO",
+      "cor_ui": "d5dbe6",
+      "icone_ui": "root",
+      "hud_rotulo": "PRESO"
     },
     {
       "campo": "slow",
@@ -59,7 +70,10 @@
       "icone": "seta_baixo",
       "id": "slow",
       "prioridade": 70,
-      "rotulo": "LENTO"
+      "rotulo": "LENTO",
+      "cor_ui": "d5dbe6",
+      "icone_ui": "slow",
+      "hud_rotulo": "LENTO"
     },
     {
       "campo": "ferida_t",
@@ -68,7 +82,10 @@
       "icone": "coracao_partido",
       "id": "ferida",
       "prioridade": 65,
-      "rotulo": "MENOS CURA"
+      "rotulo": "MENOS CURA",
+      "cor_ui": "ff687b",
+      "icone_ui": "ferida",
+      "hud_rotulo": "MENOS CURA"
     },
     {
       "campo": "luz_fraco_t",
@@ -77,7 +94,10 @@
       "icone": "seta_baixo",
       "id": "fraqueza",
       "prioridade": 63,
-      "rotulo": "FRACO"
+      "rotulo": "FRACO",
+      "cor_ui": "ff687b",
+      "icone_ui": "fraqueza",
+      "hud_rotulo": "FRACO"
     },
     {
       "id": "armor",
@@ -86,7 +106,10 @@
       "rotulo": "IMPARÁVEL",
       "cc": false,
       "prioridade": 61,
-      "familia": "ouro"
+      "familia": "ouro",
+      "cor_ui": "f5f1dd",
+      "icone_ui": "armor",
+      "hud_rotulo": "IMPARÁVEL"
     },
     {
       "campo": "blk_t",
@@ -95,7 +118,10 @@
       "icone": "escudo",
       "id": "contra",
       "prioridade": 60,
-      "rotulo": "CONTRA-ATAQUE"
+      "rotulo": "CONTRA-ATAQUE",
+      "cor_ui": "ffc95c",
+      "icone_ui": "contra",
+      "hud_rotulo": "CONTRA-ATAQUE"
     },
     {
       "campo": "luz_cura_t",
@@ -104,7 +130,10 @@
       "icone": "seta_cima",
       "id": "luz",
       "prioridade": 55,
-      "rotulo": ""
+      "rotulo": "",
+      "cor_ui": "67e69b",
+      "icone_ui": "luz",
+      "hud_rotulo": "LUZ"
     },
     {
       "campo": "agilidade_t",
@@ -131,7 +160,10 @@
       "icone": "seta_cima",
       "id": "aceleracao",
       "prioridade": 50,
-      "rotulo": ""
+      "rotulo": "",
+      "cor_ui": "67e69b",
+      "icone_ui": "aceleracao",
+      "hud_rotulo": "ACELERAÇÃO"
     }
   ],
   "armor_min_s": 0.4

@@ -31,4 +31,7 @@ static func rodar() -> Array:
 		problemas.append("supabase: sem rede tinha que virar sem_conexao")
 	if SUPA.codigo_de_erro(400, {"msg": "Invalid login credentials"}) != "senha_incorreta":
 		problemas.append("supabase: login inválido tinha que virar senha_incorreta")
+	c.free()
+	secreto.free()
+	publico.free()
 	return problemas

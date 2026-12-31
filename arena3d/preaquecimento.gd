@@ -132,6 +132,7 @@ func _preparar() -> void:
 
 func _corpos(herois: Array) -> void:
 	preload("res://arena3d/heroi_visual_3d.gd").aquecer_status()
+	sim.desvincular_elenco()
 	sim.P = []
 	for i in herois.size():
 		var m = sim.make_team_fighter(str(herois[i]), i % 2, i)
@@ -326,6 +327,7 @@ func _desfazer() -> void:
 	sim.bau = {}
 	sim.bau_fim = {}
 	cena.bau3d.esconder()
+	sim.desvincular_elenco()
 	sim.P = []
 	sim.fx = sim.FX.new()
 	sim.fx.skills.pele = sim._skin_de

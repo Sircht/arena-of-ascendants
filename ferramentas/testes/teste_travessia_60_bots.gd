@@ -23,6 +23,8 @@ static func rodar(sim) -> Array:
 			"spawns_mapa", "spawns_times_mapa", "ffa_n", "ffa_duplas", "foe_cls", "my_cls", "match_vs", "auto_play", "diff",
 			"equipes_partida", "los_mapa", "walls", "traps", "areas", "proj", "DT"]:
 		guarda[k] = sim.get(k)
+	# start_round limpa o elenco anterior: preserve o salvo para os próximos testes.
+	sim.P = []
 	seed(semente)
 	var m = MAPA.new()
 	sim.render3d = true
@@ -60,6 +62,8 @@ static func rodar(sim) -> Array:
 	else:
 		_travessia(sim, m, problemas)
 		_luta(sim, m, problemas)
+	# A luta acabou; rompa os ciclos antes de devolver o elenco original.
+	sim.desvincular_elenco()
 	for k in guarda:
 		sim.set(k, guarda[k])
 	m.free()

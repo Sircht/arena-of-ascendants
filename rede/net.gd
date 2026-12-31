@@ -1207,8 +1207,22 @@ func dec(v):
 
 
 # ---------------------------------------------------------------- partida: convidado
+var aguardando_mapa := false
+var _inicio_pendente := {}
+
+func mapa_pronto() -> void:
+	aguardando_mapa = false
+	if not _inicio_pendente.is_empty() and role == "client":
+		h_start(_inicio_pendente)
+	_inicio_pendente = {}
+
+
 @rpc("authority", "call_remote", "reliable")
 func h_start(d: Dictionary) -> void:
+	# O anfitrião tem um tempo limite para esperar os convidados.
+	if aguardando_mapa:
+		_inicio_pendente = d
+		return
 	roster = d["roster"]
 	my_idx = int(d["idx"])
 	in_match = true
@@ -1288,6 +1302,7 @@ func _make_fighters() -> void:
 	for i in range(_host_order.size()):
 		if i != my_idx:
 			P.append(_host_order[i])
+	g.desvincular_elenco()
 	g.P = P
 	_targets = {}
 
