@@ -7,7 +7,7 @@ uniform float intensidade = 0.0;
 
 void vertex() {
 	vec2 p = UV * 2.0 - 1.0;
-	VERTEX = vec3(p.x * 1.49, 0.09, p.y * 1.49);
+	VERTEX = vec3(p.x * 0.82, 0.09, p.y * 0.82);
 }
 
 void fragment() {

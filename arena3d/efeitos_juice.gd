@@ -292,7 +292,7 @@ func _regenerar(e: Dictionary, pe: Vector3, ativa: bool, dt: float, agora: float
 		no = MeshInstance3D.new()
 		no.name = "Regeneracao"
 		no.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		no.custom_aabb = AABB(Vector3(-1.5, -0.3, -1.5), Vector3(3.0, 2.7, 3.0))
+		no.custom_aabb = AABB(Vector3(-0.9, -0.3, -0.9), Vector3(1.8, 2.7, 1.8))
 		no.mesh = QuadMesh.new()
 		# Mesmo emissor, textura, material e curva da poção. Só muda a distribuição.
 		var cruzes := _cruzes(COR_CURA, 8, 1.1)
@@ -300,8 +300,8 @@ func _regenerar(e: Dictionary, pe: Vector3, ativa: bool, dt: float, agora: float
 		cruzes.one_shot = false
 		cruzes.explosiveness = 0.0
 		cruzes.local_coords = true
-		cruzes.emission_ring_radius = 1.08
-		cruzes.emission_ring_inner_radius = 0.87
+		cruzes.emission_ring_radius = 0.58
+		cruzes.emission_ring_inner_radius = 0.42
 		cruzes.position = Vector3.UP * 0.18
 		no.add_child(cruzes)
 		var mat := ShaderMaterial.new()
@@ -329,13 +329,13 @@ func cura(pe: Vector3, forca := 0.2) -> void:
 	# coluna de luz subindo
 	var col := MeshInstance3D.new()
 	var cm := CylinderMesh.new()
-	cm.top_radius = 0.55
-	cm.bottom_radius = 0.75
-	cm.height = 3.2
+	cm.top_radius = 0.34
+	cm.bottom_radius = 0.46
+	cm.height = 2.6
 	cm.cap_top = false
 	cm.cap_bottom = false
 	col.mesh = cm
-	col.position = pe + Vector3.UP * 1.6
+	col.position = pe + Vector3.UP * 1.3
 	col.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var mat := ShaderMaterial.new()
 	mat.shader = _sh_coluna
@@ -347,7 +347,7 @@ func cura(pe: Vector3, forca := 0.2) -> void:
 	tw.tween_property(col, "scale", Vector3(1.0, 1.0, 1.0), 0.18).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	tw.tween_method(func(v: float): mat.set_shader_parameter("vida", v), 1.0, 0.0, 0.8)
 	tw.chain().tween_callback(col.queue_free)
-	_anel(pe, COR_CURA, 2.0, 0.45)
+	_anel(pe, COR_CURA, 0.85, 0.45)
 	_luz(pe + Vector3.UP * 1.2, COR_CURA, 3.0, 0.45)
 	_estouro(pe + Vector3.UP * 0.3, Color(1.0, 1.0, 0.75), 10, 2.2, 0.6, 0.05)
 

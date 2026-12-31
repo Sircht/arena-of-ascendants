@@ -69,6 +69,8 @@ static func rodar(principal) -> Array:
 	var continua := aro.get_node_or_null("Cruzes") as CPUParticles3D
 	if instantanea == null or continua == null or instantanea.mesh.material != continua.mesh.material or instantanea.mesh.size != continua.mesh.size or continua.one_shot:
 		problemas.append("As cruzes de regeneração precisam compartilhar o material, alfa e tamanho da poção")
+	if continua == null or continua.emission_ring_radius > 0.65:
+		problemas.append("O aro de regeneração precisa ficar curto e perto do personagem")
 	juice.acompanhar([alvo], [Vector3.INF], 0.016, t)
 	if aro != null and aro.visible:
 		problemas.append("Regeneração revela personagem oculto")
