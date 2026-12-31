@@ -30,6 +30,15 @@ void fragment(){
  vec3 cor=mix(vec3(.34,.001,.018),vec3(1.,.025,.012),smoothstep(.02,.15,calor));
  cor=mix(cor,vec3(1.,.16,.014),smoothstep(.22,.31,calor));
  cor=mix(cor,vec3(1.,.79,.38),smoothstep(.39,.49,calor));
- ALBEDO=cor;
- ALPHA=smoothstep(-.024,.022,max(brasa,fio))*smoothstep(0.,.06,u)*(1.-smoothstep(.94,1.,u))*min(nivel*2.,1.);
+ // Rasgos que sobem entre o fio e a borda, sem apagar a ponta.
+ vec2 q=vec2((v+onda)*4.4+8.,u*8.-t*.94);
+ float ruido=.76*cv_ruido(q)+.24*cv_ruido(q*2.25+5.);
+ float miolo=smoothstep(.08,.22,u)*(1.-smoothstep(.68,.88,u));
+ float abertura=ruido-.48-.5*(1.-miolo);
+ abertura=min(abertura,abs(v+.45*onda)-.05);
+ abertura=min(abertura,brasa-.042);
+ float furo=smoothstep(-.018,.018,abertura);
+ float borda_furo=smoothstep(-.065,-.012,abertura)*miolo;
+ ALBEDO=mix(cor,vec3(1.,.055,.006),.62*borda_furo);
+ ALPHA=(1.-furo)*smoothstep(-.024,.022,max(brasa,fio))*smoothstep(0.,.06,u)*(1.-smoothstep(.94,1.,u))*min(nivel*2.,1.);
 }
