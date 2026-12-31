@@ -35,14 +35,13 @@ def corte(n, forte):
 R = {
     "_leia": "ANTHARES: carmim, brasa e ouro, a cor da estrela vermelha. Guia: docs/EFEITOS_SKILL.md. Escrito por ferramentas/anthares/receitas.py. Onda do Q, rastro da Marcha, anel e arena do duelo: arena3d/anthares_3d.gd. Sons próprios anthares_* (ferramentas/anthares/sons.py).",
     "terra": 1,
-    "paleta": {"principal": "ff4a22", "nucleo": "ffe6b0", "ouro": "ffb64a", "vermelho": "c81c14", "poeira": "b09a8c"},
+    "paleta": {"principal": "ff201a", "nucleo": "ffe6b0", "ouro": "ffb64a", "vermelho": "c81c14", "poeira": "b09a8c"},
     "modelos": {
         "fio_da_lanca": {"tipo": "rastro", "ancora": "osso", "osso": "fogo", "base": [0, .25, 0], "ponta": [0, 1.2, 0], "cauda_s": .13, "vida": .36, "cor": "@principal:0.85", "nucleo": "@nucleo"},
     },
     "skills": {
         "corte_1": corte(1, False), "corte_2": corte(2, False), "corte_3": corte(3, True),
         "passiva": {"nome": "Lâmina Acesa: subiu um nível", "preparo": [
-            estrela("acender", .32, ancora="osso", osso="fogo", tamanho_m=1.8), usa("brasas", quantidade=6, altura_m=1.4),
             som("acende", -7, tom_varia=.05)]},
         "q": {"nome": "Maré de Fogo", "preparo": [usa("fio_da_lanca", vida=.55), usa("carga_no_osso", osso="fogo", tamanho_m=1.1), som("carga", -6)],
               "impacto": [usa("clarao", frente_m=1.3, tamanho_m=2.6), usa("faiscas", quantidade=14, frente_m=1.2), usa("luz_golpe"), som("onda", -1), tremor(2.5)],

@@ -2,7 +2,7 @@
  "_leia": "ANTHARES: carmim, brasa e ouro, a cor da estrela vermelha. Guia: docs/EFEITOS_SKILL.md. Escrito por ferramentas/anthares/receitas.py. Onda do Q, rastro da Marcha, anel e arena do duelo: arena3d/anthares_3d.gd. Sons próprios anthares_* (ferramentas/anthares/sons.py).",
  "terra": 1,
  "paleta": {
-  "principal": "ff4a22",
+  "principal": "ff201a",
   "nucleo": "ffe6b0",
   "ouro": "ffb64a",
   "vermelho": "c81c14",
@@ -194,21 +194,6 @@
   "passiva": {
    "nome": "Lâmina Acesa: subiu um nível",
    "preparo": [
-    {
-     "tipo": "cena",
-     "cena": "res://assets/anthares/efeitos/acender.tscn",
-     "vida": 0.32,
-     "cor": "@principal",
-     "nucleo": "@nucleo",
-     "ancora": "osso",
-     "osso": "fogo",
-     "tamanho_m": 1.8
-    },
-    {
-     "usa": "brasas",
-     "quantidade": 6,
-     "altura_m": 1.4
-    },
     {
      "tipo": "som",
      "som": "anthares_acende",

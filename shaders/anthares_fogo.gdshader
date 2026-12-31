@@ -24,20 +24,37 @@ float ruido(vec2 p) {
 	return mix(mix(sorte(i), sorte(vec2(x1, i.y)), f.x), mix(sorte(i + vec2(0.0, 1.0)), sorte(vec2(x1, i.y + 1.0)), f.x), f.y);
 }
 
+void vertex(){
+ if(pontas > .5){
+  float a=UV.x*TAU;
+  float w=sin(a*2.-TIME*12.)+.49*sin(a*5.+TIME*16.);
+  VERTEX.x+=w*(.092+.21*VERTEX.y)-.32*VERTEX.y;
+  VERTEX.y*=1.+.24*w;
+ }
+}
+
 void fragment() {
 	float alto = 1.0 - UV.y;
 	vec2 p = vec2(UV.x * voltas, UV.y * 1.5 + TIME * pressa);
 	float n = ruido(p) * 0.58 + ruido(vec2(p.x * 2.0, p.y * 2.1 + 7.0)) * 0.42;
 	float lado = mix(1.0, smoothstep(0.0, 0.28, UV.x) * (1.0 - smoothstep(0.72, 1.0, UV.x)), pontas);
 	float corpo = n * 1.25 + 0.22 * lado - alto * 1.12;   // quanto mais alto, só as línguas mais fortes chegam
-	// A crista do Q se divide em três pontas. O anel do duelo mantém seu perfil.
-	float crista = pow(max(0.0, cos((UV.x - 0.5) * 24.0)), 3.0);
-	float falha = ruido(vec2(p.x - alto * 1.4, p.y * 2.8));
-	corpo += pontas * (0.26 * crista + 0.12 - 0.94 * smoothstep(0.58, 0.79, falha) * smoothstep(0.14, 0.48, alto));
+	if(pontas > .5){
+		float onda=sin(17.*UV.x-11.*TIME+alto*4.);
+		vec2 q=vec2(5.4*UV.x+.47*onda,3.4*alto-TIME*4.6);
+		float rasgo=.72*ruido(q)+.28*ruido(q*2.6+5.);
+		corpo+=.30+.17*onda-1.54*smoothstep(.45,.63,rasgo)*smoothstep(.045,.28,alto);
+		corpo=max(corpo,.55-abs(alto-.09-.045*onda)*6.);
+	}
 	float forma = smoothstep(0.10, 0.15, corpo);
 	vec3 c = mix(borda, meio, smoothstep(0.22, 0.28, corpo));
 	c = mix(c, nucleo, smoothstep(0.62, 0.70, corpo));
 	float fio = 1.0 - smoothstep(0.02, 0.075, abs(alto - 0.11 - 0.045 * n));
-	ALBEDO = mix(c, nucleo, fio * pontas);
+	if(pontas > .5){
+		c=mix(vec3(.36,.001,.016),vec3(1.,.009,.008),smoothstep(.16,.29,corpo));
+		c=mix(c,vec3(1.,.14,.015),smoothstep(.42,.61,corpo));
+		c=mix(c,nucleo,max(.68*fio,smoothstep(.94,1.12,corpo)));
+	}
+	ALBEDO = c;
 	ALPHA = forma * forca * lado;
 }

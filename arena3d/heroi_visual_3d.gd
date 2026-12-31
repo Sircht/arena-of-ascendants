@@ -1398,6 +1398,8 @@ func _passo_obeliscos(dt: float, m) -> void:
 
 # Anthares: o fogo da lâmina some apagado e estica 0,4 m por nível da passiva (mesmo alcance da simulação).
 var _fogo_k := 0.0
+var _lamina: MeshInstance3D
+var _pulso_lamina := 0.0
 
 func _passo_lamina_acesa(dt: float, nivel: int) -> void:
 	if esqueleto == null:
@@ -1405,10 +1407,31 @@ func _passo_lamina_acesa(dt: float, nivel: int) -> void:
 	var i := esqueleto.find_bone("fogo")
 	if i < 0:
 		return
+	if not is_instance_valid(_lamina) and nivel > 0 and not holograma:
+		var encaixe := BoneAttachment3D.new()
+		esqueleto.add_child(encaixe)
+		encaixe.bone_idx = i
+		_lamina = MeshInstance3D.new()
+		_lamina.mesh = QuadMesh.new()
+		_lamina.custom_aabb = AABB(Vector3(-1,-1.6,-1),Vector3(2,3.2,2))
+		_lamina.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var mat := ShaderMaterial.new()
+		mat.shader = preload("res://shaders/anthares_lamina.gdshader")
+		_lamina.material_override = mat
+		encaixe.add_child(_lamina)
+	if nivel > ceili(_fogo_k):
+		_pulso_lamina = 1.0
+	_pulso_lamina = maxf(0., _pulso_lamina - dt * 3.6)
 	_fogo_k = move_toward(_fogo_k, float(nivel), dt * 9.0)
-	var treme := 1.0 + 0.03 * sin(Time.get_ticks_msec() * 0.021)
 	var grosso := clampf(_fogo_k, 0.001, 1.0) * (0.9 + 0.14 * _fogo_k)
-	esqueleto.set_bone_pose_scale(i, Vector3(grosso, maxf(0.001, minf(1.0, _fogo_k) + 0.32 * _fogo_k) * treme, grosso))
+	if is_instance_valid(_lamina):
+		_lamina.visible = _fogo_k > 0.0 and not _vulto and not holograma
+		if _lamina.visible:
+			grosso *= .32
+			var mat := _lamina.material_override as ShaderMaterial
+			mat.set_shader_parameter("nivel", _fogo_k)
+			mat.set_shader_parameter("pulso", _pulso_lamina)
+	esqueleto.set_bone_pose_scale(i, Vector3(grosso, maxf(0.001, minf(1.0, _fogo_k) + 0.32 * _fogo_k), grosso))
 
 
 # Duelo Real visto de fora: os dois viram vultos escuros de beirada vermelha. Material trocado só quando muda.
