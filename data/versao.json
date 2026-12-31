@@ -1,9 +1,13 @@
 {
-  "explicacao": "Fonte unica da versao e do nome da release. Avancar versao a cada release publica.",
+  "explicacao": "Fonte unica da versao e do nome da release. Avancar versao a cada release publica. Atualizar codinome e destaques a cada frente que entrar na main, para a release nao anunciar destaque velho.",
   "versao": "0.1.86-alpha",
   "build": "",
-  "codinome": "Alt-tab nao joga",
+  "codinome": "Pocao de Midas, Ember e Boreas Coveiro",
   "destaques": [
-    "Sem foco na janela (alt-tab), teclas, mouse, gamepad, hover e sons nao influenciam o jogo; ao voltar, sem clique ou tecla fantasma"
+    "Pocao de Midas petrifica em ouro por 2,5 s",
+    "Ult da Ember com efeitos novos de piao de fogo",
+    "Boreas Coveiro Espectral: basico usa a alma cadente original",
+    "Correcao de rede no snapshot da Pocao de Midas",
+    "Efeitos de status novos no personagem, Dojo atualizado e melhorias de desempenho em partida"
   ]
 }
