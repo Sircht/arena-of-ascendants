@@ -1,12 +1,22 @@
 extends RefCounted
-# Status no personagem (data/status_personagem.json): icone e palavra com
-# sombra acima do nome, sem caixa e sem fundo. Duracao e um fio fino
-# translucido na cor da familia acima da vida. Nome sempre branco, relacao
-# so na barra, anel e seta (interface/cores_leitura.gd).
-# Controle duro ambar, lentidao ciano, buff verde.
+# Status V1: um rótulo na placa, todos no HUD local. Dados em data/status_personagem.json.
+# A cor da interface é independente da família usada nos efeitos 3D.
 
 const IDIOMA := preload("res://interface/idioma.gd")
+const CORES := preload("res://interface/cores_leitura.gd")
 const CAMINHO := "res://data/status_personagem.json"
+const ICONES_V1 := {
+	"stun": preload("res://assets/ui/status_v1/stun.svg"),
+	"frz": preload("res://assets/ui/status_v1/frz.svg"),
+	"root": preload("res://assets/ui/status_v1/root.svg"),
+	"slow": preload("res://assets/ui/status_v1/slow.svg"),
+	"ferida": preload("res://assets/ui/status_v1/ferida.svg"),
+	"fraqueza": preload("res://assets/ui/status_v1/fraqueza.svg"),
+	"armor": preload("res://assets/ui/status_v1/armor.svg"),
+	"contra": preload("res://assets/ui/status_v1/contra.svg"),
+	"luz": preload("res://assets/ui/status_v1/luz.svg"),
+	"aceleracao": preload("res://assets/ui/status_v1/aceleracao.svg"),
+}
 static var _cfg := {}
 
 
@@ -76,6 +86,8 @@ static func ativos(m) -> Array:
 		out.append({
 			"id": str(s["id"]), "rotulo": str(s["rotulo"]), "icone": str(s["icone"]),
 			"familia": str(s["familia"]), "cor": cor_familia(str(s["familia"])),
+			"cor_ui": Color.html(str(s["cor_ui"])), "icone_ui": str(s["icone_ui"]),
+			"hud_rotulo": str(s["hud_rotulo"]),
 			"prioridade": int(s.get("prioridade", 0)), "cc": bool(s.get("cc", false)),
 			"restante": restante, "fracao": clampf(restante / maxf(0.01, janela), 0.0, 1.0),
 			"flash": float(m.status_flash.get(str(s["id"]), 0.0)),
@@ -115,6 +127,9 @@ static func cc_principal(m) -> Dictionary:
 
 
 static func desenhar_icone(g, icone: String, c: Vector2, r: float, col: Color) -> void:
+	if ICONES_V1.has(icone):
+		g.draw_texture_rect(ICONES_V1[icone], Rect2(c - Vector2.ONE * r, Vector2.ONE * r * 2.0), false, col)
+		return
 	match icone:
 		"raiz":
 			g.draw_line(c + Vector2(0, -r), c + Vector2(0, r * 0.2), col, 2.0)
@@ -152,36 +167,61 @@ static func desenhar_icone(g, icone: String, c: Vector2, r: float, col: Color) -
 			g.draw_circle(c, r * 0.6, col)
 
 
-# Um único rótulo acima do nome e o tempo encostado na vida.
-static func desenhar(g, m, anchor: Vector2, bw: float, by: float) -> void:
+# A lista visual do HUD preserva a prioridade e mostra também os efeitos secundários.
+static func hud_itens(m) -> Array:
+	var itens: Array = []
+	for e in quadro(m):
+		itens.append({"tipo": "status", "icone": e.icone_ui, "col": e.cor_ui,
+			"frac": e.fracao, "numero": int(ceilf(float(e.restante))), "status": e})
+	return itens
+
+
+static func texto_placa(principal: Dictionary, nome: String) -> String:
+	var rotulo := str(principal.rotulo)
+	return nome if rotulo.is_empty() else IDIOMA.t(rotulo)
+
+
+# Substitui apenas a linha do nome; a barra de vida e os VFX ficam independentes.
+# Retorna false quando a placa normal deve ser desenhada.
+static func desenhar(g, m, anchor: Vector2, bw: float, by: float, fonte: Font, nome: String, larg: float) -> bool:
 	var rotulos := quadro(m)
 	if rotulos.is_empty():
-		return
+		return false
 	var e := estilo()
 	var principal: Dictionary = rotulos[0]
-	var alt := float(e.get("barra_altura_px", 3.0))
-	var yb := by - alt - float(e.get("barra_respiro_px", 3.0))
-	var sombra := Color(0, 0, 0, float(e.get("sombra_alpha", 0.72)))
-	var desloc := Vector2.ONE * float(e.get("sombra_deslocamento_px", 1.0))
-	# So a parte restante do fio aparece, translucida, com sombra fina.
-	var largura_restante := 0.0 if principal.rotulo == "" else bw * float(principal["fracao"])
-	if largura_restante > 0.5:
-		g.draw_rect(Rect2(anchor.x - bw * 0.5 + desloc.x, yb + desloc.y, largura_restante, alt), sombra)
-		g.draw_rect(Rect2(anchor.x - bw * 0.5, yb, largura_restante, alt),
-			Color(principal["cor"], float(e.get("barra_alpha", 0.82))))
-	var fonte := ThemeDB.fallback_font
-	var tam := int(e.get("rotulo_fonte", 10))
-	var icone_w := float(e.get("icone_largura_px", 13.0))
-	var respiro := float(e.get("rotulo_respiro_px", 10.0))
-	var texto := IDIOMA.t(str(principal.rotulo))
-	var largura := 0.0 if texto.is_empty() else fonte.get_string_size(texto, HORIZONTAL_ALIGNMENT_LEFT, -1, tam).x + respiro
-	var centro := Vector2(anchor.x - largura * 0.5, by - 25.0 - tam * 0.5)
-	var raio := icone_w * 0.46
-	desenhar_icone(g, principal.icone, centro + desloc, raio, sombra)
-	desenhar_icone(g, principal.icone, centro, raio, principal.cor)
-	if texto.is_empty():
-		return
-	var pos := centro + Vector2(icone_w * 0.5 + respiro, tam * 0.36)
-	var tom := Color.WHITE.lerp(principal.cor, 0.42 + float(principal.flash) * 0.4)
-	g.draw_string_outline(fonte, pos, texto, HORIZONTAL_ALIGNMENT_LEFT, -1, tam, int(e.sombra_contorno_px), sombra)
-	g.draw_string(fonte, pos, texto, HORIZONTAL_ALIGNMENT_LEFT, -1, tam, tom)
+	var cor: Color = principal.cor_ui
+	var tam := int(e.rotulo_fonte)
+	var icone_w := float(e.icone_largura_px)
+	var respiro := float(e.rotulo_respiro_px)
+	var texto := texto_placa(principal, nome)
+	var tw := minf(larg - icone_w - respiro, fonte.get_string_size(texto, HORIZONTAL_ALIGNMENT_LEFT, -1, tam).x)
+	tw = maxf(1.0, tw)
+	var grupo := icone_w + respiro + tw
+	var esquerda := anchor.x - grupo * 0.5
+	var gr := maxf(bw, grupo + 10.0)
+	var ybase := by - 2.0
+	var r := Rect2(anchor.x - gr * 0.5, ybase - float(e.gradiente_altura_px), gr, float(e.gradiente_altura_px))
+	var meio := r.position.y + r.size.y * 0.7
+	var transparente := Color(cor, 0.0)
+	# Mantém o destaque de aplicação, sem recolorir o nome nem piscar em renovação.
+	var flash := clampf(float(principal.flash) / maxf(0.01, float(cfg().get("flash_s", 0.55))), 0.0, 1.0)
+	var alpha := float(e.gradiente_alpha) + flash * 0.06
+	var suave := Color(cor, alpha * 0.4)
+	var intenso := Color(cor, alpha)
+	g.draw_polygon(PackedVector2Array([r.position, Vector2(r.end.x, r.position.y), Vector2(r.end.x, meio), Vector2(r.position.x, meio)]), PackedColorArray([transparente, transparente, suave, suave]))
+	g.draw_polygon(PackedVector2Array([Vector2(r.position.x, meio), Vector2(r.end.x, meio), r.end, Vector2(r.position.x, r.end.y)]), PackedColorArray([suave, suave, intenso, intenso]))
+	var sombra := Color(0.02, 0.04, 0.07, float(e.sombra_alpha))
+	var centro := Vector2(esquerda + icone_w * 0.5, by - 17.0)
+	desenhar_icone(g, principal.icone_ui, centro + Vector2.ONE * float(e.sombra_deslocamento_px), icone_w * 0.5, sombra)
+	desenhar_icone(g, principal.icone_ui, centro, icone_w * 0.5, cor)
+	var pos := Vector2(esquerda + icone_w + respiro, by - 12.0)
+	g.draw_string_outline(fonte, pos, texto, HORIZONTAL_ALIGNMENT_LEFT, tw, tam, int(e.sombra_contorno_px), sombra)
+	g.draw_string(fonte, pos, texto, HORIZONTAL_ALIGNMENT_LEFT, tw, tam, CORES.cor_nome())
+	var alt := float(e.barra_altura_px)
+	var yb := by - alt - float(e.barra_respiro_px)
+	var bx := anchor.x - bw * 0.5
+	g.draw_rect(Rect2(bx, yb, bw, alt), sombra)
+	var restante := bw * float(principal.fracao)
+	if restante > 0.0:
+		g.draw_rect(Rect2(bx, yb, restante, alt), Color(cor, float(e.barra_alpha)))
+	return true

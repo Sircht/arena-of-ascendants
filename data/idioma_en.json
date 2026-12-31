@@ -1,6 +1,8 @@
 {
   "_LEIA": "Tradução para inglês. Chave = texto em português como está no jogo; valor = inglês. %d = número, %s = texto (entram na mesma ordem). Veja interface/idioma.gd.",
   "textos": {
+    "LUZ": "LIGHT",
+    "ACELERAÇÃO": "HASTE",
     "LENTO": "SLOWED",
     "MENOS CURA": "HEALING REDUCED",
     "IMPARÁVEL": "UNSTOPPABLE",
