@@ -163,3 +163,143 @@ XDG_DATA_HOME=/tmp/lanB godot --headless -s ferramentas/teste_lan_duas_instancia
   chegaram ao destino. Após o resultado, o Godot apontou 115 recursos
   em uso na saída da suíte. Investigar com --verbose e separar os objetos
   criados pelos testes dos que persistem em partidas normais.
+
+## Terceira rodada a partir de de3eaa7a
+
+| Commit | Mudança |
+|---|---|
+| 4e55eda5 | Desvincula referências entre lutadores quando o elenco é descartado ou a simulação é liberada. Conserva estatísticas e recarga de poção. |
+| 485c6c55 | Cria JogoBase/Sim/Net antes do primeiro quadro do carregamento LAN. Guarda a ordem de início até o mapa estar pronto. Mantém assinaturas RPC e protocolo. |
+| bdd82bdc | Mantém o esqueleto de origem em PackedScene sem malhas, cria um nó temporário apenas na conversão e o libera após o uso. Atualiza o validador do Valeron para o osso espada, a posição inicial do clipe e a configuração da investida. |
+| 88878665 | Libera os três clientes simulados e os modelos de teste e reutiliza a textura do minimapa sem criar outra instância de mapa. |
+
+### Memória e comportamento
+
+Godot 4.7.2, Linux, sem janela. Testar após a importação dos recursos.
+
+```sh
+godot --headless --verbose -s ferramentas/medir_arena.gd
+godot --headless -s ferramentas/testar_ciclo_lutadores.gd
+godot --headless --verbose -s ferramentas/testar_cache_animacoes.gd
+godot --headless -s ferramentas/validar_imperial.gd
+godot --headless --verbose -s ferramentas/testar.gd
+```
+
+No benchmark com a semente 731, antes e depois de 4e55eda5, foram 1.800
+ticks e soma de 522 projéteis nos ticks. As 16 instâncias e o recurso
+lutador.gd reportados ao encerrar deixaram de aparecer. O pico estático
+passou de 229.900.337 para 229.957.944 bytes. A mudança trata retenção
+entre rodadas e não indica redução do pico. O teste com referências fracas
+encontrou 0 de 42 lutadores vivos após liberar o jogo e confirmou a
+continuidade de abates, dano por habilidade e recarga.
+
+No teste isolado de seis heróis, os 12 clipes de morte e reação a dano
+produziram os mesmos hashes de tempos, valores e caminhos de trilhas nas
+duas versões. O relatório anterior tinha 15 instâncias e oito recursos
+retidos. O atual não apresentou esses avisos. No segundo uso, as animações
+convertidas foram reutilizadas. O teste de modelos, o do cliente Supabase
+sem rede e o do minimapa criavam respectivamente 55, 3 e 1 nós órfãos.
+A repetição isolada após 88878665 registrou zero nos três casos.
+
+### Rede
+
+Repetir os dois comandos LAN da rodada anterior. O teste agora exige que
+Sim/Net exista com o papel correto já no primeiro quadro. Em Caos o cliente
+recebeu 240 e 239 atualizações. Em Ascensão recebeu 241 e 228, e na
+repetição com o novo cache recebeu 124 e 230. Todos os processos reportaram
+zero falhas. A falha de caminho RPC não reapareceu nos logs. A última
+execução de Ascensão não reportou recursos em uso ao sair. Persistem erros
+de material nulo em material_get_instance_shader_parameters no renderizador
+dummy. Ainda é preciso validar atraso assimétrico, perda de pacotes e uma
+partida até o final natural em duas máquinas.
+
+### Resultado final e retomada
+
+A suíte completa em 88878665 terminou com TUDO OK e código 0, incluindo
+240 confrontos 1x1, quatro partidas 3x3 e a travessia de 60 bots. Após os
+testes, o Godot ainda registrou 182 instâncias (180 RefCounted, um GDScript
+e uma classe nativa) e um recurso, nucleo/lutador.gd. A referência da rodada
+anterior registrava 1.013 instâncias e 115 recursos. São medições ao encerrar
+a suíte, que também cria objetos temporários. Não representam memória do
+jogo em execução. Os números podem variar com as partidas aleatórias.
+
+Próxima investigação: rastrear com WeakRef os lutadores criados pelos testes
+que substituem sim.P diretamente e restauram um elenco salvo. Conferir os
+ciclos antes de implantar limpeza adicional, preservando o elenco que será
+restaurado. O benchmark 3x3 e a última execução LAN de Ascensão não
+reproduziram a retenção restante da suíte.
+
+## Quarta rodada — 30/12/2026
+
+Retomada a partir do commit remoto `163282f8e1d2e6f3e2c05f15c37f1b15ddb5b2b1` da branch `refactor/aoa-01-placar`, com os 17 patches fornecidos reaplicados sem conflito na branch local `refactor/aoa-performance`. O HEAD reconstruído da terceira rodada é `1886741` (árvore `7e7baa5788713211cb2ee06f13407c1e73338597`); os SHAs dos patches reaplicados mudaram pelo novo committer, não pelo conteúdo. A main remota observada era `06eef6587dcc05f158f371fe91bae65cd4f399db` e não foi alterada nem usada como base. Nenhum push, PR, merge ou release.
+
+| Commit | Alteração |
+|---|---|
+| `d443977` | Limpa metadados transitórios de habilidades na desvinculação definitiva do lutador. Amplia o teste de ciclos para referências diretas, arrays e dicionários. |
+| `e31889c` | Desvincula elencos descartados de Anthares e da travessia de 60 bots, sem tocar o elenco salvo que será restaurado. |
+
+### Memória: achados confirmados
+
+O `Fighter` é RefCounted. A terceira rodada limpava campos explícitos (`ai_tg`, `dmg_by`, `duelo_com` etc.), mas skills guardam referências fortes em metadados — por exemplo `aion_alvo`, `aion_q_dash_acertou`, `an_preso`. Remover esses metadados ao descartar o elenco inteiro rompe ciclos adicionais. Não há alteração de campos de snapshot, balanceamento, assets, regras de dano, renderização ou habilidades em uso.
+
+- Antes da correção, o teste `testar_ciclo_lutadores.gd` ampliado (20 trocas de rodada + destruição da simulação) reteve **42/42** lutadores e saiu 1. Depois, **0/42**, saiu 0, preservando estatísticas, dano por habilidade e recarga da poção.
+- Um rastreamento temporário com WeakRef e etiqueta por teste (suíte sem os 240 duelos, com partida curta inicial e todos os testes específicos) encontrou, após liberar a simulação, 143 referências a lutadores ainda vivas: 82 de Anthares, 30 da travessia de 60 bots e 31 em outros testes. Essa tabela de referências vivas naquele instante não é a mesma métrica que os avisos de vazamento do Godot na saída definitiva.
+- Após a correção dos dois maiores casos, testes isolados com um marcador e referências mútuas no elenco salvo verificaram: Anthares **0/155** vivos após liberar o jogo, travessia **0/120**; em ambos, o elenco original foi restaurado com as mesmas identidades, metadado e alvos, e as listas de falhas estavam vazias. Não foi refeito o rastreamento completo por origem após essas duas mudanças.
+
+### Regressão executada
+
+Ambiente Linux, Godot **4.8 stable** (`6b1d9928d`); diferente do 4.7.2 usado nas medições históricas. Importação `godot --headless --editor --import` saiu 0, com erros já documentados (dois PNGs print-vorana corrompidos e referências de textura ausentes, inclusive MapleTree_Leaves.png). Alterações automáticas de `.import`, `.uid` e um PNG da Mori ficaram fora dos commits.
+
+```sh
+godot --headless -s ferramentas/testar_ciclo_lutadores.gd
+godot --headless -s ferramentas/regressao_arena.gd
+godot --headless -s ferramentas/testar_fluidos_arena.gd
+godot --headless --verbose -s ferramentas/testar.gd
+```
+
+Todos saíram 0. Regressão focada: 24 verificações de combate, 16 de rede, projéteis, dash, ancoragem, fluxo do mapa, Aion, Atlas, Gravion, Nocthar e runas, sem falhas. Fluidos: OK. Suíte completa: **TUDO OK**, 240 duelos 1x1, quatro 3x3, Caos solo/duplas. Os 60 bots atravessaram (média 16,1 s; último 21,9 s; maior parada 0,2 s; 116 setores); a luta de 60 bots fechou aos 88,3 s, 1 jogador de pé, 9 regiões usadas, maior parada em combate 1,4 s. O Godot 4.8 ainda relatou 6 instâncias RefCounted ao encerrar a suíte (e StringNames não recuperados); não interpretar como comparação direta com as 182 instâncias relatadas em 4.7.2. Nenhum teste LAN independente foi refeito e não há medição nova em GPU real.
+
+### Benchmark de CPU (mesmo ambiente e cenário)
+
+Cinco pares em processos separados, afinidade na mesma CPU lógica (`taskset -c 2`), ordem alternada antes/depois. Script `ferramentas/medir_arena.gd` intacto: semente 731, 1.800 ticks e 522 projéteis somados nos ticks em **todas** as execuções. Medianas:
+
+| Métrica | Antes | Depois |
+|---|---:|---:|
+| Recarga de props e arena | 3,084 ms | 3,185 ms |
+| Tick p50 | 0,675 ms | 0,668 ms |
+| Tick p95 | 1,757 ms | 1,759 ms |
+| Tick p99 | 2,469 ms | 2,489 ms |
+| Pico de memória estática Godot | 245.868.464 bytes | 245.873.664 bytes |
+
+O p95 oscilou entre 1,701 e 1,827 ms antes e entre 1,741 e 1,937 ms depois. Uma primeira série sem afinidade (três pares) apresentou p95 de 1,796 vs 1,922 ms; ao controlar a CPU e alternar a ordem a diferença de medianas ficou em 0,002 ms. Os números não comprovam ganho de FPS nem de pico de memória; indicam custo de simulação semelhante, com a correção de retenção validada independentemente pelo teste WeakRef. O teste mede CPU headless, não VRAM nem o carregamento integral do jogo. Não comparar com o relatório 4.7.2 como se fossem o mesmo ambiente.
+
+### Próxima prioridade — troca de heróis no Dojo
+
+Falha adicional isolada: `main.gd::swap_hero` e `nucleo/dojo.gd::trazer` removem um lutador da lista sem desvincular o descartado. Em um estudo temporário, criei referências recíprocas em `dmg_by` entre o jogador e o herói simulado, troquei ambos 20 vezes alternando classes e liberei a simulação. Permaneceram **40/40** lutadores. Não corrigido nesta rodada: é necessário tratar referências de lutadores substituídos sem limpar dados de outros lutadores ainda em combate ou modificar o comportamento de armadilhas/efeitos com dono antigo.
+
+Reprodução conceitual do teste, dentro da simulação headless iniciada com `mode = "treino"`, `start_training()` e `set_process(false)`:
+
+```gdscript
+var refs := []
+for i in range(20):
+    var a = g.P[0]
+    var b = g.DOJO.boneco_simulado(g)
+    a.dmg_by[b] = g.gtime
+    b.dmg_by[a] = g.gtime
+    refs.append(weakref(a))
+    refs.append(weakref(b))
+    g.swap_hero("aion" if i % 2 == 0 else "war")
+    g.DOJO.trazer(g, "ves" if i % 2 == 0 else "brom", "", false)
+g.free()
+print(refs.filter(func(r): return r.get_ref() != null).size())
+```
+
+Prioridades seguintes: (1) ciclo de vida individual no Dojo, incluindo troca de simulador e remoção de dummies; (2) mapear as seis retenções residuais da suíte e outros testes com elencos temporários; (3) perfil de CPU e GPU em hardware real, incluindo FPS, p95 de quadro, draw calls e VRAM em 3x3 e Caos, antes de mexer em qualidade visual; (4) validar LAN até fim natural com perda de pacotes/latência assimétrica e corrigir erros de importação em frente isolada.
+
+## Porte para a main — 30/12/2026
+
+A série acima foi reaplicada sobre `origin/main` em `ed19a81d`. Os commits de placar e fluidos entraram primeiro, depois os 20 patches. A extração de `queue_press` e `press_skill` preservou as regras atuais do Sirius, inclusive Lança, Raijin e `lanca_segura`. O porte também removeu duas linhas duplicadas no fim de `draw_combo`, que impediam o `main.gd` de carregar.
+
+Godot 4.7.2 no Windows, depois da importação: ciclo de lutadores 0/42, fluidos OK e regressão focada sem falhas. A suíte completa saiu 1 com os mesmos 5 problemas da `origin/main` neste PC (três textos do hub sem inglês e quatro falhas do teste de códigos). Não houve medição nova de FPS ou GPU. A troca de herói no Dojo continua pendente.
+
+A verificação dos popups de pontos pelo comportamento entrou junto com a extração do placar, para que essa etapa passe sozinha. Desde `ed19a81d`, a volta da partida 3D exige conta online confirmada, e o teste LAN entra sem login. O roteiro agora desliga o online apenas na memória de cada cliente que cria. Em Caos, as duas pontas passaram na partida e na revanche, com 322 e 348 atualizações recebidas.

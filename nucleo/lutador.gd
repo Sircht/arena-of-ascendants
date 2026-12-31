@@ -298,3 +298,22 @@ func no_plano(o) -> bool:
 
 func nome_tela() -> String:
 	return GUILD.nome(guild_tag, pname)
+
+
+# RefCounted não coleta ciclos. Só desvincular ao descartar o elenco inteiro.
+# Mantém o histórico, as estatísticas e a recarga usados na próxima rodada.
+func desvincular() -> void:
+	ai_tg = null
+	atlas_rebocado = null
+	gravion_marca_de = null
+	duelo_com = null
+	burn_by = null
+	nemesis = null
+	dmg_by = {}
+	push_list = []
+	ai_dec = {}
+	seq = []
+	# Históricos/estados transitórios de skills podem conter lutadores ou contêineres com eles.
+	# O elenco já foi descartado; nenhum metadado deve sobreviver a esta operação.
+	for chave in get_meta_list():
+		remove_meta(chave)

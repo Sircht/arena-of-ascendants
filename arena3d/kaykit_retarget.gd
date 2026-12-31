@@ -24,8 +24,13 @@ const MAPA := {
 	"upperleg.r": "thigh.L", "lowerleg.r": "shin.L", "foot.r": "foot.L",
 }
 
-static var _origem := {}          # {"sk": Skeleton3D, "anims": {nome: Animation}}
+static var _origem := {}          # {"rig": PackedScene sem malhas, "anims": {nome: Animation}}
 static var _feitas := {}          # "caminho do glb|clipe" -> Animation convertida
+
+
+static func limpar_cache() -> void:
+	_origem.clear()
+	_feitas.clear()
 
 
 static func _achar(n: Node, tipo: String) -> Node:
@@ -55,9 +60,16 @@ static func _carregar_origem() -> bool:
 	var anims := {}
 	for n in ap.get_animation_list():
 		anims[str(n)] = ap.get_animation(n)
-	sk.get_parent().remove_child(sk)
+	# A conversão só lê os ossos. O cache não deve manter nós órfãos nem
+	# as malhas do público durante toda a sessão.
+	for filho in sk.get_children():
+		filho.free()
+	var rig := PackedScene.new()
+	var erro := rig.pack(sk)
 	raiz.free()
-	_origem = {"sk": sk, "anims": anims}
+	if erro != OK:
+		return false
+	_origem = {"rig": rig, "anims": anims}
 	return true
 
 
@@ -77,6 +89,7 @@ static func adicionar(ap: AnimationPlayer, sk: Skeleton3D, pedidos: Dictionary, 
 	if raiz_ap == null:
 		return feitos
 	var prefixo := str(raiz_ap.get_path_to(sk))
+	var origem: Skeleton3D
 	for logico in pedidos:
 		var src := str(pedidos[logico])
 		var k := chave_cache + "|" + src
@@ -84,10 +97,14 @@ static func adicionar(ap: AnimationPlayer, sk: Skeleton3D, pedidos: Dictionary, 
 			var an_src: Animation = _origem["anims"].get(src)
 			if an_src == null:
 				continue
-			_feitas[k] = converter(an_src, _origem["sk"], sk, prefixo)
+			if origem == null:
+				origem = _origem["rig"].instantiate()
+			_feitas[k] = converter(an_src, origem, sk, prefixo)
 		if not lib.has_animation(logico):
 			lib.add_animation(logico, _feitas[k])
 		feitos.append(logico)
+	if origem != null:
+		origem.free()
 	return feitos
 
 

@@ -10,9 +10,10 @@ func validar():
 	print("escala ",v.modelo.scale," pivot ",v.modelo.position," yaw ",v.cfg.giro_graus)
 	print("passada ",load("res://ferramentas/testes/teste_passada.gd").medir_passada(v))
 	var sk = v.esqueleto
-	var espada = sk.find_bone("Espada")
-	var mao = sk.find_bone("hand.R")
-	assert(sk.get_bone_parent(espada)==mao)
+	var espada = sk.find_bone("espada")
+	var mao = maxi(sk.find_bone("hand.R"), sk.find_bone("hand_R"))
+	assert(espada >= 0 and mao >= 0 and sk.get_bone_parent(espada)==mao)
+	var deslocamento = sk.get_bone_rest(espada).origin
 	for n in v.ap.get_animation_list():
 		v.ap.play(n)
 		var dur = v.ap.get_animation(n).length
@@ -21,7 +22,7 @@ func validar():
 			for b in sk.get_bone_count():
 				var t = sk.get_bone_global_pose(b)
 				assert(t.is_finite() and abs(t.basis.determinant()-1)<0.001)
-			assert(sk.get_bone_global_pose(espada).origin.distance_to(sk.get_bone_global_pose(mao).origin)<0.0001)
+			assert(sk.get_bone_global_pose(espada).origin.distance_to(sk.get_bone_global_pose(mao) * deslocamento)<0.0001)
 		print(n," ",dur," OK")
 	var m = load("res://nucleo/lutador.gd").new()
 	m.hp = 100
@@ -31,10 +32,12 @@ func validar():
 		m.seq_left = m.seq_t
 		m.seq_hit = caso[2]
 		m.dash = 0.5 if caso[0]=="ult1" else 0.0
-		v.sincronizar(m,null,0.001)
+		v.sincronizar(m,null,0.0)
 		print(caso[0]," ",v.clipe," impacto ",v.impacto_do_clipe(v.clipe))
 		assert(v.clipe==v.cfg.golpes[caso[0]].clipe)
-		assert(abs(v.impacto_do_clipe(v.clipe)/v.velocidade-caso[2])<0.001)
+		# A variante pode começar adiantada para alinhar a animação ao dano.
+		var inicio: float = v.ap.current_animation_position
+		assert(abs((v.impacto_do_clipe(v.clipe) - inicio) / v.velocidade - caso[2]) < 0.001)
 	m.seq_left = 0
 	m.dash = 0
 	m.blk = true
@@ -44,7 +47,7 @@ func validar():
 	m.dash = 0.18
 	v.sincronizar(m,null,0.001)
 	assert(v.clipe=="dash")
-	assert(v.get_node("FX_Investida").visible)
+	assert(v.get_node("FX_Investida").visible == v.cfg.get("fx_investida", true))
 	v._risco_investida(false)
 	assert(not v.get_node("FX_Investida").visible)
 	print("OK IMPERIAL")
@@ -52,10 +55,7 @@ func validar():
 		mi.material_overlay = null
 	v.free()
 	HV.limpar_cache()
-	# A cena de origem da biblioteca fica fora da árvore do teste.
+	# Descarta o cache de conversões deste ensaio.
 	var biblioteca = load("res://arena3d/kaykit_retarget.gd")
-	if biblioteca._origem.has("sk"):
-		biblioteca._origem.sk.free()
-		biblioteca._origem.clear()
-	biblioteca._feitas.clear()
+	biblioteca.limpar_cache()
 	quit()

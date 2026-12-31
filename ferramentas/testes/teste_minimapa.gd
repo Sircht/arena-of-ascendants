@@ -14,7 +14,8 @@ static func rodar(sim) -> Array:
 	for k in ["settings", "pause_open", "pause_page", "slider_ativo", "minimapa_tex", "accounts", "runas", "render3d", "HALF3D", "RAD", "mode", "state", "P", "foe_cls", "my_cls", "match_vs", "los_mapa", "obstacles", "obs_draw", "spawns_mapa", "floor_on"]:
 		guarda[k] = sim.get(k)
 	var m = MAPA.new()
-	if m.minimapa() == null:
+	sim.minimapa_tex = m.minimapa()
+	if sim.minimapa_tex == null:
 		problemas.append("Minimapa: o mapa não tem figura")
 	sim.render3d = true
 	sim.floor_on = false
@@ -74,7 +75,6 @@ static func _ajuste(sim, problemas: Array) -> void:
 	var falha := func(s: String): problemas.append("Minimapa, ajuste: " + s)
 	var arq := "user://teste_minimapa_%d.cfg" % OS.get_process_id()
 	sim.accounts = sim.ACC.new(arq)
-	sim.minimapa_tex = MAPA.new().minimapa()
 	sim.UIPA.load_settings(sim)
 	if MINI.quadro(sim) != MINI.QUADRO:
 		falha.call("o lugar de fábrica mudou: %s" % MINI.quadro(sim))

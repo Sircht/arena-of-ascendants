@@ -38,6 +38,7 @@ static func rodar(_sim = null) -> Array:
 							problemas.append("Rework: material sem contorno: " + cls)
 			if not conferiu:
 				problemas.append("Rework: nenhum material conferido: " + cls)
+		visual.free()
 	for cls in ["war", "arc", "mag", "dk", "brom", "ves"]:
 		var splash := Image.load_from_file(ProjectSettings.globalize_path("res://assets/%s/splash_rework.jpg" % cls))
 		if splash == null or splash.is_empty() or splash.get_width() < 700:
