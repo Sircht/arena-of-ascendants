@@ -1,6 +1,6 @@
 shader_type spatial;
 // Terceiro golpe da maça: a lua de luz que sai do ponto da batida e corre até a beira da área.
-render_mode unshaded, blend_premul_alpha, depth_draw_never, cull_disabled, shadows_disabled;
+render_mode unshaded, blend_premul_alpha, depth_draw_never, cull_disabled, shadows_disabled, fog_disabled;
 
 uniform vec4 cor : source_color = vec4(1.0);
 uniform vec4 nucleo : source_color = vec4(1.0);
@@ -30,5 +30,8 @@ void fragment() {
 	float r = 0.28 * max(quente.r - base.r, 0.0);
 	float b = 0.28 * max(fria.b - base.b, 0.0);
 	ALBEDO = base.rgb + vec3(1.0, 0.2, 0.01) * r + vec3(0.0, 0.48, 1.0) * b;
-	ALPHA = max(base.a, max(r, b) * 0.85);
+	float cobertura = max(base.a, max(r, b) * 0.85);
+	// Fora da lua, nem a névoa da arena deve revelar o plano da maça.
+	if (cobertura < 0.004) { discard; }
+	ALPHA = cobertura;
 }

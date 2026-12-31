@@ -38,6 +38,12 @@ static func rodar(principal) -> Array:
 	var fixo := BaseMaterial3D.BILLBOARD_DISABLED
 	if juice._brilho(Color.RED, fixo, false) != juice._brilho(Color.RED, fixo, false) or juice._brilho(Color.RED, fixo, false) == juice._brilho(Color.BLUE, fixo, false):
 		problemas.append("Quadro leve: o brilho das partículas não está guardado por cor")
+	var alvo = principal.make_fighter("war", 0.0, false)
+	juice.acompanhar([alvo], [Vector3.ZERO], 0.016)
+	alvo.hp *= 0.8
+	juice.acompanhar([alvo], [Vector3.ZERO], 0.016)
+	if juice.contagem.get("acerto", 0) != 0:
+		problemas.append("Impacto duplicado pela perda de vida")
 	juice.free()
 
 	var dbg = ESQUELETO.new()

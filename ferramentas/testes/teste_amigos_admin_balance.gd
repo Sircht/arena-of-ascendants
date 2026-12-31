@@ -58,7 +58,10 @@ static func rodar(_g) -> Array:
 	if BOT.estado_decisao(0.9, 500, 300, false, false) != "avancar": p.append("bot avancar falhou")
 	var bal: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/balance.json"))
 	var q: Dictionary = bal["vorana"]["skills"]["q"]
-	if float(q["dano"]) > 110.0 or float(bal["vorana"]["skills"]["b"]["dano"]) > 26.0: p.append("nerf basico Vorana nao aplicado")
+	var b: Dictionary = bal["vorana"]["skills"]["b"]
+	var bruto := float(b["dano"]) + float(b["escala_magia"]) * float(bal["vorana"]["poder_magico"])
+	if float(q["dano"]) > 110.0 or int(b["quantidade"]) != 1 or not is_equal_approx(bruto, 191.5):
+		p.append("Ember: conferir tiro único e dano total após a redução da rajada")
 	var pag: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/pagamento.json"))
 	if pag.get("ligado") != false: p.append("loja deveria estar fechada")
 	return p

@@ -2,8 +2,12 @@
   "explicacao": "Fonte unica da versao e do nome da release. Avancar versao a cada release publica. Atualizar codinome e destaques a cada frente que entrar na main, para a release nao anunciar destaque velho.",
   "versao": "0.1.86-alpha",
   "build": "",
-  "codinome": "Launcher que atualiza, Aurelia prisma, Midas, Ember V8, Boreas Coveiro e Anthares",
+  "codinome": "Ember de tiro único e ult revisada, combate fluido e maça da Aurelia, Launcher que atualiza, Aurelia prisma, Midas, Ember V8, Boreas Coveiro e Anthares",
   "destaques": [
+    "Ember ganha um clarão mais suave, sem a borda quadrada no giro e na explosão final da ultimate",
+    "Aurelia preserva a meia-lua do terceiro ataque básico sem o quadrado claro no chão",
+    "Ember dispara um tiro por ataque, alterna os indicadores e perde menos velocidade ao atirar",
+    "Combate sem pausas nos acertos e sem escurecimento na ativação da ult. Menos tremor, impactos sem clarões quadrados",
     "Launcher volta a conferir e baixar atualizacao sem estourar o limite do GitHub",
     "Aurelia: distorcao e aberracao cromatica no Q, maça, E, Shift e ult",
     "Pocao de Midas petrifica em ouro por 2,5 s",

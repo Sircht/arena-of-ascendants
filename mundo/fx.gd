@@ -453,7 +453,7 @@ func _draw_sprs(ci: CanvasItem, ground: bool) -> void:
 
 func draw_screen(ci: CanvasItem) -> void:
 	if flash_col.a > 0.01:
-		ci.draw_rect(Rect2(-30, -30, 1020, 660), flash_col)
+		ci.draw_rect(ci.get_global_transform_with_canvas().affine_inverse() * ci.get_viewport_rect(), flash_col)
 
 
 var shake_mul := 1.0   # configuração "tremor da tela" (menu do ESC)
@@ -508,7 +508,7 @@ func punch_zoom(z: float, at: Vector2, hold: float) -> void:
 
 
 func kick(dir: float, amount: float) -> void:
-	kick_v += Vector2(cos(dir), sin(dir)) * amount
+	kick_v = (kick_v + Vector2(cos(dir), sin(dir)) * amount).limit_length(3.0)
 
 
 # Pontos da partida (+100 ELIMINACAO, +250 ROUND, +150 OBJETIVO): fila compacta

@@ -125,3 +125,13 @@ static func _golpes(falha: Callable) -> void:
 			var preso: Array = (r["preparo"] as Array).filter(func(c): return str(c.get("osso", "")) == "maca" and float(c.get("alcance_raios", 0.0)) >= 1.0)
 			if not solto.is_empty() or (n < 3 and preso.size() != 1):
 				falha.call("o corte do golpe %d da skin '%s' não está preso à maça" % [n, skin])
+			var ondas: Array = (r["impacto"] as Array).filter(func(c): return str(c.get("cena", "")).ends_with("/onda_maca.tscn"))
+			if ondas.size() != (1 if n == 3 else 0):
+				falha.call("onda da maça deve sair uma vez, só no terceiro golpe da skin '%s'" % skin)
+			elif n == 3:
+				var onda: Node = load(ondas[0]["cena"]).instantiate()
+				var malha := onda.get_child(0) as MeshInstance3D
+				var mat := malha.mesh.material as ShaderMaterial
+				if mat == null or mat.shader == null or not mat.shader.code.contains("fog_disabled") or not mat.shader.code.contains("discard"):
+					falha.call("o fundo da onda da maça pode revelar um quadrado na névoa")
+				onda.free()

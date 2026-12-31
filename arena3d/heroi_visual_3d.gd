@@ -1250,7 +1250,7 @@ func sincronizar(m, sim, dt: float) -> void:
 	if _pecas_atlas != null:
 		_pecas_atlas.passo(0.0 if parado else dt, estado, m.hp > 0.0)
 	# 4) piscar, invisível, morte
-	_brilho.albedo_color.a = clampf(float(m.flash) / 0.12, 0.0, 1.0) * 0.8
+	_brilho.albedo_color.a = smoothstep(0.0, 0.10, float(m.flash)) * 0.34
 	if m.frz > 0.0:
 		_brilho.albedo_color = Color(0.45, 0.75, 1.0, 0.45)
 	else:

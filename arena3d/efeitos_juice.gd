@@ -170,8 +170,8 @@ func acompanhar(lutadores: Array, pes: Array, dt: float) -> void:
 			# no time da Solenne a cura é o brilho da receita dela, que sobe do corpo sem coluna nem aro em volta
 			if not lutadores.any(func(o): return o.cls == "solenne" and o.team == m.team):
 				cura(pe, clampf(subiu / m.maxhp, 0.05, 0.4))
-		elif subiu < -m.maxhp * 0.06:
-			acerto(pe + Vector3.UP * 1.1, Color(0, 0, 0, 0), 0.8)
+		# A perda de vida já tem impacto em combate/impacto.gd ou na receita.
+		# Disparar outro estouro por delta de HP duplicava acertos agrupados.
 		# regeneração: pequenos "+" subindo de tempos em tempos
 		if float(m.regen_t) > 0.0 and hp < m.maxhp:
 			e["regen_t"] = float(e["regen_t"]) - dt
