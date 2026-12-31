@@ -240,8 +240,8 @@
       1.15,
       0
      ],
-     "cauda_s": 0.2,
-     "vida": 0.28,
+     "cauda_s": 0.14,
+     "vida": 0.24,
      "cor": "@ouro",
      "nucleo": "@ouro_claro",
      "importancia": "essencial"
@@ -249,14 +249,14 @@
     {
      "usa": "corte",
      "segue": true,
-     "raio_m": 2.3,
-     "arco_graus": 190,
+     "raio_m": 1.63,
+     "arco_graus": 148,
      "alturas_m": [
-      1.3,
-      0.7
+      1.43,
+      0.38
      ],
-     "atraso": 0.04,
-     "vida": 0.3,
+     "atraso": 0.0,
+     "vida": 0.22,
      "cor": "@ouro",
      "nucleo": "@ouro_claro"
     },
@@ -280,6 +280,14 @@
      "usa": "poeira_2d",
      "tamanho_m": 2.4,
      "importancia": "enfeite"
+    },
+    {
+     "tipo": "cena",
+     "cena": "res://assets/aion/efeitos/origem.tscn",
+     "ancora": "ponto",
+     "vida": 0.32,
+     "tamanho_m": 1.68,
+     "importancia": "normal"
     }
    ],
    "acerto": [
@@ -452,11 +460,6 @@
      "nucleo": "@ouro_claro"
     },
     {
-     "usa": "onda_chao",
-     "tamanho_raios": 1.0,
-     "cor": "@ouro:0.9"
-    },
-    {
      "usa": "helice",
      "cor": "@ouro",
      "nucleo": "@ouro_claro"
@@ -465,6 +468,14 @@
      "usa": "luz_golpe",
      "cor": "@ouro",
      "energia": 2.6
+    },
+    {
+     "tipo": "cena",
+     "cena": "res://assets/aion/efeitos/chegada.tscn",
+     "ancora": "ponto",
+     "vida": 0.32,
+     "tamanho_m": 1.68,
+     "importancia": "normal"
     }
    ],
    "acerto": [
@@ -823,26 +834,18 @@
      "ancora": "ponto"
     },
     {
-     "usa": "onda_chao",
-     "tamanho_m": 2.8,
-     "escala": [
-      1.0,
-      0.15
-     ],
-     "vida": 0.28,
-     "cor": "@ouro:0.9",
-     "ancora": "ponto"
+     "tipo": "cena",
+     "cena": "res://assets/aion/efeitos/origem.tscn",
+     "ancora": "ponto",
+     "vida": 0.32,
+     "tamanho_m": 1.68,
+     "importancia": "normal"
     }
    ]
   },
   "passo_chega": {
    "nome": "Passo Anterior: volta para o relógio",
    "preparo": [
-    {
-     "usa": "onda_chao",
-     "tamanho_m": 3.6,
-     "cor": "@ouro"
-    },
     {
      "usa": "helice",
      "cor": "@ouro",
@@ -861,6 +864,14 @@
      "som": "tempo_tique",
      "vol_db": -5,
      "tom": 1.2
+    },
+    {
+     "tipo": "cena",
+     "cena": "res://assets/aion/efeitos/chegada.tscn",
+     "ancora": "ponto",
+     "vida": 0.32,
+     "tamanho_m": 1.68,
+     "importancia": "normal"
     }
    ]
   },

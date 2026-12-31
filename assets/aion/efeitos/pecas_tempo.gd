@@ -23,12 +23,14 @@ static func lamina(inimigo: bool) -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	# cada linha: [altura, meia largura, meia espessura]
-	_torre(st, [[0.0, 0.0, 0.0], [0.2, 0.075, 0.03], [0.66, 0.045, 0.025], [0.7, 0.045, 0.025]], claro, escuro)
-	_torre(st, [[0.68, 0.0, 0.0], [0.72, 0.17, 0.045], [0.76, 0.0, 0.0]], claro.lightened(0.25), escuro)
+	_torre(st, [[0.0, 0.0, 0.0], [0.16, 0.065, 0.03], [0.53, 0.026, 0.025], [0.7, 0.045, 0.025]], claro, escuro)
+	_torre(st, [[0.68, 0.0, 0.0], [0.72, 0.135, 0.045], [0.76, 0.0, 0.0]], claro.lightened(0.25), escuro)
 	_torre(st, [[0.74, 0.025, 0.025], [0.9, 0.025, 0.025]], escuro.lightened(0.15), escuro)
-	_torre(st, [[0.88, 0.0, 0.0], [0.94, 0.055, 0.045], [1.0, 0.0, 0.0]], claro, escuro)
+	_torre(st, [[0.88, 0.0, 0.0], [0.94, 0.078, 0.045], [1.0, 0.0, 0.0]], claro, escuro)
 	_torre(st, [[0.655, 0.0, 0.0], [0.72, 0.05, 0.075], [0.785, 0.0, 0.0]], gema.lightened(0.4), gema)
 	_torre(st, [[0.08, 0.0, 0.0], [0.22, 0.018, 0.042], [0.62, 0.012, 0.034], [0.64, 0.0, 0.0]], gema.lightened(0.55), gema)
+	_torre(st, [[0.48,0.0,0.0],[0.64,0.082,0.044],[0.71,0.0,0.0]], claro.lightened(0.45), escuro)
+	_torre(st, [[0.53,0.0,0.0],[0.64,0.042,0.062],[0.69,0.0,0.0]], gema.lightened(0.62), gema)
 	var malha := st.commit()
 	var mat := StandardMaterial3D.new()
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED

@@ -12,8 +12,11 @@ void fragment() {
 	float y = clamp(1.0 - UV.y * 2.0, 0.0, 1.0);   // CylinderMesh: a lateral usa a metade de cima do UV
 	float n = texture(ruido, vec2(UV.x * 4.0, y * 0.35 - tempo * 0.5)).r;
 	float a = pow(1.0 - y, 1.7) * (0.35 + 0.9 * smoothstep(0.3, 0.75, n));
-	a = clamp(a * forca, 0.0, 0.9);
+	float coluna=abs(fract(UV.x*24.+.5)-.5);
+	float filete=(1.-smoothstep(.013,.045,coluna))*(1.-smoothstep(.05,.27+.61*n,y));
+	float cauda=pow(1.-coluna,9.)*(1.-y);
+	a = clamp((a*.46+filete*.69+cauda*.37)*forca, 0.0, 0.91);
 	vec3 rgb = mix(cor.rgb, brilho.rgb, smoothstep(0.75, 1.0, 1.0 - y) * 0.8);
-	ALBEDO = rgb * a;
+	ALBEDO = (rgb+brilho.rgb*filete*.56)*a;
 	ALPHA = a * 0.6;
 }
