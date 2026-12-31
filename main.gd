@@ -121,6 +121,7 @@ const POCOES := preload("res://nucleo/pocoes.gd")
 const Fighter := preload("res://nucleo/lutador.gd")
 
 var P: Array = []
+var fora_do_elenco: Array = []   # lutadores tirados de P no meio da sessão (descartar_lutador)
 # ---- todos contra todos (mode "ffa")
 const UIC := preload("res://interface/ui_cards.gd")
 const CARTAS := preload("res://nucleo/cartas.gd")    # regras das cartas, conjuntos, eventos e coroa
@@ -1054,6 +1055,9 @@ func add_dummy(at: Vector2, nome: String = "Boneco", time: int = 1) -> void:
 
 
 func remove_dummies() -> void:
+	for o in P:
+		if o.dummy:
+			descartar_lutador(o)
 	P = P.filter(func(o): return not o.dummy)
 
 
@@ -1133,6 +1137,7 @@ func swap_hero(c: String) -> void:
 	nf.title = old.title
 	nf.ult = old.ult
 	P[0] = nf
+	descartar_lutador(old)
 	my_cls = c
 	proj = proj.filter(func(p): return p["o"] != old)
 	areas = areas.filter(func(a): return a["o"] != old)
@@ -4704,6 +4709,7 @@ func _passo_lutador(m: Fighter, dt: float) -> void:
 		m.buff_dano_t = maxf(0.0, m.buff_dano_t - dt)
 	m.agilidade_t = maxf(0.0, m.agilidade_t - dt)
 	m.inabalavel_t = maxf(0.0, m.inabalavel_t - dt)
+	m.midas_t = maxf(0.0, m.midas_t - dt)
 	if m.buff_vel_t != 0.0:
 		m.buff_vel_t = maxf(0.0, m.buff_vel_t - dt)
 	if m.regen_t != 0.0:
@@ -5615,10 +5621,20 @@ func spawn_fix(m: Fighter) -> void:
 	m.oky = m.y
 
 
+# Lutador que sai de P sozinho (troca no Dojo, boneco removido). Armadilhas, duelos e
+# efeitos em curso ainda leem o estado dele, então ele fica inteiro até o elenco acabar.
+func descartar_lutador(m) -> void:
+	if m is Fighter:
+		fora_do_elenco.append(m)
+
+
 func desvincular_elenco() -> void:
 	for m in P:
 		if m is Fighter:
 			m.desvincular()
+	for m in fora_do_elenco:
+		m.desvincular()
+	fora_do_elenco.clear()
 
 
 func _notification(what: int) -> void:

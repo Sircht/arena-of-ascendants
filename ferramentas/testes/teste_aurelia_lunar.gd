@@ -34,8 +34,8 @@ static func rodar(sim) -> Array:
 		if cor != "cura" and str(receitas["variantes"]["lunar"]["paleta"].get(cor, receitas["paleta"][cor])) == str(receitas["paleta"][cor]):
 			falha.call("a cor '%s' continua a da Aurelia normal" % cor)
 	for par in [["", "golpe_solar"], ["lunar", "golpe_lunar"]]:
-		var cenas: Array = (EFEITOS.receita("aurelia/q", par[0])["impacto"] as Array).filter(func(c): return c.has("cena"))
-		if cenas.size() != 1 or not str(cenas[0]["cena"]).ends_with(par[1] + ".tscn"):
+		var cenas: Array = (EFEITOS.receita("aurelia/q", par[0])["impacto"] as Array).filter(func(c): return str(c.get("cena", "")).ends_with(par[1] + ".tscn"))
+		if cenas.size() != 1:
 			falha.call("o Q da skin '%s' não usa a cena %s" % par)
 	_golpes(falha)
 	_bolha(sim, falha)

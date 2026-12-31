@@ -551,7 +551,22 @@ static func tex_suave(caminho: String) -> Texture2D:
 
 ## Frasco da poção ("cura" ou "escudo"); pb = versão preto e branco da recarga.
 static func arte_pocao(tipo: String, pb := false) -> Texture2D:
-	return tex_suave("res://assets/ui/icones/pocao_%s%s.png" % [tipo, "_pb" if pb else ""])
+	var caminho := "res://assets/ui/icones/pocao_%s%s.png" % [tipo, "_pb" if pb else ""]
+	var tex := tex_suave(caminho)
+	if tex != null:
+		return tex
+	# Midas: arte embutida em texto base64 ao lado, mesmo desenho sem fundo.
+	var embutida := "res://assets/ui/icones/pocao_%s%s.b64.txt" % [tipo, "_pb" if pb else ""]
+	if not _suaves.has(embutida):
+		var ct: CanvasTexture = null
+		if FileAccess.file_exists(embutida):
+			var img := Image.new()
+			if img.load_png_from_buffer(Marshalls.base64_to_raw(FileAccess.get_file_as_string(embutida).strip_edges())) == OK:
+				ct = CanvasTexture.new()
+				ct.diffuse_texture = ImageTexture.create_from_image(img)
+				ct.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		_suaves[embutida] = ct
+	return _suaves[embutida]
 
 
 static func tex_svg(caminho: String) -> Texture2D:

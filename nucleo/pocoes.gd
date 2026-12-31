@@ -10,6 +10,7 @@ const CATALOGO := {
 	"agilidade": {"nome": "AGILIDADE", "cor": Color("#59ed8b")},
 	"purificacao": {"nome": "PURIFICAÇÃO", "cor": Color("#cc86ff")},
 	"inabalavel": {"nome": "INABALÁVEL", "cor": Color("#ff983a")},
+	"midas": {"nome": "MIDAS", "cor": Color("#ffc21f")},
 }
 
 static func bot() -> String:
@@ -33,6 +34,8 @@ static func efeito(pc: Dictionary, tipo: String) -> String:
 			return IDIOMA.t("Remove controles")
 		"inabalavel":
 			return IDIOMA.t("Imune a controle por %d s" % roundi(pc.get("inabalavel_duracao", 4.0)))
+		"midas":
+			return IDIOMA.t("Petrificado em ouro por %s s" % str(float(pc.get("midas_duracao", 2.5))).replace(".", ","))
 	return ""
 
 
@@ -71,10 +74,22 @@ static func usar(g, m) -> void:
 			var duracao := float(pc.get("inabalavel_duracao", 4.0))
 			g.STATUS.registrar(m, tipo, duracao)
 			m.inabalavel_t = duracao
+		"midas":
+			# Estase dourada: congela no frame atual da animacao (visual le midas_t),
+			# invulneravel e sem agir pelo mesmo tempo. Sem frasco, anel ou bolinha.
+			var duracao := float(pc.get("midas_duracao", 2.5))
+			g.STATUS.registrar(m, tipo, duracao)
+			m.midas_t = duracao
+			m.inv = maxf(m.inv, duracao)
+			m.imm = maxf(m.imm, duracao)
+			m.stun = maxf(m.stun, duracao)
+			m.vx = 0.0
+			m.vy = 0.0
 		_:
 			return
 	m.cd["p"] = recarga(pc, tipo)
-	g.fx.ring(m.x, m.y + 12.0, 44.0, CATALOGO[tipo].cor, 0.7, 3.0)
+	if tipo != "midas":
+		g.fx.ring(m.x, m.y + 12.0, 44.0, CATALOGO[tipo].cor, 0.7, 3.0)
 	g.sfx.play("pocao_cura" if tipo == "cura" else "pocao_escudo", -6.0 + g.dist_db(m.x, m.y), 1.0)
 	if narrar:
 		g.narracao_anunciar("pocao")

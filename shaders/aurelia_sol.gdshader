@@ -18,12 +18,12 @@ float estrela(vec2 p, vec2 c, float t) {
 	return smoothstep(1.0, 0.85, pow(q.x, 0.55) + pow(q.y, 0.55));
 }
 
-void fragment() {
+vec4 luz_em(vec2 uv, float frente) {
 	float luz;
 	float a;
 	float ceu = 0.0;
 	if (modo == 0 && lua) {
-		vec2 p = (UV - 0.5) * 2.0;
+		vec2 p = (uv - 0.5) * 2.0;
 		float d = length(p);
 		float g = giro * 0.35 - 0.5;                             // balança devagar: a lua continua lida como lua
 		p = mat2(vec2(cos(g), sin(g)), vec2(-sin(g), cos(g))) * p;
@@ -40,7 +40,7 @@ void fragment() {
 		ceu = (1.0 - clamp(corpo + estrelas + aro, 0.0, 1.0)) * (1.0 - 0.8 * brilho);
 		a = clamp(max(corpo * 0.95, max(estrelas, aro)) + (0.45 + 0.35 * brilho) * step(d, 0.96) * (1.0 - corpo), 0.0, 0.95);
 	} else if (modo == 0) {
-		vec2 p = (UV - 0.5) * 2.0;
+		vec2 p = (uv - 0.5) * 2.0;
 		float d = length(p);
 		float ang = atan(p.y, p.x) + giro;
 		float ponta = abs(fract(ang * 1.90986) - 0.5) * 2.0;    // 12 raios
@@ -52,12 +52,31 @@ void fragment() {
 		a = clamp(disco * 0.8 + sol * 0.75 + aro + 0.1 * step(d, 0.96), 0.0, 0.95);
 	} else {
 		// normal contra a câmera: o miolo fica cheio e a beirada some, sem linha dura
-		float beira = pow(min(1.0, abs(dot(normalize(NORMAL), normalize(VIEW))) * 1.7), 1.5);   // 1.7 desconta a câmera vir de cima
-		float faixa = 0.8 + 0.2 * sin(UV.x * 75.4 + giro * 5.0);
-		float alto = min(1.0, UV.y * 2.0);                       // a lateral do cilindro usa meia folha: 0 em cima, 1 no chão
+		float beira = pow(min(1.0, frente * 1.7), 1.5);   // 1.7 desconta a câmera vir de cima
+		float faixa = 0.8 + 0.2 * sin(uv.x * 75.4 + giro * 5.0);
+		float alto = min(1.0, uv.y * 2.0);                       // a lateral do cilindro usa meia folha: 0 em cima, 1 no chão
 		luz = beira * alto;
 		a = beira * faixa * smoothstep(0.0, 0.65, alto) * step(alto, queda) * 0.85;
 	}
-	ALBEDO = mix(mix(cor, nucleo, luz), noite, ceu);
-	ALPHA = a * forca;
+	return vec4(mix(mix(cor, nucleo, luz), noite, ceu), a * forca);
+}
+
+void fragment() {
+	float frente = abs(dot(normalize(NORMAL), normalize(VIEW)));
+	vec4 base = luz_em(UV, frente);
+	// giro do selo = tempo * 0.5. A dispersão abre quando a coluna toca o chão.
+	float pulso = smoothstep(0.025, 0.052, giro) * (1.0 - smoothstep(0.096, 0.21, giro));
+	if (modo == 0 && pulso > 0.0) {
+		vec2 delta = (UV - 0.5) * 0.007 * pulso;
+		vec4 quente = luz_em(UV - delta, frente);
+		vec4 fria = luz_em(UV + delta, frente);
+		float r = 0.28 * max(quente.a * quente.r - base.a * base.r, 0.0);
+		float b = 0.28 * max(fria.a * fria.b - base.a * base.b, 0.0);
+		float cobertura = max(base.a, max(r, b) * 0.86);
+		vec3 rgb = base.rgb * base.a;
+		rgb += vec3(1.0, 0.19, 0.015) * r + vec3(0.0, 0.52, 1.0) * b;
+		base = vec4(rgb / max(cobertura, 0.001), cobertura);
+	}
+	ALBEDO = base.rgb;
+	ALPHA = base.a;
 }

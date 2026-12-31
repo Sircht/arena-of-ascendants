@@ -94,6 +94,6 @@ static func rodar(sim) -> Array:
 	if status.visivel(sim, m) or not status.ativos(m).is_empty():
 		problemas.append("Status: herói caído")
 	sim.P = antes
-	if str(sim.net.VERSION) != "aoa-lan-35":
-		problemas.append("Status: VERSION da rede deveria ser aoa-lan-35 (temporizadores de Agilidade e Inabalável)")
+	if str(sim.net.VERSION) != "aoa-lan-36":
+		problemas.append("Status: VERSION da rede deveria ser aoa-lan-36 (temporizador da Pocao de Midas)")
 	return problemas

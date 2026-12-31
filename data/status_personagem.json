@@ -164,6 +164,15 @@
       "cor_ui": "67e69b",
       "icone_ui": "aceleracao",
       "hud_rotulo": "ACELERAÇÃO"
+    },
+    {
+      "campo": "midas_t",
+      "cc": false,
+      "familia": "buff",
+      "icone": "escudo",
+      "id": "midas",
+      "prioridade": 59,
+      "rotulo": "MIDAS"
     }
   ],
   "armor_min_s": 0.4

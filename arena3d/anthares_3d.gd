@@ -20,26 +20,28 @@ var _rastros := {}          # lutador -> Rastro
 
 
 ## Parede em arco de raio 1 e altura 1, aberta em cima e embaixo. UV.x corre pelo arco.
-static func _parede(graus: float, lados: int, abre: float) -> ArrayMesh:
+static func _parede(graus: float, lados: int, abre: float, alturas := [1.0, 0.0]) -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for i in lados + 1:
 		var u := float(i) / lados
 		var a := deg_to_rad(graus) * (u - 0.5)
-		for alto in [1.0, 0.0]:
+		for alto in alturas:
 			st.set_uv(Vector2(u, 1.0 - alto))
 			var r: float = 1.0 + abre * alto
 			st.add_vertex(Vector3(cos(a) * r, alto, sin(a) * r))
 	for i in lados:
-		for k in [0, 1, 2, 1, 3, 2]:
-			st.add_index(i * 2 + k)
+		var passo := alturas.size()
+		for j in passo - 1:
+			for k in [0, 1, passo, 1, passo + 1, passo]:
+				st.add_index(i * passo + j + k)
 	return st.commit()
 
 
 func _init() -> void:
 	if _malha_anel == null:
 		_malha_anel = _parede(360.0, 72, -0.10)   # inclinada para dentro: a câmera vem de cima e não veria a parte da frente
-		_malha_onda = _parede(150.0, 20, -0.25)
+		_malha_onda = _parede(150.0, 48, -0.44, [1.0, 0.16, 0.0])
 
 
 func _no(malha: Mesh, voltas: float, pontas: float) -> Dictionary:

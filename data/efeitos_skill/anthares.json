@@ -2,7 +2,7 @@
  "_leia": "ANTHARES: carmim, brasa e ouro, a cor da estrela vermelha. Guia: docs/EFEITOS_SKILL.md. Escrito por ferramentas/anthares/receitas.py. Onda do Q, rastro da Marcha, anel e arena do duelo: arena3d/anthares_3d.gd. Sons próprios anthares_* (ferramentas/anthares/sons.py).",
  "terra": 1,
  "paleta": {
-  "principal": "ff4a22",
+  "principal": "ff201a",
   "nucleo": "ffe6b0",
   "ouro": "ffb64a",
   "vermelho": "c81c14",
@@ -46,8 +46,13 @@
    ],
    "impacto": [
     {
-     "usa": "corte_2d",
-     "atraso": -0.04
+     "tipo": "cena",
+     "cena": "res://assets/anthares/efeitos/direita.tscn",
+     "vida": 0.29,
+     "cor": "@principal",
+     "nucleo": "@nucleo",
+     "tamanho_raios": 0.99,
+     "atraso": -0.045
     }
    ],
    "acerto": [
@@ -88,8 +93,13 @@
    ],
    "impacto": [
     {
-     "usa": "corte_2d",
-     "atraso": -0.04
+     "tipo": "cena",
+     "cena": "res://assets/anthares/efeitos/esquerda.tscn",
+     "vida": 0.29,
+     "cor": "@principal",
+     "nucleo": "@nucleo",
+     "tamanho_raios": 0.99,
+     "atraso": -0.045
     }
    ],
    "acerto": [
@@ -130,14 +140,18 @@
    ],
    "impacto": [
     {
-     "usa": "estouro_2d",
-     "frente_raios": 0.7,
-     "tamanho_m": 3.4
+     "tipo": "cena",
+     "cena": "res://assets/anthares/efeitos/queda.tscn",
+     "vida": 0.39,
+     "cor": "@principal",
+     "nucleo": "@nucleo",
+     "tamanho_raios": 1.0,
+     "atraso": -0.035
     },
     {
      "usa": "chama_2d",
      "frente_raios": 0.7,
-     "tamanho_m": 2.4
+     "tamanho_m": 1.65
     },
     {
      "usa": "lascas_pedra",
@@ -180,18 +194,6 @@
   "passiva": {
    "nome": "Lâmina Acesa: subiu um nível",
    "preparo": [
-    {
-     "usa": "chama_2d",
-     "ancora": "osso",
-     "osso": "fogo",
-     "tamanho_m": 1.5,
-     "vida": 0.35
-    },
-    {
-     "usa": "brasas",
-     "quantidade": 6,
-     "altura_m": 1.4
-    },
     {
      "tipo": "som",
      "som": "anthares_acende",
@@ -283,23 +285,13 @@
    ],
    "impacto": [
     {
-     "tipo": "sprite",
-     "textura": "pecas_2d/riscos",
-     "grade": [
-      4,
-      2
-     ],
-     "desenho": true,
-     "plano": "chao",
-     "pela_mira": true,
-     "frente_m": 2.4,
-     "altura_m": 1.0,
-     "tamanho_m": 3.4,
-     "vida": 0.2,
-     "entra": 0.0,
-     "sai": 0.9,
+     "tipo": "cena",
+     "cena": "res://assets/anthares/efeitos/estocada.tscn",
+     "vida": 0.26,
      "cor": "@principal",
-     "nucleo": "@nucleo"
+     "nucleo": "@nucleo",
+     "tamanho_raios": 1.0,
+     "atraso": -0.025
     }
    ],
    "acerto": [
@@ -354,9 +346,12 @@
    "nome": "Marcha do Rei",
    "preparo": [
     {
-     "usa": "onda_chao",
-     "tamanho_m": 3.6,
-     "vida": 0.36
+     "tipo": "cena",
+     "cena": "res://assets/anthares/efeitos/marcha.tscn",
+     "vida": 0.38,
+     "cor": "@principal",
+     "nucleo": "@nucleo",
+     "tamanho_m": 3.6
     },
     {
      "usa": "chama_2d",
@@ -512,16 +507,17 @@
    ],
    "acerto": [
     {
-     "usa": "estouro_2d",
-     "tamanho_m": 4.4
-    },
-    {
-     "usa": "riscos_2d",
-     "tamanho_m": 4.2
+     "tipo": "cena",
+     "cena": "res://assets/anthares/efeitos/sentenca.tscn",
+     "vida": 0.59,
+     "cor": "@principal",
+     "nucleo": "@nucleo",
+     "tamanho_m": 6.2,
+     "importancia": "essencial"
     },
     {
      "usa": "chama_2d",
-     "tamanho_m": 3.2
+     "tamanho_m": 2.3
     },
     {
      "usa": "lascas_pedra",
