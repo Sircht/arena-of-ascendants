@@ -1,5 +1,5 @@
 {
- "_leia": "GRAVITHAR: azul e ouro, roxo só no fio da lâmina. Guia: docs/EFEITOS_SKILL.md. Lâminas no chão e no ar, esfera, onda e marca: arena3d/gravion_laminas_3d.gd. Sons próprios gravion_* (ferramentas/gravion/sons.py).",
+ "_leia": "GRAVITHAR: azul e ouro, roxo só no fio da lâmina. Guia: docs/EFEITOS_SKILL.md. Lâminas no chão e no ar, Estilete guiada, onda e marca: arena3d/gravion_laminas_3d.gd. Sons próprios gravion_* (ferramentas/gravion/sons.py).",
  "paleta": {
   "principal": "4f86ff",
   "nucleo": "f2f6ff",
@@ -110,7 +110,7 @@
    ]
   },
   "q": {
-   "nome": "Desvio: a esfera sai",
+   "nome": "Desvio: a adaga parte",
    "preparo": [
     {
      "usa": "clarao",
@@ -143,6 +143,7 @@
   "q_curva": {
    "nome": "Desvio: dobra o caminho",
    "preparo": [
+    {"usa": "riscos_2d", "ancora": "ponto", "pela_mira": true, "giro_sorteado": false, "frente_m": 0.65, "tamanho_m": 1.7, "vida": 0.13, "cor": "@ouro"},
     {
      "usa": "clarao",
      "ancora": "ponto",
@@ -167,6 +168,7 @@
   "q_estouro": {
    "nome": "Desvio: estoura",
    "preparo": [
+    {"tipo": "cena", "cena": "res://assets/gravion/efeitos/pressao.tscn", "ancora": "ponto", "altura_m": 0.12, "tamanho_raios": 0.5, "vida": 0.27, "importancia": "enfeite"},
     {
      "usa": "onda_chao",
      "ancora": "ponto",
@@ -175,7 +177,7 @@
     {
      "usa": "estouro_2d",
      "ancora": "ponto",
-     "tamanho_m": 3.8
+     "tamanho_m": 2.6
     },
     {
      "usa": "luz_golpe",
@@ -344,6 +346,7 @@
   "passiva": {
    "nome": "Seis Lâminas: passou por uma lâmina",
    "preparo": [
+    {"tipo": "anel", "tamanho_m": 1.8, "escala": [0.85, 0.18], "vida": 0.23, "espessura": 0.085, "segue": true, "entra": 0.03, "sai": 0.65, "cor": "@ouro", "nucleo": "@nucleo"},
     {
      "usa": "faiscas",
      "quantidade": 6,
@@ -454,6 +457,7 @@
     }
    ],
    "impacto": [
+    {"tipo": "cena", "cena": "res://assets/gravion/efeitos/queda.tscn", "ancora": "ponto", "altura_m": 0.12, "tamanho_raios": 0.5, "vida": 0.38, "importancia": "enfeite"},
     {
      "usa": "onda_chao",
      "ancora": "ponto",
@@ -462,7 +466,7 @@
     {
      "usa": "estouro_2d",
      "ancora": "ponto",
-     "tamanho_m": 5.4,
+     "tamanho_m": 3.4,
      "cor": "@ouro"
     },
     {

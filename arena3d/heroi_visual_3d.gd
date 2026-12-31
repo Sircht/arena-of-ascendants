@@ -218,6 +218,8 @@ func configurar(c: String, caminho := "", skin_id := "") -> bool:
 	_brilho.albedo_color = Color(1, 1, 1, 0)
 	_montar_pecas_atlas()
 	_rework_materiais()
+	if cls == "gravion" and esqueleto != null:
+		preload("res://arena3d/gravion_laminas_3d.gd").equipar(esqueleto)
 	for mi in malhas:
 		(mi as MeshInstance3D).material_overlay = _brilho
 		(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
