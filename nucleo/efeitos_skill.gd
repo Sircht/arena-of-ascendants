@@ -402,7 +402,7 @@ func _tremor(g, m, c: Dictionary, x: float, y: float) -> void:
 	if d >= alcance:
 		return
 	var f := float(c.get("forca", 4.0)) * (1.0 - d / alcance) * (1.0 if m == g.P[0] else 0.6)
-	g.fx.shake = maxf(g.fx.shake, minf(f, limite("tremor_max", 9.0)) * g.fx.shake_mul)
+	g.fx.tremor_local(minf(f, limite("tremor_max", 9.0)))
 	# pausa curtinha do golpe: só para quem está na briga, e só onde a luta é simulada
 	var pausa := minf(float(c.get("pausa_s", 0.0)), limite("pausa_max_s", 0.07))
 	if pausa > 0.0 and not g.net.is_client_match() and (m == g.P[0] or d < 3.0):

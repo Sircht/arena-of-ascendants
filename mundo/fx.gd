@@ -28,6 +28,9 @@ var slashes: Array = []
 var ghosts: Array = []
 var tracers: Array = []   # risco reto da flecha com snap, pontos ja calculados
 var rastros: Array = []   # rastro de dash no chao, tambem na partida 3D
+const DURACAO_TREMOR := 0.10
+const LIMITE_TREMOR := 1.8
+var fase_tremor := 0.0
 var shake := 0.0
 var hitstop := 0.0
 var sprs: Array = []
@@ -461,7 +464,13 @@ var shake_mul := 1.0   # configuração "tremor da tela" (menu do ESC)
 func add_shake(v: float) -> void:
 	if not _r("add_shake", [v]):
 		return
-	shake = maxf(shake, v * shake_mul)
+	tremor_local(v)
+
+
+# A receita de skill já é replicada. Não reenviar o tremor para a rede.
+func tremor_local(v: float) -> void:
+	if shake_mul > 0.0:
+		shake = maxf(shake, minf(v, LIMITE_TREMOR))
 
 
 func stop(t: float) -> void:
@@ -469,7 +478,11 @@ func stop(t: float) -> void:
 
 
 func offset() -> Vector2:
-	return Vector2(randf_range(-1.0, 1.0), randf_range(-1.0, 1.0)) * shake + kick_v
+	# Um impulso e uma volta menor. Ler a câmera duas vezes no mesmo quadro não muda a mira.
+	var k := fase_tremor / DURACAO_TREMOR
+	var pulso := sin(TAU * k) * (1.0 - k) * shake
+	var movimento := Vector2(0.6, -0.8) * pulso + kick_v * 0.45
+	return movimento.limit_length(LIMITE_TREMOR) * shake_mul
 
 
 # k = fração da velocidade normal (0.2 = 5x mais lento) por t segundos reais
@@ -508,7 +521,8 @@ func punch_zoom(z: float, at: Vector2, hold: float) -> void:
 
 
 func kick(dir: float, amount: float) -> void:
-	kick_v = (kick_v + Vector2(cos(dir), sin(dir)) * amount).limit_length(3.0)
+	if shake_mul > 0.0:
+		kick_v = (kick_v + Vector2(cos(dir), sin(dir)) * amount).limit_length(2.2)
 
 
 # Pontos da partida (+100 ELIMINACAO, +250 ROUND, +150 OBJETIVO): fila compacta
@@ -667,12 +681,20 @@ func _podar_fila_avisos() -> void:
 
 
 func update(dt: float) -> void:
-	shake = maxf(0.0, shake - dt * 40.0)
+	if shake_mul <= 0.0:
+		kick_v = Vector2.ZERO
+		shake = 0.0
+		fase_tremor = 0.0
+	elif shake > 0.0:
+		fase_tremor += dt
+		if fase_tremor >= DURACAO_TREMOR:
+			shake = 0.0
+			fase_tremor = 0.0
 	if slow_t > 0.0:
 		slow_t -= dt
 		if slow_t <= 0.0:
 			slow_k = 1.0
-	kick_v *= pow(0.0001, dt)
+	kick_v *= exp(-24.0 * dt)
 	if zoom_t > 0.0:
 		zoom_t -= dt
 	else:
