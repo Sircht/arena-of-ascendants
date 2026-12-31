@@ -116,6 +116,11 @@ func _posicionar(q: Dictionary, a: Dictionary, sim, mundo: Callable, ult: bool) 
 		var falta := dur - decorrido
 		var janela := float(cfg.get("colapso_segundos", 0.3))
 		colapso = clampf(1.0 - falta / maxf(0.01, janela), 0.0, 1.0) if falta < janela else 0.0
+	# O acabamento congela com o R. A contagem do limite continua visível.
+	var parado: bool = a.get("aion_ult", false)
+	mat.set_shader_parameter("tempo_local", minf(t, 0.12) + colapso * colapso * 0.58 if parado else t)
+	mat.set_shader_parameter("lancas", 1.0 if a.get("aion_lancas",false) else 0.0)
+	mat.set_shader_parameter("parado", 1.0 if parado else 0.0)
 	mat.set_shader_parameter("revelacao", revelacao)
 	mat.set_shader_parameter("restante", restante)
 	mat.set_shader_parameter("colapso", colapso)

@@ -14,6 +14,9 @@
 shader_type spatial;
 render_mode blend_mix, depth_draw_never, cull_disabled, unshaded, shadows_disabled;
 
+uniform float tempo_local = 0.0;
+uniform float lancas=0.0;
+uniform float parado = 0.0;
 uniform float modo = 0.0;            // 0 ult completa, 1 bolha simples
 uniform float inimigo = 0.0;         // 0 aliado, 1 inimigo
 uniform float revelacao = 1.0;       // 0..1 varredura angular de abertura
@@ -70,7 +73,7 @@ void fragment() {
 	float rim_colapso = faixa(r, limite, 0.025) * step(0.001, colapso);
 
 	// pulso de tick, uma batida por segundo, sem estourar o dourado
-	float tick = exp(-fract(TIME) * 5.0);
+	float tick = exp(-fract(tempo_local) * 5.0);
 	float pulso = 1.0 + pulso_forca * tick;
 
 	// pintura em blocos: setores angulares e anéis radiais quantizados,
@@ -81,7 +84,7 @@ void fragment() {
 
 	// véu interno azul violeta: mais denso na borda, respiro no centro,
 	// facetas pintadas girando bem devagar
-	float faceta = 0.84 + 0.16 * step(0.5, fract(volta * marcas + TIME * giro_externo * 0.5));
+	float faceta = 0.84 + 0.16 * step(0.5, fract(volta * marcas + tempo_local * giro_externo * 0.5));
 	float disco = preenchimento * smoothstep(0.03, 0.98, r) * faceta
 		* (0.78 + 0.22 * r);
 	float disco_centro = preenchimento * 0.55 * smoothstep(0.55, 0.0, r);
@@ -92,7 +95,7 @@ void fragment() {
 	float chanfro_ext = faixa(r, 1.0 - e * 0.18, e * 0.30);
 	float banda = faixa(r, 1.0 - e * 0.95, e * 0.72);
 	float fio_gema = faixa(r, 1.0 - e * 1.95, e * 0.26)
-		* (0.65 + 0.35 * sin(ang * 3.0 - TIME * giro_externo * 6.28318));
+		* (0.65 + 0.35 * sin(ang * 3.0 - tempo_local * giro_externo * 6.28318));
 	float respiro = faixa(r, 1.0 - e * 2.45, e * 0.30);
 	float fio_ouro = faixa(r, 1.0 - e * 2.95, e * 0.30) * completo;
 	float halo_ext = faixa(r, 1.0 - e * 1.1, e * 2.6) * halo;
@@ -123,17 +126,11 @@ void fragment() {
 	float gema_pedra = losango(p, centro_gema, tam_gema, tam_gema);
 	float gema_nucleo = losango(p, centro_gema, tam_gema * 0.42, tam_gema * 0.42);
 
-	// arcos internos em blocos pintados, contra rotação, com chanfro
-	float seg1 = step(0.30, fract(volta * 6.0 + TIME * giro_interno));
-	float seg2 = step(0.45, fract(volta * 12.0 - TIME * giro_interno * 1.6));
-	float arco1 = faixa(r, anel_interno_raio, e * 0.85) * seg1 * completo;
-	float arco1_chanfro = faixa(r, anel_interno_raio, e * 1.25) * seg1 * completo;
-	float arco2 = faixa(r, anel_interno_raio * 0.70, e * 0.55) * seg2 * completo;
 	float halo_int = faixa(r, anel_interno_raio, e * 2.2) * halo * completo;
 
 	// agulha espada ponteiro: lâmina dourada afunilando, fio de gema no
 	// centro da lâmina, contrapeso losango atrás e rastro suave de véu
-	float ang_agulha = (1.0 - restante) * 6.28318 * agulha_velocidade - 1.5708;
+	float ang_agulha = mix(1.0 - restante,colapso*colapso,parado) * 6.28318 * agulha_velocidade - 1.5708;
 	float d_agulha = abs(mod(ang - ang_agulha + 3.14159, 6.28318) - 3.14159);
 	float afunila = mix(0.080, 0.010, smoothstep(0.10, 0.92, r));
 	float espada = smoothstep(afunila, afunila * 0.4, d_agulha * max(r, 0.05))
@@ -167,12 +164,12 @@ void fragment() {
 	cor = mix(cor, veu * 0.72, medalhao_veu);
 	alfa = clamp(alfa + medalhao_veu * 0.92, 0.0, 1.0);
 
-	float escuros = clamp(chanfro_ext + respiro + lamina_chanfro + arco1_chanfro
+	float escuros = clamp(chanfro_ext + respiro + lamina_chanfro
 		+ gema_armacao, 0.0, 1.0);
 	cor = mix(cor, cor_sombra, escuros * 0.92);
 	alfa = clamp(alfa + escuros, 0.0, 1.0);
 
-	float dourados = clamp(banda + fio_ouro + lamina + arco1 + arco2 + espada
+	float dourados = clamp(banda + fio_ouro + lamina + espada
 		+ medalhao_aro + ponta_v + miolo_bolha * 0.6, 0.0, 1.0);
 	vec3 ouro_pintado = ouro * bloco * pincel * pulso;
 	// luz alta no topo da banda, sombra embaixo: metal pintado, não neon
@@ -197,6 +194,16 @@ void fragment() {
 	cor += gema * (borda_varredura * banda + rim_colapso) * 1.2;
 	alfa = clamp(alfa + (borda_varredura * banda + rim_colapso * mascara) * 0.9, 0.0, 1.0);
 
+	float contador = faixa(r,0.908,0.008)*step(fract(volta+0.25),restante);
+	float trava = parado*(1.0-smoothstep(0.,0.12,tempo_local));
+	float fratura = faixa(r,0.23+tempo_local*5.8,0.024)*trava;
+	float pulso_final = parado*faixa(r,0.9*(1.-colapso),0.032)*sin(colapso*3.14159);
+	float acento = max(contador*parado,max(fratura,pulso_final));
+	cor = mix(cor,mix(cor_aliado_2,cor_inimigo_2,inimigo),acento);
+	alfa = max(alfa,acento*.84);
+	float interior = 1.-smoothstep(.78,.92,r);
+	alfa *= 1.-interior*(.79*lancas+.37*parado+.25*modo);
+	cor *= 1.-interior*lancas*.38;
 	ALBEDO = cor * brilho;
 	ALPHA = alfa;
 }
