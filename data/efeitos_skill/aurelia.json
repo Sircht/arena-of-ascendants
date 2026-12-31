@@ -27,6 +27,12 @@
   }
  },
  "modelos": {
+  "prisma": {
+   "tipo": "cena",
+   "cena": "res://assets/aurelia/efeitos/prisma.tscn",
+   "altura_m": 0.12,
+   "importancia": "enfeite"
+  },
   "varrida_maca": {
    "tipo": "rastro",
    "ancora": "osso",
@@ -180,6 +186,7 @@
     }
    ],
    "impacto": [
+    {"usa": "prisma", "cena": "res://assets/aurelia/efeitos/prisma_maca.tscn", "altura_m": 0.45, "atraso": -0.03, "vida": 0.3, "tamanho_raios": 0.5},
     {
      "tipo": "cena",
      "cena": "res://assets/aurelia/efeitos/onda_maca.tscn",
@@ -263,6 +270,7 @@
     }
    ],
    "impacto": [
+    {"usa": "prisma", "cena": "res://assets/aurelia/efeitos/prisma_q.tscn", "ancora": "ponto", "vida": 0.32, "tamanho_raios": 0.5},
     {
      "usa": "onda_chao",
      "ancora": "ponto"
@@ -304,6 +312,7 @@
   "e": {
    "nome": "Égide da Aurora",
    "preparo": [
+    {"usa": "prisma", "segue": true, "vida": 0.2, "tamanho_m": 1.5},
     {
      "usa": "anel_luz",
      "tamanho_m": 2.8
@@ -350,6 +359,7 @@
   "crava": {
    "nome": "Queda do Julgamento: onda",
    "impacto": [
+    {"usa": "prisma", "ancora": "ponto", "vida": 0.32, "tamanho_raios": 0.5},
     {
      "usa": "onda_chao",
      "ancora": "ponto",
@@ -395,6 +405,7 @@
   "r": {
    "nome": "Ascensão Seráfica: abre as asas",
    "preparo": [
+    {"usa": "prisma", "vida": 0.32, "tamanho_m": 2.4},
     {
      "usa": "onda_chao",
      "vida": 0.6
@@ -440,6 +451,7 @@
   "r_fim": {
    "nome": "Solta a luz acumulada",
    "preparo": [
+    {"usa": "prisma", "vida": 0.4, "tamanho_raios": 0.5},
     {
      "usa": "onda_chao",
      "vida": 0.45,
