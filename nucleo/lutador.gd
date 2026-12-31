@@ -301,6 +301,7 @@ func nome_tela() -> String:
 
 
 # RefCounted não coleta ciclos. Só desvincular ao descartar o elenco inteiro.
+# Quem sai antes espera em main.gd (descartar_lutador) por esse momento.
 # Mantém o histórico, as estatísticas e a recarga usados na próxima rodada.
 func desvincular() -> void:
 	ai_tg = null
