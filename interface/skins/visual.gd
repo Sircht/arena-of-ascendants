@@ -1,5 +1,6 @@
 extends RefCounted
 
+const MINI := preload("res://interface/hub/miniaturas.gd")
 const UI := preload("res://interface/ui.gd")
 const OURO := Color("#f5ce78")
 const MARFIM := Color("#fff2d4")
@@ -38,7 +39,11 @@ static func fundo(c, r: Rect2, arte: Texture2D, anterior: Texture2D, mistura: fl
 		var alpha := 1.0
 		if anterior != null and arte != null:
 			alpha = mistura if tex == arte else 1.0 - mistura
-		c.draw_texture_rect(tex, dest, false, Color(Color.WHITE, alpha))
+		var foco := MINI.rosto(tex.resource_path)
+		if foco.x > 0.0:
+			c.draw_texture_rect_region(tex, r, MINI.enquadrar(tam, r.size, foco), Color(Color.WHITE, alpha))
+		else:
+			c.draw_texture_rect(tex, dest, false, Color(Color.WHITE, alpha))
 	var zero := Color(NOITE, 0)
 	var sombra := Color(NOITE, 0.88)
 	var w := r.size.x * 0.30

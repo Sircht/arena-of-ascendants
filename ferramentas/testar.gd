@@ -675,15 +675,15 @@ func check_pocao_buffs() -> void:
 	if not "p" in sim.net.CD_KEYS:
 		problems.append("Poção: 'p' não está em CD_KEYS (rede)")
 	problems.append_array(load("res://ferramentas/testes/teste_layout_lan.gd").rodar(sim))
-	if str(sim.net.VERSION) != "aoa-lan-34":
-		problems.append("Rede: VERSION deveria ser aoa-lan-34 (ALT + skill, Aurelia, passivas, Mori, skin da marca e Sirius no snapshot)")
-	# cura: 35% da vida máx, cooldown 40 s
+	if str(sim.net.VERSION) != "aoa-lan-35":
+		problems.append("Rede: VERSION deveria ser aoa-lan-35 (temporizadores de Agilidade e Inabalável)")
+	# cura: 20% da vida máx, cooldown 40 s
 	m.pocao_tipo = "cura"
 	m.hp = m.maxhp * 0.5
 	m.cd["p"] = 0.0
 	sim.use_pocao(m)
-	if absf(m.hp - m.maxhp * 0.85) > 1.0:
-		problems.append("Poção de cura não curou 35%% da vida máx (hp=%s)" % str(m.hp))
+	if absf(m.hp - m.maxhp * 0.70) > 1.0:
+		problems.append("Poção de cura não curou 20%% da vida máx (hp=%s)" % str(m.hp))
 	if m.cd["p"] < 39.0:
 		problems.append("Poção: cooldown não foi para 40 s")
 	# segundo uso com cooldown não faz nada
@@ -697,21 +697,62 @@ func check_pocao_buffs() -> void:
 	sim.use_pocao(m)
 	if m.cd["p"] > 0.0:
 		problems.append("Poção de cura com vida cheia entrou em cooldown")
-	# escudo: 35% da vida máx, absorve antes da vida
+	# escudo: 30% da vida máx, absorve antes da vida
 	m.pocao_tipo = "escudo"
 	m.hp = m.maxhp * 0.5
 	m.inv = 0.0
 	m.blk = false
 	m.blk_t = 0.0
 	sim.use_pocao(m)
-	if m.escudo < m.maxhp * 0.34:
-		problems.append("Poção de escudo não deu 35% da vida máx")
+	if absf(m.escudo - m.maxhp * 0.30) > 1.0 or not is_equal_approx(m.escudo_t, 3.0):
+		problems.append("Poção de escudo não deu 30% da vida máx")
 	var hp1: float = m.hp
 	sim.dmg(m, 100.0, foe, {"src": "b", "tipo_dano": "verdadeiro", "sem_escala": true})
 	if m.hp != hp1:
 		problems.append("Escudo não absorveu o dano antes da vida")
-	if absf(m.escudo - (m.maxhp * 0.35 - 100.0)) > 1.0:
+	if absf(m.escudo - (m.maxhp * 0.30 - 100.0)) > 1.0:
 		problems.append("Escudo não foi consumido pelo dano como esperado (escudo=%s)" % str(m.escudo))
+	# Isolar as poções da vida e dos efeitos aleatórios da partida de teste.
+	var alvo = sim.make_team_fighter("war", 0, 0)
+	alvo.hp = alvo.maxhp
+	alvo.na_base = false
+	alvo.mx = 1.0
+	alvo.sx = 1.0
+	var x0: float = alvo.x
+	sim.andar(alvo, 0.1)
+	var normal: float = alvo.x - x0
+	alvo.pocao_tipo = "agilidade"
+	sim.use_pocao(alvo)
+	x0 = alvo.x
+	sim.andar(alvo, 0.1)
+	if normal <= 0 or absf(alvo.x - x0 - normal * 1.35) > 0.01 or alvo.cd.p != 25.0 or alvo.agilidade_t != 3.0:
+		problems.append("Agilidade: velocidade, duração ou recarga incorreta")
+	alvo.agilidade_t = 1.0
+	sim.use_pocao(alvo)
+	if alvo.agilidade_t != 1.0:
+		problems.append("Agilidade renovada durante a recarga")
+	alvo.pocao_tipo = "purificacao"
+	alvo.cd.p = 0.0
+	sim.use_pocao(alvo)
+	if alvo.cd.p != 0.0:
+		problems.append("Purificação gastou recarga sem controle")
+	for campo in ["root", "slow", "frz", "stun"]:
+		alvo.set(campo, 1.0)
+	sim.queue_press(alvo, "p")
+	if alvo.root + alvo.slow + alvo.frz + alvo.stun > 0.0 or alvo.cd.p != 40.0:
+		problems.append("Purificação não removeu os controles")
+	alvo.pocao_tipo = "inabalavel"
+	alvo.cd.p = 0.0
+	alvo.imm = 0.0
+	sim.use_pocao(alvo)
+	sim.cc(alvo, "stun", 1.0, foe)
+	sim.lentidao(alvo, 1.0, foe)
+	if alvo.stun > 0 or alvo.slow > 0 or alvo.cd.p != 45.0 or alvo.inabalavel_t != 4.0:
+		problems.append("Inabalável não preveniu o controle")
+	alvo.inabalavel_t = 0.0
+	sim.lentidao(alvo, 1.0, foe)
+	if alvo.slow <= 0:
+		problems.append("Inabalável ainda bloqueia após expirar")
 	# buffs: spawn, aplicação e limpeza na morte
 	sim.init_buffs()
 	if sim.buffs.size() != 3:

@@ -5,6 +5,16 @@
     "espectral": {
       "paleta": {"principal": "3fe0c0", "nucleo": "eafff8", "gelo": "9af7e0", "fundo": "0f7f78", "lasca": "35cfb4", "nevoa": "9fe8d8"},
       "substituir": {
+        "r": {
+          "saida": [
+            {"usa": "onda_chao", "ancora": "ponto", "vida": 0.5, "escala": [0.5, 1.3], "espessura": 0.2},
+            {"tipo": "cena", "cena": "res://assets/mag/efeitos/almas_livres.tscn", "ancora": "ponto", "tamanho_raios": 0.5, "vida": 1.35, "importancia": "essencial"},
+            {"usa": "poeira_2d", "ancora": "ponto", "tamanho_raios": 1.15, "vida": 0.7, "cor": "@nevoa:0.6", "nucleo": "@nucleo", "importancia": "enfeite"},
+            {"tipo": "som", "som": "mag_muralha_quebra", "ancora": "ponto", "vol_db": -1, "tom": 0.85},
+            {"tipo": "som", "som": "gelo_estala", "ancora": "ponto", "vol_db": -5},
+            {"tipo": "tremor", "ancora": "ponto", "forca": 5}
+          ]
+        },
         "basico": {
           "impacto": [
             {"usa": "onda_chao", "ancora": "ponto", "vida": 0.3, "espessura": 0.14},

@@ -39,7 +39,21 @@ static func rodar(sim) -> Array:
 	if war.war_impeto != 3 or lyra.lyra_cargas != 3:
 		problemas.append("pré-condição inválida: não havia 3 cargas antes do renascimento")
 
+	war.hp = 0.0
+	war.dead_t = 2.0
+	war.rage_t = 6.0
+	war.ves_marcado_t = 3.0
+	war.burn_t = 4.0
+	war.chg_t["dult"] = 3.0
+	war.cd["p"] = 17.0
+	war.set_meta("ves_sombra", true)
+	foe.set_meta("ves_alvo", war)
+	foe.set_meta("ves_marca_ate", sim.gtime + 4.0)
 	sim.respawn(war)
+	if war.hp != war.maxhp or war.dead_t or war.rage_t or war.burn_t or war.ves_marcado_t:
+		problemas.append("renascimento herdou estado da vida anterior")
+	if war.has_meta("ves_sombra") or foe.has_meta("ves_alvo") or war.chg_t.has("dult") or war.cd["p"] != 17.0:
+		problemas.append("renascimento manteve marca ou efeito, ou alterou a recarga")
 	sim.respawn(lyra)
 	if war.war_impeto != 0 or war.war_impeto_golpe != 0:
 		problemas.append("Valeron não zerou Ímpeto e marcador de consumo ao renascer")

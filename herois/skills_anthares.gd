@@ -220,7 +220,7 @@ static func _espeta(g, a: Dictionary) -> void:
 	if not _golpe(g, m, alvo, a["dmg"], {"src": "e", "snd": ""}):
 		return
 	acender(g, m, "e")
-	if alvo.hp <= 0.0 or alvo.armor > 0.0 or alvo.z > 0.0 or m.stun > 0.0 or m.frz > 0.0:
+	if alvo.hp <= 0.0 or alvo.armor > 0.0 or alvo.inabalavel_t > 0.0 or alvo.z > 0.0 or m.stun > 0.0 or m.frz > 0.0:
 		return   # imparável não sai do lugar
 	var segura: float = S.get("segura", 0.18)
 	alvo.dash = 0.0
@@ -409,8 +409,9 @@ static func _passo_sentenca(g, m) -> void:
 		m.lock = SENTENCA_S + 0.3
 		m.lmv = 0.0
 		m.f = atan2(t.y - m.y, t.x - m.x)
-		t.stun = maxf(t.stun, SENTENCA_S + 0.05)
-		t.dash = 0.0
+		if t.inabalavel_t <= 0.0:
+			t.stun = maxf(t.stun, SENTENCA_S + 0.05)
+			t.dash = 0.0
 		g.set_sp(m, ["ult_sentenca"], SENTENCA_S + 0.4)
 		m.seq_hit = SENTENCA_S
 		g.fx.skill("anthares/sentenca", m)

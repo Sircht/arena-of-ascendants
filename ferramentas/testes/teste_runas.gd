@@ -228,7 +228,10 @@ static func _base(g, confere: Callable) -> void:
 	g.COMBATE.controle(g, a, "stun", 1.0, b)
 	confere.call(a.hp == antes and a.stun <= 0.0, "na própria base ninguém perde vida nem é atordoado")
 	_andar(g, 2.0)
-	confere.call(absf(a.hp - antes - a.maxhp * 2.0 * REGRA.base("cura_por_s", 0.05)) < a.maxhp * 0.01, "a base cura aos poucos: %.0f para %.0f" % [antes, a.hp])
+	confere.call(is_equal_approx(a.hp, minf(a.maxhp, antes + 400.0)), "a base deve curar 200 HP/s: %.0f para %.0f" % [antes, a.hp])
+	a.hp = a.maxhp - 1.0
+	REGRA.passo(g, g.DT)
+	confere.call(a.hp == a.maxhp, "a cura da base deve parar na vida máxima")
 	a.x = float(minha[0]) + (REGRA.base("raio_m", 6.5) + 1.0) * PPM
 	REGRA.passo(g, g.DT)
 	antes = a.hp

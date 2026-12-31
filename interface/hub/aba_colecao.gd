@@ -186,8 +186,10 @@ static func desenhar_item(g, r: Rect2, cat: String, it: Dictionary, mp: Vector2)
 			var f := D.foco(it) if cat == "skins" else ([0.5, 0.12, 1.35] if it.has("heroi") and str(it.get("arte", "")) == "" else [0.5, 0.5, 1.0])
 			var tex := MINI.inteira(arte) if contido else MINI.cartao(arte, r.size, Vector2(f[0], f[1]), f[2])
 			var nome := str(it["nome"])
+			var raridade_item := str(it.get("raridade", ""))
 			C.cartao(g, r, {"tex": tex, "carregando": MINI.existe(arte), "contido": contido, "nome": nome,
 				"sub": TX.t("colecao.original") if it.get("original", false) else "", "cor": cor,
+				"cor_losango": COL.cor_raridade(raridade_item if raridade_item != "" else "comum"),
 				"rotulo": TX.t("colecao.em_uso") if it.get("equipado", false) else str(it["rotulo"]) if str(it.get("rotulo", "")) != "" else D.rotulo_item(it) if not it.get("original", false) else TX.t("colecao.de_todos"),
 				"sel": it.get("equipado", false), "bloqueado": not it["tem"], "tam": E.T_SECAO if cat != "icones" else E.T_CORPO}, mp)
 		_:

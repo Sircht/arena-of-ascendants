@@ -408,7 +408,7 @@ static func cartao(g, r: Rect2, o: Dictionary, mp: Vector2) -> void:
 		texto(g, sub, Vector2(r.position.x + 6, y + 15), E.T_LEGENDA + 1, cor.lightened(0.25), HORIZONTAL_ALIGNMENT_CENTER, r.size.x - 12)
 	if o.has("rotulo"):
 		losango(g, Vector2(r.get_center().x, r.end.y), 7.0, E.NOITE)
-		losango(g, Vector2(r.get_center().x, r.end.y), 5.5, cor)
+		losango(g, Vector2(r.get_center().x, r.end.y), 5.5, o.get("cor_losango", cor))
 		losango(g, Vector2(r.get_center().x, r.end.y - 1.2), 2.2, Color(1, 1, 1, 0.7))
 		texto(g, str(o["rotulo"]), Vector2(r.position.x, r.end.y + 19), E.T_LEGENDA, cor.lightened(0.2), HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
 	if preso:

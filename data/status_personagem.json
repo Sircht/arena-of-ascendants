@@ -107,6 +107,24 @@
       "rotulo": ""
     },
     {
+      "campo": "agilidade_t",
+      "cc": false,
+      "familia": "buff",
+      "icone": "seta_cima",
+      "id": "agilidade",
+      "prioridade": 57,
+      "rotulo": "AGILIDADE"
+    },
+    {
+      "campo": "inabalavel_t",
+      "cc": false,
+      "familia": "buff",
+      "icone": "escudo",
+      "id": "inabalavel",
+      "prioridade": 58,
+      "rotulo": "INABALÁVEL"
+    },
+    {
       "campo": "buff_vel_t",
       "cc": false,
       "familia": "buff",
