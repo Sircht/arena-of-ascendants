@@ -36,43 +36,23 @@ if (Test-Path $ArqVersao) { $local = (Get-Content $ArqVersao -Raw).Trim() }
 Write-Host "Arena of Ascendants - versao instalada: $(if ($local) { $local } else { 'desconhecida' })"
 if ($SoAbrir) { Abrir-Jogo }
 
-$Cabecalhos = @{ "User-Agent" = "ArenaLauncher"; "Accept" = "application/vnd.github+json" }
-$rel = $null
+$Cabecalhos = @{ "User-Agent" = "ArenaLauncher" }
 $nova = ""
+# Link direto, sem API do GitHub (limite de 60 consultas/hora sem login).
+$BaseCanal = "https://github.com/$Repo/releases/download/atualizacao"
 try {
-    # Canal interno: tag fixa, a build de verdade vem do atualizacao.json dela.
-    $rel = Invoke-RestMethod -Uri "https://api.github.com/repos/$Repo/releases/tags/atualizacao" `
-        -Headers $Cabecalhos -TimeoutSec 15
-    $urlAtualizacao = ($rel.assets | Where-Object { $_.name -eq "atualizacao.json" } | Select-Object -First 1).browser_download_url
-    if ($urlAtualizacao) {
-        $dados = Invoke-RestMethod -Uri $urlAtualizacao -Headers $Cabecalhos -TimeoutSec 15
-        $nova = [string]$dados.build
-    }
-    if (-not $nova) { $rel = $null }
+    $dados = Invoke-RestMethod -Uri "$BaseCanal/atualizacao.json" -Headers $Cabecalhos -TimeoutSec 15
+    $nova = [string]$dados.build
 } catch {
-    $rel = $null
-}
-if (-not $rel) {
-    try {
-        # Reserva (transição): a Release pública mais nova, como antes.
-        $rel = Invoke-RestMethod -Uri "https://api.github.com/repos/$Repo/releases/latest" `
-            -Headers $Cabecalhos -TimeoutSec 15
-        $nova = [string]$rel.tag_name
-    } catch {
-        Write-Host "Sem resposta do GitHub ($($_.Exception.Message)). Abrindo a versao instalada."
-        Abrir-Jogo
-    }
+    Write-Host "Sem resposta do GitHub ($($_.Exception.Message)). Abrindo a versao instalada."
+    Abrir-Jogo
 }
 if ((Test-Path $ArqEdicao) -and ((Get-Content $ArqEdicao -Raw).Trim() -eq "completo")) {
-    if ($rel.assets | Where-Object { $_.name -eq $AssetCompleto }) {
-        $Asset = $AssetCompleto
-    } else {
-        Write-Host "A $nova ainda nao tem a versao completa. Abrindo a versao instalada."
-        Abrir-Jogo
-    }
+    Write-Host "A $nova ainda nao tem a versao completa. Abrindo a versao instalada."
+    Abrir-Jogo
 }
-$url = ($rel.assets | Where-Object { $_.name -eq $Asset } | Select-Object -First 1).browser_download_url
-if (-not $nova -or -not $url) { Write-Host "Release sem o $Asset. Abrindo a versao instalada."; Abrir-Jogo }
+$url = "$BaseCanal/$Asset"
+if (-not $nova) { Write-Host "Canal sem build. Abrindo a versao instalada."; Abrir-Jogo }
 if ($nova -eq $local -and (Test-Path $Exe)) { Write-Host "Ja esta na versao mais nova ($nova)."; Abrir-Jogo }
 
 Write-Host "Atualizando de '$local' para '$nova'..."

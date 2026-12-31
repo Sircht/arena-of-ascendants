@@ -50,7 +50,7 @@ func checar(ok: bool, msg: String) -> void:
 func testar_config() -> void:
 	var cfg := Config.ler_json("res://config/launcher.json")
 	checar(not cfg.is_empty(), "config/launcher.json não abre como JSON")
-	for chave in ["jogo.executavel", "github.repositorio", "github.api", "github.tag_atualizacao", "github.asset_atualizacao", "github.asset_manifesto", "edicoes", "menu_lateral", "visual.fundo", "visual.logo"]:
+	for chave in ["jogo.executavel", "github.repositorio", "github.site", "github.tag_atualizacao", "github.asset_atualizacao", "github.asset_manifesto", "edicoes", "menu_lateral", "visual.fundo", "visual.logo"]:
 		checar(Config.valor(cfg, chave) != null, "launcher.json sem a chave " + chave)
 	for e in Config.valor(cfg, "edicoes", []):
 		checar(e.has("id") and e.has("asset"), "edição sem id/asset: " + str(e))
@@ -99,6 +99,12 @@ func testar_versoes() -> void:
 	checar(Versoes.aplicar_atualizacao(interna, null).is_empty(), "atualizacao.json inválido deveria devolver vazio")
 	checar(Versoes.precisa_atualizar("build-79", com_build.get("tag_name", "")), "build-79 deveria atualizar para a do canal interno")
 	checar(Versoes.precisa_atualizar("build-86", "build-88"), "build-86 deveria atualizar para a build-88")
+	var canal := Versoes.montar_release_canal("Sircht/arena-of-ascendants", "atualizacao", {"build": "build-719"}, ["atualizacao.json", "ArenaOfAscendants-windows.zip", "ArenaOfAscendants-windows.zip", ""])
+	checar(canal.get("tag_name") == "build-719" and canal.get("assets", []).size() == 2, "montar_release_canal build/assets")
+	checar(str(Versoes.asset(canal, "ArenaOfAscendants-windows.zip").get("browser_download_url", "")) == "https://github.com/Sircht/arena-of-ascendants/releases/download/atualizacao/ArenaOfAscendants-windows.zip", "link direto do canal sem API")
+	checar(Versoes.montar_release_canal("a/b", "atualizacao", {}, ["x"]).is_empty(), "canal sem build deveria devolver vazio")
+	checar(Versoes.tag_do_location("https://github.com/Sircht/arena-of-ascendants/releases/tag/build-719") == "build-719", "tag_do_location")
+	checar(Versoes.tag_do_location("https://github.com/login") == "", "tag_do_location sem tag")
 	var cfg2 := Config.ler_json("res://config/launcher.json")
 	checar(float(Config.valor(cfg2, "github.reverificar_segundos", 0)) > 0.0, "launcher precisa reverificar atualização com a janela aberta")
 
@@ -227,15 +233,11 @@ class RedeTeste extends Node:
 	var publica := "build-258"
 	var publica_ok := true
 	var consultas := 0
-	func release_por_tag(_repo, _tag, _api) -> Dictionary:
+	func pedir_atualizacao(_repo, _tag, _asset, _site) -> Dictionary:
 		consultas += 1
-		return {"ok": true, "dados": {"tag_name": "atualizacao", "assets": [
-			{"name": "atualizacao.json", "browser_download_url": "teste://json"},
-			{"name": "ArenaOfAscendants-windows.zip", "browser_download_url": "teste://zip"}]}}
-	func pedir_json(_url) -> Dictionary:
-		return {"ok": true, "dados": {"build": interna}}
-	func release_mais_nova(_repo, _api) -> Dictionary:
-		return {"ok": publica_ok, "dados": {"tag_name": publica, "assets": [{"name": "ArenaOfAscendants-Setup.exe"}]}}
+		return {"ok": true, "codigo": 200, "dados": {"build": interna}, "erro": ""}
+	func tag_publica_mais_nova(_repo, _site) -> Dictionary:
+		return {"ok": publica_ok, "codigo": 302, "tag": publica, "erro": "" if publica_ok else "o servidor respondeu 403"}
 
 
 class BaixadorTeste extends Node:
@@ -254,6 +256,7 @@ func testar_fluxo_launcher_login() -> void:
 	DirAccess.make_dir_recursive_absolute(pasta)
 	var tela := TelaTeste.new()
 	tela.cfg = Config.ler_json("res://config/launcher.json")
+	tela.cfg["atualizacao_parcial"]["ativa"] = false  # fluxo confere o download completo; parcial tem teste próprio
 	tela.pasta = pasta
 	tela.prefs._cfg.set_value("launcher", "atualizar_sozinho", true)
 	tela.prefs._cfg.set_value("launcher", "ao_jogar", "manter")
@@ -280,7 +283,7 @@ func testar_fluxo_launcher_login() -> void:
 	rede.interna = "build-259"
 	await tela._verificar()
 	print("[fluxo] local=build-258, interna=build-259, pública=build-258 -> selecionada=", tela.release.get("tag_name"), ", downloads=", baixador.downloads)
-	checar(tela.estado == tela.Estado.PRONTO and tela.release.get("tag_name") == "build-258" and baixador.downloads == 0, "canal interno adiantado gerou atualização inexistente")
+	checar(tela.estado == tela.Estado.PRONTO and not tela.online and baixador.downloads == 0, "canal interno adiantado gerou atualização inexistente")
 	rede.publica_ok = false
 	await tela._verificar()
 	checar(tela.estado == tela.Estado.PRONTO and not tela.online and baixador.downloads == 0, "sem confirmação pública deveria permitir jogar a versão instalada")

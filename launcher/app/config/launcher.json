@@ -14,7 +14,7 @@
 	"github": {
 		"_ajuda": "O jogador baixa só o ArenaOfAscendants-Setup.exe da Release pública mais nova. A pré-release interna de tag fixa atualizacao é o canal do launcher: dela vêm zip do jogo, manifesto e auto-atualização. A Release pública só tem o instalador, então sem este canal o launcher não acha o zip e mostra edição indisponível. reverificar_segundos: de quanto em quanto tempo ele procura build nova com a janela aberta.",
 		"repositorio": "Sircht/arena-of-ascendants",
-		"api": "https://api.github.com",
+		"site": "https://github.com",
 		"tag_atualizacao": "atualizacao",
 		"reverificar_segundos": 300,
 		"asset_atualizacao": "atualizacao.json",

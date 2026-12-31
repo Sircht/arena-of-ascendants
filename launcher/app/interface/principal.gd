@@ -751,30 +751,36 @@ func _verificar() -> void:
 ## uma build ainda em publicação (ou cuja publicação falhou).
 func _buscar_release() -> Dictionary:
 	var repo := str(Config.valor(cfg, "github.repositorio", ""))
-	var api := str(Config.valor(cfg, "github.api", "https://api.github.com"))
+	var site := str(Config.valor(cfg, "github.site", "https://github.com"))
 	var tag := str(Config.valor(cfg, "github.tag_atualizacao", "atualizacao"))
 	if tag == "":
 		tag = "atualizacao"  # config antiga vazia não pode desligar o canal interno
-	var interna: Dictionary = {}
-	if tag != "":
-		var r: Dictionary = await rede.release_por_tag(repo, tag, api)
-		if r["ok"] and r["dados"] is Dictionary:
-			var a := Versoes.asset(r["dados"], str(Config.valor(cfg, "github.asset_atualizacao", "atualizacao.json")))
-			if not a.is_empty():
-				var j: Dictionary = await rede.pedir_json(str(a["browser_download_url"]))
-				if j["ok"]:
-					var com_build := Versoes.aplicar_atualizacao(r["dados"], j["dados"])
-					if not com_build.is_empty():
-						r["dados"] = com_build
-					interna = r
-	var publica: Dictionary = await rede.release_mais_nova(repo, api)
-	if not interna.is_empty() and publica["ok"] and publica["dados"] is Dictionary:
-		var build_interna := str(interna["dados"].get("tag_name", ""))
-		var build_publica := str(publica["dados"].get("tag_name", ""))
-		if build_interna == build_publica:
-			return interna
+	# Sem API do GitHub: o limite sem login (60/hora por IP) derrubava a
+	# conferência e o launcher dizia sem conexão. Link direto não tem esse limite.
+	var j: Dictionary = await rede.pedir_atualizacao(repo, tag, str(Config.valor(cfg, "github.asset_atualizacao", "atualizacao.json")), site)
+	if not j["ok"]:
+		return j
+	var nomes: Array = [
+		str(Config.valor(cfg, "github.asset_atualizacao", "atualizacao.json")),
+		str(Config.valor(cfg, "github.asset_manifesto", "manifesto.json")),
+		str(Config.valor(cfg, "auto_atualizacao_launcher.asset", "")),
+		str(Config.valor(cfg, "auto_atualizacao_launcher.asset_versao", "")),
+	]
+	for e in Config.valor(cfg, "edicoes", []):
+		nomes.append(str(e.get("asset", "")))
+		nomes.append(str(e.get("asset_pck", "")))
+	var interna := Versoes.montar_release_canal(repo, tag, j["dados"], nomes, site)
+	if interna.is_empty():
+		return {"ok": false, "codigo": j.get("codigo", 0), "dados": null, "erro": "atualizacao.json sem build"}
+	var publica: Dictionary = await rede.tag_publica_mais_nova(repo, site)
+	if not publica["ok"]:
+		return {"ok": false, "codigo": publica.get("codigo", 0), "dados": null, "erro": str(publica.get("erro", ""))}
+	var build_interna := str(interna.get("tag_name", ""))
+	var build_publica := str(publica.get("tag", ""))
+	if build_interna != build_publica:
 		print("[launcher] build interna %s ainda não coincide com o canal público %s; ignorando canal interno" % [build_interna, build_publica])
-	return publica
+		return {"ok": false, "codigo": publica.get("codigo", 0), "dados": null, "erro": T("build_publicando", [build_interna])}
+	return {"ok": true, "codigo": j.get("codigo", 200), "dados": interna, "erro": ""}
 
 
 ## Edição fantasma (salva de config antiga ou asset que a build não publica) cai
@@ -798,7 +804,7 @@ func _decidir_estado(erro_rede := "") -> void:
 			_definir_estado(Estado.PRONTO, T("offline_abrindo"))
 		else:
 			_definir_estado(Estado.ERRO, T("sem_conexao"))
-			_detalhe.text = erro_rede
+		_detalhe.text = erro_rede
 		return
 	var tag := str(release.get("tag_name", ""))
 	var nome_asset := _asset_da_edicao(edicao)

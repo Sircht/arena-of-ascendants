@@ -33,6 +33,38 @@ static func aplicar_atualizacao(release: Dictionary, dados: Variant) -> Dictiona
 	return copia
 
 
+## Link direto de um arquivo da pré-release interna. Link direto não usa a API
+## do GitHub, então não consome o limite de 60 consultas por hora sem login.
+static func url_asset_canal(repositorio: String, tag: String, nome: String, site := "https://github.com") -> String:
+	return "%s/%s/releases/download/%s/%s" % [site.trim_suffix("/"), repositorio, tag.uri_encode(), nome.uri_encode()]
+
+
+## Monta a release que o resto do launcher espera, sem consultar a API:
+## a build vem do atualizacao.json e os links são os diretos do canal interno.
+static func montar_release_canal(repositorio: String, tag: String, dados: Variant, nomes: Array, site := "https://github.com") -> Dictionary:
+	if not dados is Dictionary:
+		return {}
+	var build := str(dados.get("build", "")).strip_edges()
+	if build == "":
+		return {}
+	var assets: Array = []
+	for nome in nomes:
+		var n := str(nome).strip_edges()
+		if n != "" and asset({"assets": assets}, n).is_empty():
+			assets.append({"name": n, "browser_download_url": url_asset_canal(repositorio, tag, n, site)})
+	return {"tag_name": build, "assets": assets}
+
+
+## Tag da release pública a partir do cabeçalho Location de /releases/latest,
+## que redireciona para /releases/tag/build-N. Sem API, sem limite por hora.
+static func tag_do_location(location: String) -> String:
+	var marca := "/releases/tag/"
+	var i := location.find(marca)
+	if i < 0:
+		return ""
+	return location.substr(i + marca.length()).split("/")[0].split("?")[0].uri_decode()
+
+
 ## Procura um asset pelo nome na resposta do GitHub (canal interno ou releases/latest).
 static func asset(release: Dictionary, nome: String) -> Dictionary:
 	for a in release.get("assets", []):

@@ -64,18 +64,44 @@ func pedir_imagem(url: String) -> Texture2D:
 	return ImageTexture.create_from_image(img) if err == OK else null
 
 
-## Release mais nova do repositório (dicionário do GitHub com tag_name e assets).
-## api: endereço da API (github.api no launcher.json; muda só para testar com servidor local).
-## Hoje ela só traz o instalador para o jogador; serve de reserva se o canal interno falhar.
-func release_mais_nova(repositorio: String, api := "https://api.github.com") -> Dictionary:
-	return await pedir_json("%s/repos/%s/releases/latest" % [api.trim_suffix("/"), repositorio])
+const Versoes := preload("res://nucleo/versoes.gd")
 
 
-## Pré-release interna de tag fixa (github.tag_atualizacao no launcher.json): é dela que o
-## launcher baixa o jogo, o manifesto e a atualização dele mesmo. Pré-release não vira
-## "Latest", então a Release pública fica só com o ArenaOfAscendants-Setup.exe.
-func release_por_tag(repositorio: String, tag: String, api := "https://api.github.com") -> Dictionary:
-	return await pedir_json("%s/repos/%s/releases/tags/%s" % [api.trim_suffix("/"), repositorio, tag.uri_encode()])
+## atualizacao.json da pré-release interna pelo link direto de download.
+## Não usa a API do GitHub: a API sem login limita 60 consultas por hora por
+## IP e a recusa (403) fazia o launcher dizer sem conexão com internet boa.
+func pedir_atualizacao(repositorio: String, tag: String, asset: String, site := "https://github.com") -> Dictionary:
+	return await pedir_json(Versoes.url_asset_canal(repositorio, tag, asset, site))
+
+
+## Tag da release pública mais nova pelo redirecionamento de /releases/latest,
+## sem seguir o redirecionamento e sem usar a API. É a confirmação de que a
+## build do canal interno já foi publicada de verdade.
+func tag_publica_mais_nova(repositorio: String, site := "https://github.com") -> Dictionary:
+	var http := HTTPRequest.new()
+	http.timeout = TEMPO_LIMITE
+	http.max_redirects = 0
+	add_child(http)
+	var url := "%s/%s/releases/latest" % [site.trim_suffix("/"), repositorio]
+	var err := http.request(url, CABECALHOS)
+	if err != OK:
+		http.queue_free()
+		return {"ok": false, "codigo": 0, "tag": "", "erro": Textos.t("rede_nao_pediu", [error_string(err)])}
+	var r: Array = await http.request_completed
+	http.queue_free()
+	var resultado: int = r[0]
+	var codigo: int = r[1]
+	if resultado != HTTPRequest.RESULT_SUCCESS:
+		return {"ok": false, "codigo": codigo, "tag": "", "erro": erro_http(resultado)}
+	var location := ""
+	for cabecalho in r[2]:
+		var linha := str(cabecalho)
+		if linha.to_lower().begins_with("location:"):
+			location = linha.substr(9).strip_edges()
+	var tag := Versoes.tag_do_location(location)
+	if tag == "":
+		return {"ok": false, "codigo": codigo, "tag": "", "erro": Textos.t("rede_codigo", [codigo])}
+	return {"ok": true, "codigo": codigo, "tag": tag, "erro": ""}
 
 
 static func erro_http(resultado: int) -> String:

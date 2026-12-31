@@ -2,8 +2,9 @@
   "explicacao": "Fonte unica da versao e do nome da release. Avancar versao a cada release publica. Atualizar codinome e destaques a cada frente que entrar na main, para a release nao anunciar destaque velho.",
   "versao": "0.1.86-alpha",
   "build": "",
-  "codinome": "Aurelia prisma, Midas, Ember V8, Boreas Coveiro e Anthares",
+  "codinome": "Launcher que atualiza, Aurelia prisma, Midas, Ember V8, Boreas Coveiro e Anthares",
   "destaques": [
+    "Launcher volta a conferir e baixar atualizacao sem estourar o limite do GitHub",
     "Aurelia: distorcao e aberracao cromatica no Q, maça, E, Shift e ult",
     "Pocao de Midas petrifica em ouro por 2,5 s",
     "Ember V8: Mare de Fogo e Piao de Fogo com efeitos novos",
