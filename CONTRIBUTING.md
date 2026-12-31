@@ -95,4 +95,4 @@ anfitrião autoritativo. Dono: Christopher. Conversa e comentários de código e
 
 ## Balance rápido
 
-Mudança só de número em `data/balance.json` e em arquivo de dados de número em `data/` vai direto na main, sem PR e sem gate pesado. Validação leve por papel continua no workflow `balance-rapido`. Campo novo, regra nova ou código continua por PR. Regra completa em `docs/balance-rapido.md`.
+Mudança só de número em `data/balance.json` e em arquivo de dados de número em `data/` vai direto na main, sem PR e sem gate pesado. Validação leve por papel continua no workflow `gate-simples`, que classifica o diff com `ferramentas/gate_simples.py`. Campo novo, regra nova ou código continua por PR e gate completo. Regra completa em `docs/gate-simples.md` e `docs/balance-rapido.md`.

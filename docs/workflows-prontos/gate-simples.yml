@@ -1,0 +1,39 @@
+name: Gate simples
+# Balanceamento e mudanca basica nao esperam o gate pesado.
+# Classifica o diff: numero ou texto em data/, documentacao e troca de
+# arte ou som pelo mesmo nome rodam so a validacao leve.
+# Codigo, cena, rede, login, save, banco, loja e campo novo caem no
+# gate completo (gate-abas.yml e a suite da release).
+on:
+  pull_request:
+  push:
+    branches: [main]
+    paths:
+      - "data/**"
+      - "docs/**"
+      - "assets/**"
+      - "ferramentas/gate_simples.py"
+      - "ferramentas/validar_balance.py"
+      - ".github/workflows/gate-simples.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  gate-simples:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Classificar e validar leve
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            BASE="origin/${{ github.base_ref }}"
+          elif [ -n "${{ github.event.before }}" ] && [ "${{ github.event.before }}" != "0000000000000000000000000000000000000000" ]; then
+            BASE="${{ github.event.before }}"
+          else
+            BASE="HEAD^"
+          fi
+          echo "base=$BASE"
+          python3 ferramentas/gate_simples.py --base "$BASE" --head HEAD

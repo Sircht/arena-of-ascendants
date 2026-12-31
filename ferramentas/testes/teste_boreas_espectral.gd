@@ -168,11 +168,14 @@ static func _efeitos(falha: Callable) -> void:
 	if not basico_normal.any(func(c): return c.get("quantidade", 0) == 12):
 		falha.call("impacto do Boreas normal mudou")
 	if basico_pele.any(func(c): return c.get("quantidade", 0) == 12) or not basico_pele.any(func(c): return str(c.get("cena", "")).ends_with("estilhaco_impacto_alma.tscn")):
-		falha.call("impacto híbrido não substituiu as lascas rígidas")
+		falha.call("impacto da skin não substituiu as lascas do Boreas normal")
 	var imp = load("res://assets/mag/efeitos/estilhaco_impacto_alma.tscn").instantiate()
 	imp.andar(.2, .46, 0.)
-	if imp.get_child_count() != 1:
-		falha.call("impacto original da V1 deveria ser um quad com o shader de impacto")
+	# Impacto atual e o shader original da V1 num quad so, sem lascas de cristal.
+	var quad = imp.get_child(0) if imp.get_child_count() == 1 else null
+	var mat_imp = quad.material_override if quad is MeshInstance3D else null
+	if mat_imp == null or not mat_imp.shader.resource_path.ends_with("boreas_impacto_alma.gdshader"):
+		falha.call("impacto deveria ser o quad unico com o shader original da V1")
 	imp.free()
 	var cova = COVA.instantiate()
 	cova.andar(0.1, 5.5, 0.5)
