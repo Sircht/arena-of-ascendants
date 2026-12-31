@@ -1,14 +1,33 @@
 name: Gate abas modulares
 on:
   pull_request:
-    paths-ignore:
-      - "data/**"
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
+  # Balanceamento e mudanca basica vao pelo gate simples e nao esperam o pesado.
+  classificar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      simples: ${{ steps.gate.outputs.simples }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Classificar o diff
+        id: gate
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            BASE="origin/${{ github.base_ref }}"
+          else
+            BASE="HEAD^"
+          fi
+          python3 ferramentas/gate_simples.py --base "$BASE" --head HEAD
   # servidor dos códigos promocionais e da loja de Gold: banco descartável no próprio runner, sem tocar no Supabase
   codigos:
+    needs: classificar
+    if: needs.classificar.outputs.simples != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -28,6 +47,8 @@ jobs:
           unzip -oq /tmp/d.zip -d /tmp/deno
           DENO=/tmp/deno/deno POSTGREST_BIN=/tmp/postgrest/postgrest python3 supabase/testes/testar_pagamento.py
   gate:
+    needs: classificar
+    if: needs.classificar.outputs.simples != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
