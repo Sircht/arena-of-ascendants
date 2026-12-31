@@ -1033,6 +1033,53 @@ func _sinais(m, sim) -> void:
 	_sinal.scale = Vector3.ONE * alto * (0.28 if indice == 4 else 0.83)
 
 
+var _tempo_morto := 0.0
+var _dissolve: ShaderMaterial
+var _dissolvendo := false
+static var _shader_morte: Shader
+
+func _dissolver_corpo(progresso: float) -> void:
+	if progresso <= 0.0:
+		if _dissolvendo:
+			for mi: MeshInstance3D in malhas:
+				mi.material_override = _mat_vulto if _vulto else null
+				mi.material_overlay = _camada_status
+			_dissolvendo = false
+		return
+	if _dissolve == null:
+		if _shader_morte == null:
+			_shader_morte = Shader.new()
+			_shader_morte.code = """
+shader_type spatial;
+render_mode cull_disabled;
+uniform float progresso;
+varying vec3 pos;
+void vertex() {
+	pos = mat3(MODEL_MATRIX) * VERTEX;
+}
+float grao(vec3 p) {
+	vec3 q = fract(floor(p) * vec3(0.1031, 0.1030, 0.0973));
+	q += dot(q, q.yzx + 33.33);
+	return fract((q.x + q.y) * q.z);
+}
+void fragment() {
+	float mascara = 0.55 * grao(pos * 14.0) + 0.30 * grao(pos * 38.0)
+		+ 0.15 * clamp(pos.y * 0.5, 0.0, 1.0);
+	float d = mascara - progresso;
+	if (d <= 0.0) { discard; }
+	float borda = 1.0 - smoothstep(0.0, 0.12, d);
+	ALBEDO = vec3(0.045, 0.025, 0.055);
+	EMISSION = vec3(3.2, 0.72, 0.12) * borda;
+}
+"""
+		_dissolve = ShaderMaterial.new()
+		_dissolve.shader = _shader_morte
+	_dissolvendo = true
+	_dissolve.set_shader_parameter("progresso", progresso)
+	for mi: MeshInstance3D in malhas:
+		mi.material_overlay = null
+		mi.material_override = _dissolve
+
 func sincronizar(m, sim, dt: float) -> void:
 	if ap == null:
 		return
@@ -1197,8 +1244,14 @@ func sincronizar(m, sim, dt: float) -> void:
 	# Quanto: data/balance.json geral.moita_transparencia_aliado
 	if sim != null and not sim.P.is_empty() and m.team == sim.visao_time() and sim.escondido_na_moita(m):
 		transp = maxf(transp, sim.gv("moita_transparencia_aliado", 0.5))
-	if m.hp <= 0.0 and sim != null and sim.mode in ["3x3", "ffa", "runas"]:
-		transp = 1.0 - clampf((m.respawn - (sim.respawn_time() - 1.4)) / 0.6, 0.0, 1.0)
+	_tempo_morto = _tempo_morto + dt if m.hp <= 0.0 else 0.0
+	var dissolucao := 0.0
+	if m.hp <= 0.0 and not holograma:
+		var tempo := _tempo_morto
+		if sim != null and sim.mode in ["3x3", "ffa", "runas"]:
+			tempo = sim.respawn_time() - m.respawn
+		dissolucao = clampf((tempo - 0.8) / 0.6, 0.0, 1.0)
+		transp = dissolucao
 	# Aion duas formas, leitura imediata: Ponteiro do Ocaso maior (corpo a
 	# corpo) e Tecelão das Eras menor (distância), espada contra círculos nas
 	# mãos e costas diferentes. Sem tinta aditiva permanente por cima do
@@ -1234,7 +1287,8 @@ func sincronizar(m, sim, dt: float) -> void:
 			dt, 1.0 - transp, _camada_status if _camada_status != null else _brilho)
 		brilhos.passo(1.0 - transp if aceso else 0.0, {}, dt)
 	for mi in malhas:
-		(mi as MeshInstance3D).transparency = 0.0 if holograma else transp
+		(mi as MeshInstance3D).transparency = 0.0 if holograma or dissolucao > 0.0 else transp
+	_dissolver_corpo(dissolucao)
 	if cls == "mori" and sim != null:
 		var vela: float = 0.25 if not SkMori.chama_pronta(sim, m) else 1.0   # vela fraca = a Chama Teimosa já foi gasta
 		var forte: float = 1.5 if SkMori.em_vigilia(m) else 1.0
