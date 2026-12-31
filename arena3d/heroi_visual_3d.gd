@@ -1324,7 +1324,7 @@ func sincronizar(m, sim, dt: float) -> void:
 		if _midas_mat == null:
 			_midas_mat = ShaderMaterial.new()
 			_midas_mat.shader = preload("res://arena3d/midas_ouro.gdshader")
-		var decorrido := 2.5 - m.midas_t
+		var decorrido: float = 2.5 - m.midas_t
 		_midas_mat.set_shader_parameter("altura_frente", lerpf(-0.15, 3.55, clampf(decorrido / 0.35, 0.0, 1.0)))
 		_midas_mat.set_shader_parameter("quebra", clampf((0.4 - m.midas_t) / 0.4, 0.0, 1.0))
 		_midas_mat.set_shader_parameter("pulso", 0.45 + 0.35 * sin(decorrido * 4.4))
