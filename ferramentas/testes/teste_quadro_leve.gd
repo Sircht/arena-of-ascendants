@@ -71,6 +71,9 @@ static func rodar(principal) -> Array:
 		problemas.append("As cruzes de regeneração precisam compartilhar o material, alfa e tamanho da poção")
 	if continua == null or continua.emission_ring_radius > 0.65:
 		problemas.append("O aro de regeneração precisa ficar curto e perto do personagem")
+	var shader_regen := FileAccess.get_file_as_string("res://shaders/regeneracao.gdshader")
+	if not shader_regen.contains("float pulso(") or not shader_regen.contains("mix(0.30, 0.72, ciclo)"):
+		problemas.append("O pulso de regeneração precisa existir e expandir só até o aro curto")
 	juice.acompanhar([alvo], [Vector3.INF], 0.016, t)
 	if aro != null and aro.visible:
 		problemas.append("Regeneração revela personagem oculto")
