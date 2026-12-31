@@ -37,6 +37,7 @@ var rolagem := 0           # primeira fileira visível da grade
 var arrastando := false    # segurando a barra de rolagem da grade
 var arrasto_y := 0.0       # onde o mouse pegou dentro da barra
 var skill_vista := 3       # habilidade com a descrição aberta (começa na ultimate)
+var menu_pocao := SP.new()
 
 
 func _init(jogo = null) -> void:
@@ -243,8 +244,6 @@ func tecla(code: int) -> void:
 	match code:
 		KEY_ENTER, KEY_KP_ENTER, KEY_SPACE:
 			confirmar()
-		KEY_F:
-			SP.trocar(g)
 		KEY_LEFT, KEY_A, KEY_RIGHT, KEY_D, KEY_UP, KEY_W, KEY_DOWN, KEY_S:
 			var d := 0
 			if code in [KEY_LEFT, KEY_A]:
@@ -276,6 +275,7 @@ func tecla(code: int) -> void:
 # ---------------------------------------------------------------- entrada
 func _process(delta: float) -> void:
 	if not is_visible_in_tree():
+		menu_pocao.aberto = false
 		return
 	t += delta
 	anim += delta
@@ -308,14 +308,18 @@ func _entrada_skin(pos: Vector2, code := 0) -> void:
 
 
 func _gui_input(ev: InputEvent) -> void:
+	if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT and visivel("pocao_sala"):
+		if menu_pocao.clicar(g, _area_pocao(), ev.position):
+			busca_ativa = false
+			accept_event()
+			return
+	if menu_pocao.aberto:
+		accept_event()
+		return
 	if fase_skin != null and ev is InputEventMouseButton:
 		if ev.pressed:
-			var alvo := alvo_em(ev.position)
 			if ev.button_index == MOUSE_BUTTON_LEFT:
-				if alvo.begins_with("pocao:"):
-					SP.escolher(g, alvo.trim_prefix("pocao:"))
-				else:
-					_entrada_skin(ev.position)
+				_entrada_skin(ev.position)
 			elif ev.button_index in [MOUSE_BUTTON_WHEEL_DOWN, MOUSE_BUTTON_WHEEL_UP]:
 				fase_skin.lista.rolar(1 if ev.button_index == MOUSE_BUTTON_WHEEL_DOWN else -1)
 		return
@@ -356,8 +360,6 @@ func _gui_input(ev: InputEvent) -> void:
 			filtro = "" if f == filtro else f
 			lista_mudou()
 			g.sfx.play("click", -6.0)
-		elif id.begins_with("pocao:"):
-			SP.escolher(g, id.trim_prefix("pocao:"))   # vale até a seleção fechar, mesmo com o herói confirmado
 		elif id.begins_with("skill:"):
 			skill_vista = int(id.trim_prefix("skill:"))
 			g.sfx.play("click", -6.0)
@@ -367,6 +369,9 @@ func _gui_input(ev: InputEvent) -> void:
 func _unhandled_key_input(ev: InputEvent) -> void:
 	var ke := ev as InputEventKey
 	if ke == null or not ke.pressed or ke.echo or not is_visible_in_tree():
+		return
+	if not busca_ativa and visivel("pocao_sala") and menu_pocao.tecla_menu(g, ke.keycode):
+		get_viewport().set_input_as_handled()
 		return
 	if fase_skin != null:
 		if ke.keycode in [KEY_LEFT, KEY_RIGHT, KEY_ENTER, KEY_KP_ENTER, KEY_SPACE]:
@@ -702,18 +707,15 @@ func _info_centro() -> void:
 			cor(str(dd.get("cor", "texto_suave"))))
 
 
-## Poção da partida: duas placas ao lado do CONFIRMAR (interface/seletor_pocao.gd).
-func _pocoes() -> void:
-	if not visivel("pocao_sala"):
-		return
+func _area_pocao() -> Rect2:
 	var d := peca("pocao_sala")
-	var tam := Vector2(float(d.get("largura", 218)), float(d.get("altura", 88)))
-	for i in SP.TIPOS.size():
-		var tipo: String = SP.TIPOS[i]
-		var r := Rect2(ponto(d, Vector2((tam.x + float(d.get("espaco", 12))) * i, 0)), tam * k)
-		alvos["pocao:" + tipo] = r
-		SP.desenhar_placa(self, g, tipo, r, hover == "pocao:" + tipo, fonte("titulo"), fonte("negrito"))
-	texto(SP.dica(g), ponto(d, Vector2(0, tam.y + 14.0)), float(d.get("tamanho_dica", 17)), cor("texto_suave"), "negrito")
+	var w := float(d.get("largura", 218)) * 2 + float(d.get("espaco", 12))
+	return Rect2(ponto(d), Vector2(w, float(d.get("altura", 88))) * k)
+
+
+func _pocoes() -> void:
+	if visivel("pocao_sala"):
+		menu_pocao.desenhar(self, g, _area_pocao(), get_local_mouse_position(), fonte("titulo"), fonte("negrito"))
 
 
 ## Destaque à direita: splash atrás, arte grande, nome enorme, função e tags, habilidades.

@@ -8,6 +8,29 @@ static var _prontas := {}   # chave -> Texture2D (null = arte não existe)
 static var _fila: Array = []
 
 
+static var _rostos: Dictionary = {}
+
+
+static func rosto(caminho: String, padrao := Vector2(-1, -1)) -> Vector2:
+	if _rostos.is_empty():
+		_rostos = JSON.parse_string(FileAccess.get_file_as_string("res://data/foco_selecao.json"))
+	var chave := caminho.get_file()
+	if chave == "cena.webp":
+		chave = caminho.get_base_dir().get_file()
+	var uv: Array = _rostos.get(chave, [])
+	return Vector2(uv[0], uv[1]) if uv.size() == 2 and uv[0] > 0 and uv[0] < 1 else padrao
+
+
+# Centraliza o rosto horizontalmente e mantém espaço acima da cabeça.
+# Só amplia quando a borda da imagem impediria o alinhamento.
+static func enquadrar(orig: Vector2, alvo: Vector2, uv: Vector2, centro := 0.5, zoom := 1.0) -> Rect2:
+	var largura := minf(uv.x / centro, (1.0 - uv.x) / (1.0 - centro)) * orig.x
+	var escala := minf(minf(orig.x / alvo.x, orig.y / alvo.y) / zoom, largura / alvo.x)
+	var recorte := alvo * escala
+	var canto := (orig * uv - recorte * Vector2(centro, 0.26)).clamp(Vector2.ZERO, orig - recorte)
+	return Rect2(canto, recorte)
+
+
 # arte recortada para cobrir "tam", com o foco (0..1) dizendo que parte fica no quadro
 static func cartao(caminho: String, tam: Vector2, foco := Vector2(0.5, 0.3), zoom := 1.0) -> Texture2D:
 	return _pedir(caminho, tam, foco, zoom)
@@ -77,6 +100,11 @@ static func _reduzir(tex: Texture2D, item: Dictionary) -> Texture2D:
 	var rec := (alvo * esc).min(orig)
 	var foco: Vector2 = item["foco"]
 	var canto := ((orig - rec) * foco).floor()
+	var uv := rosto(item["caminho"])
+	if uv.x > 0.0:
+		var quadro := enquadrar(orig, alvo, uv, 0.5, float(item["zoom"]))
+		canto = quadro.position.floor()
+		rec = quadro.size
 	var corte := img.get_region(Rect2i(Vector2i(canto), Vector2i(rec)))
 	corte.clear_mipmaps()
 	corte.convert(Image.FORMAT_RGBA8)

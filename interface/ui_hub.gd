@@ -94,6 +94,7 @@ static func set_tab(g, tab: String) -> void:
 	if tab != g.hub_tab:
 		CAMPOS.soltar(g)
 		DETALHE.fechar()
+		LOJA.GOLD.fechar_previa()
 		D.atualizar(g)
 	if tab == "herois" and g.hub_tab != "herois":
 		PERSONAGENS.open(g)
@@ -233,6 +234,8 @@ static func voltar(g) -> bool:
 		GUILD.fechar(g)
 	elif DETALHE.aberto():
 		DETALHE.fechar()
+	elif g.hub_tab == "loja" and LOJA.GOLD.fechar_previa():
+		pass
 	elif g.hub_tab == "herois" and PERSONAGENS.voltar(g):
 		pass
 	else:

@@ -117,6 +117,7 @@ const BUFF_VIS := preload("res://mundo/buffs_visual.gd")
 # dados de cada lutador na partida (campos comentados em nucleo/lutador.gd)
 const SKINS_HEROI := preload("res://nucleo/skins_heroi.gd")
 const COL := preload("res://nucleo/colecao.gd")   # Coleção, Loja rotativa e ouro por partida
+const POCOES := preload("res://nucleo/pocoes.gd")
 const Fighter := preload("res://nucleo/lutador.gd")
 
 var P: Array = []
@@ -4189,7 +4190,7 @@ func escudar(m: Fighter, valor: float) -> void:
 
 # `forca` = fração da velocidade que some (a mais forte vale enquanto houver lentidão)
 func lentidao(t: Fighter, duracao: float, origem, forca: float = 0.5) -> void:
-	if t.na_base or gtime < float(t.get_meta("rugido_ate", 0.0)):
+	if t.na_base or t.inabalavel_t > 0.0 or gtime < float(t.get_meta("rugido_ate", 0.0)):
 		return
 	if origem is Fighter and not t.no_plano(origem) or gtime < t.anthares_marcha_ate:
 		return   # em outro plano (Duelo Real) ou na Marcha do Rei
@@ -4684,6 +4685,8 @@ func _passo_lutador(m: Fighter, dt: float) -> void:
 		m.escudo_t = maxf(0.0, m.escudo_t - dt)
 	if m.buff_dano_t != 0.0:
 		m.buff_dano_t = maxf(0.0, m.buff_dano_t - dt)
+	m.agilidade_t = maxf(0.0, m.agilidade_t - dt)
+	m.inabalavel_t = maxf(0.0, m.inabalavel_t - dt)
 	if m.buff_vel_t != 0.0:
 		m.buff_vel_t = maxf(0.0, m.buff_vel_t - dt)
 	if m.regen_t != 0.0:
@@ -4912,6 +4915,8 @@ func andar(m: Fighter, dt: float) -> void:
 		sp *= SK["anthares"].fator_andar(self, m)
 	elif m.cls == "sirius":
 		sp *= SK["sirius"].fator_andar(self, m)
+	if m.agilidade_t > 0.0:
+		sp *= 1.0 + float(pocao_cfg().get("agilidade_pct", 0.35))
 	if m.buff_vel_t > 0.0:
 		sp *= 1.0 + float(buffs_cfg().get("velocidade", {}).get("bonus", 0.20))
 	if m.rage_t > 0.0:
@@ -5518,7 +5523,7 @@ func make_team_fighter(c: String, team: int, slot: int) -> Fighter:
 	m.team = team
 	m.slot = slot
 	# tipo de poção: o jogador usa o do loadout; bots sorteiam cura/escudo
-	m.pocao_tipo = my_pocao if team == 0 and slot == 0 else (["cura", "escudo"][randi() % 2])
+	m.pocao_tipo = my_pocao if team == 0 and slot == 0 else POCOES.bot()
 	m.f = PI if team == 1 else 0.0
 	place_at_spawn(m)
 	return m
@@ -5701,35 +5706,46 @@ func start_round() -> void:
 	snd_zona_fechando = false
 
 
+# Tudo que não pertence à partida ou à recarga começa do zero em cada vida.
+const CAMPOS_DA_PARTIDA := [
+	"cls", "bot", "pname", "title", "icone", "emote_eq", "moldura_eq", "adorno_eq",
+	"skin_eq", "guild_tag", "team", "slot", "peer", "maxhp", "pocao_tipo", "emote_cd",
+	"cd", "cd_prev", "chg", "ult", "renascer_cargas", "renascer_cargas_t", "runas_capturadas",
+	"war_golpe_seq", "lyra_conjuro", "ai_nivel", "ai_perfil", "kills", "deaths", "assists",
+	"dmg_done", "dmg_src", "mods", "cards", "pts", "rwins", "voltas", "nemesis",
+	"dummy", "dhits", "dtotal", "dbig", "dlast", "dlast_t", "dhome", "dojo_sim",
+	"dgolpes", "dinicio", "dqueda_t", "dultima_queda_t", "dnova"
+]
+
 func respawn(m: Fighter) -> void:
-	var k := m.kills
-	var d := m.deaths
+	if m.duelo_com != null:
+		SK["anthares"].encerrar_duelo(self, m)
+	for outro in P:
+		for prefixo in ["ves", "aion"]:
+			var alvo: String = prefixo + "_alvo"
+			if outro.has_meta(alvo) and outro.get_meta(alvo) == m:
+				outro.remove_meta(alvo)
+				outro.remove_meta(prefixo + "_marca_ate")
+	for chave in m.get_meta_list():
+		if chave != &"dojo_vida":
+			m.remove_meta(chave)
+	var novo := Fighter.new()
+	# chg_t também guarda efeitos temporários de habilidades.
+	for tecla in CHARGE_KEYS:
+		if m.chg.has(tecla) and m.chg_t.has(tecla):
+			novo.chg_t[tecla] = m.chg_t[tecla]
+	for campo in novo.get_property_list():
+		if (int(campo.usage) & PROPERTY_USAGE_SCRIPT_VARIABLE) != 0 and not String(campo.name) in CAMPOS_DA_PARTIDA:
+			m.set(campo.name, novo.get(campo.name))
 	m.hp = m.maxhp
 	m.ghost_hp = m.hp
-	for key in ["stun", "root", "frz", "slow", "dash", "lock", "armor", "cold", "jump", "z", "kx", "ky", "ch", "tiro_carregado_buf", "tiro_carregado_carga", "mark_t", "escudo_t", "buff_dano_t", "buff_vel_t", "regen_t", "invis_t", "aion_marcado_t", "ves_marcado_t", "boreas_ritmo_t"]:
-		m.set(key, 0.0)
-	m.boreas_ritmo = 0
-	# Passivas por cargas reiniciam ao renascer; o contador de ids da Lyra
-	# permanece monotônico para não colidir com conjurações que ainda estão no mundo.
-	m.war_impeto = 0
-	m.war_impeto_golpe = 0
-	m.lyra_cargas = 0
-	m.lyra_conjuro_carga = 0
-	m.lyra_conjuros_carga.clear()
-	m.lyra_conjuro_bonus = 0
-	m.lyra_bonus_t = -1.0
-	m.escudo = 0.0
-	m.regen = 0.0
-	m.status_total.clear()
-	m.status_flash.clear()
-	m.blk = false
 	m.inv = gv("invencivel_ao_renascer", 1.5)
-	m.zone_t = 0.0
-	m.zone_graca_usada = false
 	m.ult = maxf(m.ult, gv("ult_inicial", 30.0) * 0.5)
 	place_at_spawn(m)
-	m.kills = k
-	m.deaths = d
+	m.corpo_f = m.f
+	m.mira_f = m.f
+	if m == P[0]:
+		in_buf.clear()
 	fx.ring(m.x, m.y + 12.0, 60.0, Color(1, 1, 1), 0.5, 4.0)
 	fx.burst(m.x, m.y - 10.0, UI.CLS_COL[m.cls], 20, 220.0, 0.5, 3.0, -100.0)
 	if m == P[0] and mode != "ffa":
@@ -5746,38 +5762,8 @@ var clique_basico = preload("res://nucleo/clique_basico.gd").new()   # apertar, 
 var clique_runa := false        # o botão de ataque está segurado por um clique na runa: não ataca até soltar
 
 # ---------------------------------------------------------------- poção (tecla 1)
-# 1 tipo por partida, escolhido no loadout (my_pocao): cura 30% da vida máx ou
-# escudo 25% da vida máx por 4 s. Recarga 40 s, começa pronta. O uso vai pelo
-# caminho padrão de skill (queue_press "p" / c_press "p"), então a detecção de
-# uso do PR da invisibilidade (quebra ao usar skill) passa a cobri-la no merge.
 func use_pocao(m: Fighter) -> void:
-	if m == null or m.hp <= 0.0:
-		return
-	var helmy_pocao: bool = not P.is_empty() and m == P[0] and m.hp < m.maxhp * 0.4
-	if float(m.cd.get("p", 0.0)) > 0.0:
-		return
-	var PC: Dictionary = pocao_cfg()
-	var rec := float(PC.get("recarga", 40.0))
-	if m.pocao_tipo == "escudo":
-		escudar(m, m.maxhp * float(PC.get("escudo_pct", 0.25)))
-		m.escudo_t = float(PC.get("escudo_duracao", 4.0))
-		m.cd["p"] = rec
-		fx.ring(m.x, m.y + 12.0, 44.0, Color(0.45, 0.75, 1.0), 0.7, 3.0)
-		sfx.play("pocao_escudo", -6.0 + dist_db(m.x, m.y), 1.0)
-		if helmy_pocao:
-			narracao_anunciar("pocao")
-		return
-	if m.hp >= m.maxhp - 0.01:
-		if not P.is_empty() and m == P[0]:
-			sfx.play("block", -6.0)
-		return
-	curar(m, m.maxhp * float(PC.get("cura_pct", 0.30)), true)
-	m.cd["p"] = rec
-	IMPACTO.som_cura(self)
-	fx.ring(m.x, m.y + 12.0, 44.0, Color(0.95, 0.3, 0.35), 0.7, 3.0)
-	sfx.play("pocao_cura", -6.0 + dist_db(m.x, m.y), 1.0)
-	if helmy_pocao:
-		narracao_anunciar("pocao")
+	POCOES.usar(self, m)
 
 
 ## Emote: só desenho, sem efeito no jogo. Com `emocao` é a roda do T (nucleo/emotes.gd,

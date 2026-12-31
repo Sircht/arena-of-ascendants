@@ -144,7 +144,7 @@ static func e_pilares(g, m) -> void:
 					var afastamento := Vector2(foe.x - wx, foe.y - wy)
 					var direcao_empurrao: float = afastamento.angle() if afastamento.length() > 0.01 else atan2(wy - m.y, wx - m.x)
 					var sobe: float = S.get("knockup_duracao", 0.55)
-					if gg.gtime >= float(foe.get_meta("rugido_ate", 0.0)):
+					if foe.inabalavel_t <= 0.0 and gg.gtime >= float(foe.get_meta("rugido_ate", 0.0)):
 						foe.jump = sobe
 						foe.jump_len = sobe
 					gg.dmg(foe, S.get("dano", 70.0), m, {"stun": S.get("atordoa", 0.7),
@@ -257,7 +257,7 @@ static func _corrida(g, m, dt: float) -> void:
 		if m.atlas_rebocado == null:
 			for foe in g.enemies(m):
 				if foe.hp > 0.0 and Vector2(m.x - foe.x, m.y - foe.y).length() < S.get("raio", 46.0) + g.corpo(foe):
-					if g.gtime < float(foe.get_meta("rugido_ate", 0.0)):
+					if foe.inabalavel_t > 0.0 or g.gtime < float(foe.get_meta("rugido_ate", 0.0)):
 						_impacto(g, m, S, false)
 						return
 					m.atlas_rebocado = foe
@@ -266,7 +266,7 @@ static func _corrida(g, m, dt: float) -> void:
 					break
 		if m.atlas_rebocado != null:
 			var foe = m.atlas_rebocado
-			if g.gtime < float(foe.get_meta("rugido_ate", 0.0)):
+			if foe.inabalavel_t > 0.0 or g.gtime < float(foe.get_meta("rugido_ate", 0.0)):
 				_impacto(g, m, S, false)
 				return
 			if foe.hp <= 0.0:
@@ -338,7 +338,7 @@ static func _impacto(g, m, S: Dictionary, parede: bool = false) -> void:
 			dano_foe += S.get("reboque_dano_parede_extra", 90.0) * (0.5 + 0.5 * emb)
 			atordoa_foe += S.get("reboque_atordoa_parede_extra", 0.5)
 		# knockup: sobe no z do jogo e cai atordoado
-		if g.gtime >= float(foe.get_meta("rugido_ate", 0.0)):
+		if foe.inabalavel_t <= 0.0 and g.gtime >= float(foe.get_meta("rugido_ate", 0.0)):
 			foe.jump = atordoa_foe
 			foe.jump_len = atordoa_foe
 		g.dmg(foe, dano_foe, m, {"stun": atordoa_foe, "kb": S.get("empurrao", 520.0) * (0.5 + 0.5 * emb),

@@ -18,9 +18,9 @@
  "vida_mult": 1.8,
  "protegido_ao_renascer_s": 3.0,
  "base": {
-  "_LEIA": "Base de cada time. Quem é do time não perde vida nem sofre controle ali dentro e se cura aos poucos; o inimigo que entrar perde vida. cura_por_s e dano_por_s: parte da vida máxima por segundo (0.05 = 5%). O dano ignora defesa. bot_volta_vida: bot com menos vida que isto volta para se curar, se não houver inimigo por perto; bot_sai_vida: sai da base com esta vida.",
+  "_LEIA": "Base de cada time. Quem é do time não perde vida nem sofre controle ali dentro e se cura aos poucos; o inimigo que entrar perde vida. cura_hp_por_s indica pontos de vida por segundo. dano_por_s indica a parte da vida máxima por segundo (0.05 = 5%). O dano ignora defesa. bot_volta_vida: bot com menos vida que isto volta para se curar, se não houver inimigo por perto; bot_sai_vida: sai da base com esta vida.",
   "raio_m": 6.5,
-  "cura_por_s": 0.05,
+  "cura_hp_por_s": 200.0,
   "dano_por_s": 0.12,
   "tique_s": 0.5,
   "bot_volta_vida": 0.3,

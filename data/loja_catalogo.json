@@ -1,0 +1,61 @@
+{
+ "_LEIA": "Catálogo da Loja em 3 abas: Prata, Gold e Comprar Gold. Prata e Gold têm parte rotativa com promoções e parte geral com todas as coisas. Comprar Gold é separado e os pacotes ficam em data/loja_gold.json. Trocar promoção é editar este arquivo, sem mexer em código. rotativa.prata.desconto_semana e desconto_dia são o desconto de verdade cobrado na compra dos títulos da vitrine. rotativa.gold.itens são os conjuntos de data/loja_gold.json em destaque na rotativa, na ordem da lista; o preço que vale continua sendo o do servidor. geral.gold_skins são skins reais ainda sem venda no servidor: aparecem na geral da aba Gold com Em breve, preço de vitrine em Gold e filtro por herói; quando o servidor vender, elas viram conjunto em data/loja_gold.json. heroi é o nome visível para o filtro.",
+ "geral": {
+  "gold_skins": [
+   {
+    "arte": "res://assets/aurelia/arte_aurelia_lunar.webp",
+    "heroi": "Aurelia",
+    "id": "skin_aurelia_lunar",
+    "nome": "Guardiã Lunar",
+    "preco_gold": 1890,
+    "raridade": "lendario"
+   },
+   {
+    "arte": "res://assets/solenne/arte_solenne_fenix.webp",
+    "heroi": "Selenne",
+    "id": "skin_solenne_fenix",
+    "nome": "Arauto da Fênix",
+    "preco_gold": 1890,
+    "raridade": "lendario"
+   },
+   {
+    "arte": "res://assets/mag/arte_boreas_espectral.webp",
+    "heroi": "Boreas",
+    "id": "skin_boreas_espectral",
+    "nome": "Coveiro Espectral",
+    "preco_gold": 1890,
+    "raridade": "lendario"
+   },
+   {
+    "arte": "res://assets/ves/arte_vesper_arlequim.webp",
+    "heroi": "Vesper",
+    "id": "skin_vesper_arlequim",
+    "nome": "Reflexo da Loucura",
+    "preco_gold": 1890,
+    "raridade": "lendario"
+   }
+  ]
+ },
+ "rotativa": {
+  "gold": {
+   "itens": [
+    {
+     "id": "gold_moldura_lua_crescente",
+     "selo": "Destaque da semana"
+    },
+    {
+     "id": "gold_moldura_chama",
+     "selo": "Destaque da semana"
+    },
+    {
+     "id": "gold_moldura_gelo_eterno",
+     "selo": "Destaque da semana"
+    }
+   ]
+  },
+  "prata": {
+   "desconto_dia": 0,
+   "desconto_semana": 25
+  }
+ }
+}

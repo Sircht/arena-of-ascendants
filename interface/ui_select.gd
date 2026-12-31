@@ -16,6 +16,7 @@ const INK := Color(0.03, 0.035, 0.06)
 const SK_KEYS := ["b", "q", "e", "r", "s"]
 const SK_LABEL := ["Básico", "Habilidade", "Habilidade", "Ultimate", "Mobilidade"]
 const FaseSkin := preload("res://interface/fase_skin.gd")
+static var menu_pocao := SP.new()
 static var fase := FaseSkin.new()
 static var filtro := ""   # função filtrada na grade ("" = todas), só visual
 static var grade_scroll := 0   # primeira fileira visivel da grade (rolagem por fileira)
@@ -136,6 +137,8 @@ static func rolar_grade(g, d: int) -> void:
 # Quem chama e o main.gd no estado menu (selecao solo). Sem essa chamada a
 # rodinha nao chegava aqui e so o clique na barra rolava (bug 18/12/2026).
 static func wheel(g, d: int, mp: Vector2) -> void:
+	if menu_pocao.aberto:
+		return
 	if g.sel_phase == "skin":
 		fase.lista.rolar(d)
 		return
@@ -218,6 +221,7 @@ static func seta_visivel(i: int) -> bool:
 
 # ---------------------------------------------------------------- estado
 static func reset(g) -> void:
+	menu_pocao.aberto = false
 	fase = FaseSkin.new()
 	arrastando_barra = false
 	g.sel_phase = "pick"
@@ -262,6 +266,7 @@ static func lock_in(g) -> void:
 
 
 static func _iniciar(g) -> void:
+	menu_pocao.aberto = false
 	if g.sel_phase != "skin":
 		return
 	g.sel_phase = "pick"
@@ -279,11 +284,9 @@ static func update(g, dt: float) -> void:
 
 
 static func click(g, mp: Vector2) -> void:
+	if menu_pocao.clicar(g, area_pocao(), mp):
+		return
 	if g.sel_phase == "skin":
-		for tipo in SP.TIPOS:
-			if pocao_rect(tipo).has_point(mp):
-				SP.escolher(g, tipo)
-				return
 		for i in range(5):
 			if skill_rect(i).has_point(mp):
 				g.sel_skill = i
@@ -330,10 +333,6 @@ static func click(g, mp: Vector2) -> void:
 		if skill_rect(i).has_point(mp):
 			g.sel_skill = i
 			g.sfx.play("click", -4.0, 1.2)
-	if pocao_rect("cura").has_point(mp):
-		SP.escolher(g, "cura")
-	elif pocao_rect("escudo").has_point(mp):
-		SP.escolher(g, "escudo")
 	for i in range(2):
 		if seta_visivel(i) and arrow_rect(i).has_point(mp):
 			cycle(g, -1 if i == 0 else 1)
@@ -344,6 +343,8 @@ static func click(g, mp: Vector2) -> void:
 
 
 static func key(g, code: int) -> void:
+	if menu_pocao.tecla_menu(g, code):
+		return
 	if g.sel_phase == "skin":
 		if code == KEY_ESCAPE:
 			reset(g)
@@ -377,8 +378,6 @@ static func key(g, code: int) -> void:
 			g.mode = "3x3" if g.mode == "1x1" else ("ffa" if g.mode == "3x3" else "1x1")
 			ASC_BOTS.aplicar(g)
 			g.sfx.play("click")
-		KEY_F:
-			SP.trocar(g)
 		KEY_ENTER, KEY_KP_ENTER, KEY_SPACE:
 			lock_in(g)
 		KEY_ESCAPE:
@@ -812,12 +811,13 @@ static func draw_band(g, cls: String, col: Color, mp: Vector2) -> void:
 		var kb := Rect2(r.end.x - kw, r.end.y - 13, kw, 13)
 		g.draw_rect(kb, Color(0, 0, 0, 0.75))
 		UI.text(g, UI.key_name(g, i), Vector2(kb.position.x, kb.end.y - 2), 11, CREAM, HORIZONTAL_ALIGNMENT_CENTER, kw)
-	for tipo in SP.TIPOS:
-		var mr := pocao_rect(tipo)
-		var hov := mr.has_point(mp)
-		UI.hov(g, mr, hov)
-		SP.desenhar_placa(g, g, tipo, mr, hov, UI.title_font(), UI.body_font())
-	UI.text(g, SP.dica(g), Vector2(pocao_rect("cura").position.x, pocao_rect("cura").end.y + 12.0), 10, Color(0.72, 0.82, 0.95))
+	var area := area_pocao()
+	UI.hov(g, area, area.has_point(mp))
+	menu_pocao.desenhar(g, g, area, mp, UI.title_font(), UI.body_font())
+
+
+static func area_pocao() -> Rect2:
+	return pocao_rect("cura").merge(pocao_rect("escudo"))
 
 
 static func shown_skill(g, mp: Vector2) -> int:

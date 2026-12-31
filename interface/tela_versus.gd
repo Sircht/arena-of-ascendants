@@ -20,6 +20,7 @@ const ARQ_TEXTOS := "res://data/textos_versus.json"
 const SEL_LAYOUT := "res://data/selecao_layout.json"
 const DADOS := preload("res://nucleo/dados_loading.gd")
 const SPL := preload("res://interface/splash.gd")
+const MINI := preload("res://interface/hub/miniaturas.gd")
 const HUB_DADOS := preload("res://interface/hub/dados.gd")
 
 var t := 0.0
@@ -291,7 +292,8 @@ func _faixa_arte(j: Dictionary, r: Rect2, espelho: bool, a: float) -> void:
 	if cls == "":
 		return
 	var skin := str(j.get("skin", ""))
-	var img := textura(SPL.caminho_arte_rework(g, cls, skin) if skin != "" else HUB_DADOS.arte_original(g, cls))   # a mesma arte da Coleção
+	var caminho := SPL.caminho_arte_rework(g, cls, skin) if skin != "" else HUB_DADOS.arte_original(g, cls)
+	var img := textura(caminho)   # a mesma arte da Coleção
 	if img == null:
 		return
 	var foco: Dictionary = peca("arte").get("focos", {})
@@ -300,9 +302,10 @@ func _faixa_arte(j: Dictionary, r: Rect2, espelho: bool, a: float) -> void:
 	var ih := float(img.get_height())
 	# recorte: centro x, centro y e largura, em fração da imagem
 	var dw := r.size.x * float(peca("arte").get("largura", 0.62))
-	var sw := iw * float(fc[2])
+	var rosto := MINI.rosto(caminho, Vector2(fc[0], fc[1]))
+	var sw := minf(iw * float(fc[2]), ih * dw / r.size.y)
 	var sh := sw * r.size.y / dw
-	var src := Rect2(clampf(iw * float(fc[0]) - sw * 0.5, 0.0, iw - sw), clampf(ih * float(fc[1]) - sh * 0.5, 0.0, maxf(0.0, ih - sh)), sw, sh)
+	var src := Rect2(clampf(iw * rosto.x - sw * 0.5, 0.0, iw - sw), clampf(ih * rosto.y - sh * 0.5, 0.0, maxf(0.0, ih - sh)), sw, sh)
 	var x0 := r.position.x if espelho else r.end.x - dw
 	var m := 2.0 * k
 	var cols := 12

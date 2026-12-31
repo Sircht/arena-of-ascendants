@@ -7,13 +7,9 @@ const UI := preload("res://interface/ui.gd")
 const OURO := Color("#e7c17b")
 const AZUL := Color("#081425")
 
-static var _focos: Dictionary = {}
-
 static func foco(cls: String) -> Vector2:
-	if _focos.is_empty():
-		_focos = JSON.parse_string(FileAccess.get_file_as_string("res://data/foco_selecao.json"))
-	var uv: Array = _focos.get(cls, [0.5,0.25])
-	return Vector2(uv[0],uv[1])
+	return MINI.rosto("res://assets/%s/cena.webp" % cls, Vector2(0.5, 0.25))
+
 
 static func painel(c, r: Rect2, cor: Color) -> void:
 	V.degradado(c, r, Color("#10243aeb"), Color("#050e1ceb"))
