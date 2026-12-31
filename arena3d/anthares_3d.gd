@@ -39,7 +39,7 @@ static func _parede(graus: float, lados: int, abre: float) -> ArrayMesh:
 func _init() -> void:
 	if _malha_anel == null:
 		_malha_anel = _parede(360.0, 72, -0.10)   # inclinada para dentro: a câmera vem de cima e não veria a parte da frente
-		_malha_onda = _parede(150.0, 20, -0.25)
+		_malha_onda = _parede(150.0, 32, -0.44)
 
 
 func _no(malha: Mesh, voltas: float, pontas: float) -> Dictionary:
