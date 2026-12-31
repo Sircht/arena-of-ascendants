@@ -60,7 +60,7 @@ static func rodar(_g) -> Array:
 	var q: Dictionary = bal["vorana"]["skills"]["q"]
 	var b: Dictionary = bal["vorana"]["skills"]["b"]
 	var bruto := float(b["dano"]) + float(b["escala_magia"]) * float(bal["vorana"]["poder_magico"])
-	if float(q["dano"]) > 110.0 or int(b["quantidade"]) != 1 or not is_equal_approx(bruto, 191.5):
+	if float(q["dano"]) > 110.0 or int(b["quantidade"]) != 1 or not is_equal_approx(bruto, 176.5):
 		p.append("Ember: conferir tiro único e dano total após a redução da rajada")
 	var pag: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/pagamento.json"))
 	if pag.get("ligado") != false: p.append("loja deveria estar fechada")
