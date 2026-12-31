@@ -17,16 +17,16 @@ Decisão do dono em 28/12/2026: mudar balanceamento sobe rápido para o jogo, se
 
 ## Validação leve que continua valendo
 
-`ferramentas/validar_balance.py` roda em segundos no workflow `balance-rapido` em push na main e em PR que mexe em `data/`. Ele barra só erro de formato e exagero absurdo:
+`ferramentas/gate_simples.py` classifica o diff e chama `ferramentas/validar_balance.py` em segundos no workflow `gate-simples`, em push na main e em PR. Regra completa em `docs/gate-simples.md`. Ele barra só erro de formato e exagero absurdo:
 
 - Vida, velocidade, força, poder, defesa e penetração fora de limite são.
 - Dano de skill acima de 500, recarga fora da faixa, skill faltando.
-- DPS simulado acima do teto do papel: Assassino 650, Atiradora 600, Lutador 600, Controle 550, Tanque 500, Suporte 450.
+- DPS simulado acima do teto do papel: Assassino 650, Atirador 600, Lutador 600, Mago 550, Tanque 500, Suporte 450.
 - DPS abaixo de 40, que quase sempre é erro de formato.
-- Loja e pagamento continuam fechados, conta adm continua só do criador.
+- Loja e pagamento continuam fechados, conta adm continua só Saint.
 
 Não existe mais mediana única do elenco. Classe que entrega utilidade não é punida por bater menos, e assassino não é punido por bater mais. Balance fino é decisão de quem joga e testa, não da planilha.
 
 ## Gate pesado
 
-PR que só mexe em arquivo de dados de número não roda o gate pesado das abas. PR que mistura código com número roda tudo, como antes.
+PR simples não roda o gate pesado das abas nem a suíte completa da release. PR que mistura código com número roda tudo, como antes.

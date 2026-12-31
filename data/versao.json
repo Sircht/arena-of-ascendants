@@ -2,10 +2,11 @@
   "explicacao": "Fonte unica da versao e do nome da release. Avancar versao a cada release publica. Atualizar codinome e destaques a cada frente que entrar na main, para a release nao anunciar destaque velho.",
   "versao": "0.1.86-alpha",
   "build": "",
-  "codinome": "Pocao de Midas, Ember e Boreas Coveiro",
+  "codinome": "Midas, Ember V8, Boreas Coveiro e Anthares",
   "destaques": [
     "Pocao de Midas petrifica em ouro por 2,5 s",
-    "Ult da Ember com efeitos novos de piao de fogo",
+    "Ember V8: Mare de Fogo e Piao de Fogo com efeitos novos",
+    "Anthares com Lamina Acesa viva e fitas de plasma",
     "Boreas Coveiro Espectral: basico usa a alma cadente original",
     "Correcao de rede no snapshot da Pocao de Midas",
     "Efeitos de status novos no personagem, Dojo atualizado e melhorias de desempenho em partida"

@@ -53,7 +53,7 @@ def main():
     if pag.get("ligado") is not False:
         erros.append("loja/pagamento deve ficar fechado (ligado=false)")
     adm = json.loads((RAIZ / "data/adm.json").read_text())
-    extras = set(adm.get("contas", [])) - {"Christopher", "Saint"}
+    extras = set(adm.get("contas", [])) - {"Saint"}
     if extras:
         erros.append(f"adm fora do criador: {sorted(extras)}")
     if "--json" in sys.argv:
