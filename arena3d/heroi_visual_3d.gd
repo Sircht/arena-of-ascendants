@@ -30,6 +30,7 @@ const CoveiroVisual := preload("res://arena3d/boreas_coveiro_visual.gd")
 const SkMori := preload("res://herois/skills_mori.gd")
 const SkAurelia := preload("res://herois/skills_aurelia.gd")
 const SkAnthares := preload("res://herois/skills_anthares.gd")
+const AntharesLaminaViva := preload("res://arena3d/anthares_lamina_viva.gd")
 const SkSirius := preload("res://herois/skills_sirius.gd")
 const ESCUDO_ORBITAL := preload("res://assets/atlas/3d/escudo_orbital.glb")
 const MISTURA := 0.12            # s de transição entre animações (crossfade)
@@ -49,6 +50,7 @@ var cfg := {}                    # bloco do herói no JSON
 var modelo: Node3D
 var _skin_atual := ""
 var _coveiro: Node3D
+var _lamina_viva: Node3D # chama procedural da passiva (filha do modelo, preserva o rig)
 var _escala_base := 1.0   # escala do ajuste de altura (formas do Aion multiplicam)               # a cena do GLB instanciada
 var ap: AnimationPlayer
 var esqueleto: Skeleton3D
@@ -247,6 +249,14 @@ func configurar(c: String, caminho := "", skin_id := "") -> bool:
 		_coveiro.name = "CoveiroVisual"
 		add_child(_coveiro)
 		_coveiro.montar(esqueleto, malhas)
+	if cls == "anthares":
+		var lamina := AntharesLaminaViva.new()
+		lamina.name = "LaminaAcesaViva"
+		modelo.add_child(lamina)
+		if lamina.montar(esqueleto, malhas):
+			_lamina_viva = lamina
+		else:
+			lamina.queue_free() # modelo alternativo sem a malha esperada
 	return true
 
 
@@ -373,6 +383,10 @@ func _limpar() -> void:
 		_coveiro.hide()
 		_coveiro.queue_free()
 	_coveiro = null
+	if is_instance_valid(_lamina_viva):
+		_lamina_viva.hide()
+	_lamina_viva = null
+	_fogo_k = 0.0
 	_camada_status = null
 	if is_instance_valid(_sinal):
 		_sinal.visible = false
@@ -1295,10 +1309,14 @@ func sincronizar(m, sim, dt: float) -> void:
 		_passo_obeliscos(dt, m)
 	if cls == "sirius":
 		_passo_raijin(0.0 if parado else dt, m, sim, transp)
-	if cls == "anthares" and sim != null:
-		_passo_lamina_acesa(dt, SkAnthares.nivel(sim, m) if m.hp > 0.0 else 0)
 	_sinais(m, sim)
 	_passo_vulto(sim != null and m.duelo_com != null and sim.visao_quem() != null and not m.no_plano(sim.visao_quem()))
+	if cls == "anthares" and sim != null:
+		var nivel_fogo: int = SkAnthares.nivel(sim, m) if m.hp > 0.0 else 0
+		_passo_lamina_acesa(0.0 if parado else dt, nivel_fogo)
+		if is_instance_valid(_lamina_viva):
+			_lamina_viva.passo(0.0 if parado else dt, nivel_fogo, 1.0 - transp,
+				m.hp > 0.0 and not _vulto and not holograma and modo_debug == 0)
 	if is_instance_valid(_coveiro):
 		var aceso: bool = m.hp > 0.0 and not _vulto and is_visible_in_tree()
 		_coveiro.passo(correndo and m.dash <= 0.0 and not parado, aceso, get_viewport().get_camera_3d(),
@@ -1396,7 +1414,8 @@ func _passo_obeliscos(dt: float, m) -> void:
 			esqueleto.set_bone_pose_scale(i, Vector3.ONE * maxf(0.001, _obe_k[n]))
 
 
-# Anthares: o fogo da lâmina some apagado e estica 0,4 m por nível da passiva (mesmo alcance da simulação).
+# Anthares: preserva a escala histórica do osso para as âncoras dos VFX de skills e para o
+# fallback de modelos antigos. A chama nova desenha por conta própria, sem usar essa escala.
 var _fogo_k := 0.0
 var _lamina: MeshInstance3D
 var _pulso_lamina := 0.0
