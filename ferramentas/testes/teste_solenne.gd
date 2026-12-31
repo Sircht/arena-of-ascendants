@@ -119,8 +119,14 @@ static func rodar(sim) -> Array:
 	# Q: o primeiro aliado cura mais que os outros, e atravessa inimigos
 	g = _grupo(sim, [Vector2.ZERO, Vector2(60, 0), Vector2(120, 0), Vector2(180, 0), Vector2(260, 0)], ["solenne", "war", "brom", "arc", "mag"], [0, 0, 1, 0, 1])
 	g[0].pq = true
-	_andar(sim, 0.7)
+	var pulsos := {}
+	for passo in ceili(0.7 / sim.DT):
+		_andar(sim, sim.DT)
+		for alvo in g:
+			if alvo.chg_t.has("fx_cura"):
+				pulsos[alvo] = true
 	ok.call(absf(g[1].hp - 5000.0 - 10000.0 * float(S["q"]["cura"])) < 1.0 and absf(g[3].hp - 5000.0 - 10000.0 * float(S["q"]["cura_outros"])) < 1.0, "Q curou errado: %.0f e %.0f" % [g[1].hp - 5000.0, g[3].hp - 5000.0])
+	ok.call(pulsos.has(g[1]) and pulsos.has(g[3]) and not pulsos.has(g[2]), "Q deve usar o pulso da poção apenas em aliados curados")
 	ok.call(g[2].hp < 5000.0 and g[4].hp < 5000.0, "Q não atravessou os dois inimigos")
 
 	# E: cura aos poucos e muda a cura recebida e o dano causado, só dentro da luz
@@ -131,6 +137,10 @@ static func rodar(sim) -> Array:
 	a.pe = true
 	_andar(sim, float(S["e"]["voo"]) + 0.15)
 	ok.call(SL.tempo(a, "sl_luz") > 0.0 and g[1].luz_cura_t > 0.0 and g[2].ferida_t > 0.0 and g[2].luz_fraco_t > 0.0, "o frasco não marcou quem está na luz")
+	ok.call(g[1].chg_t.has("fx_regen") and not g[1].chg_t.has("fx_cura") and not g[2].chg_t.has("fx_regen"), "a poça deve mostrar regeneração só em quem recupera vida")
+	for chave in ["solenne/cura", "solenne/cura_forte"]:
+		var receita: Array = sim.fx.EFEITOS.receita(chave)["preparo"]
+		ok.call(receita.size() == 1 and receita[0]["tipo"] == "som", "cura instantânea com visual duplicado em " + chave)
 	ok.call(g[3].ferida_t <= 0.0 and g[2].luz_cura_t <= 0.0, "a luz pegou quem não devia")
 	var v: float = g[1].hp
 	sim.curar(g[1], 100.0)
@@ -171,6 +181,7 @@ static func rodar(sim) -> Array:
 	g[1].slow = 3.0
 	_andar(sim, 0.6)
 	ok.call(g[1].hp >= 6790.0 and g[1].stun <= 0.0 and g[1].slow <= 0.0, "a ult não curou e limpou o aliado: %.0f" % (g[1].hp - 5000.0))
+	ok.call(g[1].chg_t.has("fx_cura") and not g[3].chg_t.has("fx_cura"), "pulso da ult fora do cone")
 	ok.call(g[2].hp < 4850.0 and g[3].hp == 5000.0, "a ult não feriu na frente, ou pegou quem está atrás")
 	g = _grupo(sim, [Vector2.ZERO, Vector2(80, 0)], ["solenne", "brom"], [0, 1])
 	g[0].ult = 100.0

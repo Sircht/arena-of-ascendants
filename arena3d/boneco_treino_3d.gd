@@ -72,7 +72,7 @@ func sincronizar(m, cor: Color, dt: float) -> void:
 	_pivo.rotation.x = -_balanco
 	var brilho := Color.BLACK
 	if m.flash > 0.0:
-		brilho = Color(0.55, 0.52, 0.45)
+		brilho = Color(0.24, 0.18, 0.09) * smoothstep(0.0, 0.10, float(m.flash))
 	elif m.frz > 0.0:
 		brilho = Color(0.10, 0.32, 0.55)
 	for mat in _mats:

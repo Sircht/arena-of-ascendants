@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode unshaded,blend_add,cull_disabled,depth_draw_never,shadows_disabled;
+render_mode unshaded,blend_add,cull_disabled,depth_draw_never,shadows_disabled,fog_disabled;
 varying vec4 d;
 uniform vec4 chama:source_color=vec4(1.,.38,.038,1.);
 uniform vec4 sol:source_color=vec4(1.,.93,.56,1.);
@@ -35,6 +35,10 @@ void fragment(){
   glow*=1.-smoothstep(.88,1.,r);
  }
  vec3 rgb=chama.rgb*glow+mix(chama.rgb,sol.rgb,smoothstep(.17,1.32,heat))*heat;
+ // As faíscas são alongadas. O clarão e os anéis têm contorno radial.
+ float limite=d.x<0.5?max(abs(p.x),abs(p.y)):r;
+ float cobertura=d.w*(1.-smoothstep(.90,1.,limite));
+ if(max(rgb.r,max(rgb.g,rgb.b))*cobertura<.002){discard;}
  ALBEDO=rgb;
- ALPHA=d.w;
+ ALPHA=cobertura;
 }

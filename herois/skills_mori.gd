@@ -83,9 +83,9 @@ static func _escudo(g, t, valor: float, dur: float) -> void:
 	t.escudo_t = maxf(t.escudo_t, dur)
 
 
-static func _curar(g, m, t, valor: float) -> void:
+static func _curar(g, m, t, valor: float, intervalo_fx := -1.0) -> void:
 	var antes: float = t.hp
-	g.curar(t, valor)
+	g.curar(t, valor, false, intervalo_fx)
 	if t != m:
 		_ganha_ult(g, m, t.hp - antes)
 
@@ -297,7 +297,7 @@ static func _passo_jazigo(g, m, dt: float) -> void:
 				g.dmg(t, float(S.get("dano_abre", 110.0)), m, {"src": "q", "snd": ""})
 	for o in aliados(g, m):
 		if _dentro(o, x, y, r):
-			_curar(g, m, o, o.maxhp * float(S.get("cura", 0.01) if o == m else S.get("cura_aliado", 0.015)) * dt)
+			_curar(g, m, o, o.maxhp * float(S.get("cura", 0.01) if o == m else S.get("cura_aliado", 0.015)) * dt, dt)
 	if bool(meta(m, "mori_dash_preso", false)):
 		return
 	for t in g.enemies(m):
@@ -377,12 +377,12 @@ static func _passo_elo(g, m, dt: float) -> void:
 			bits &= ~(1 << o.slot)
 			g.fx.skill("mori/elo_quebra", o)
 		else:
-			_curar(g, m, o, o.maxhp * float(S.get("cura_aliado", 0.015)) * dt)
+			_curar(g, m, o, o.maxhp * float(S.get("cura_aliado", 0.015)) * dt, dt)
 	if bits == 0:
 		_apagar_lanterna(g, m)
 		return
 	m.chg_t["ml_n"] = float(bits)
-	_curar(g, m, m, m.maxhp * float(S.get("cura", 0.01)) * dt)
+	_curar(g, m, m, m.maxhp * float(S.get("cura", 0.01)) * dt, dt)
 
 
 # para onde o E de novo leva: a lanterna, ou ao lado do ligado mais perto da mira

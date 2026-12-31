@@ -77,9 +77,9 @@ static func na_luz(g, m, x: float, y: float, folga := 0.0) -> bool:
 
 
 # cura de aliado também enche a barra da ult
-static func _curar(g, m, o, valor: float, enche := true) -> void:
+static func _curar(g, m, o, valor: float, enche := true, intervalo_fx := 0.0) -> void:
 	var antes: float = o.hp
-	g.curar(o, valor)
+	g.curar(o, valor, false, intervalo_fx)
 	if o != m and enche:
 		m.ult = minf(100.0, m.ult + maxf(0.0, o.hp - antes) * float(g.sk(m, "r").get("ult_por_cura", 0.02)))
 
@@ -265,7 +265,7 @@ static func _pulso_da_luz(g, m, S: Dictionary, tick: float) -> void:
 		o.luz_cura = maxf(float(S.get("cura_extra", 0.25)), o.luz_cura if o.luz_cura_t > 0.0 else 0.0)
 		STATUS.registrar(o, "luz", segura)
 		o.luz_cura_t = maxf(o.luz_cura_t, segura)
-		_curar(g, m, o, o.maxhp * tick * float(S.get("cura_sozinha", 0.02) if o == m and sozinha(g, m) else S.get("cura", 0.01)))
+		_curar(g, m, o, o.maxhp * tick * float(S.get("cura_sozinha", 0.02) if o == m and sozinha(g, m) else S.get("cura", 0.01)), true, tick)
 	for o in g.enemies(m):
 		if o.na_base or not na_luz(g, m, o.x, o.y, g.corpo(o)):
 			continue

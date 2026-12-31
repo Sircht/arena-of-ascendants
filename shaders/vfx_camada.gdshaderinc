@@ -39,10 +39,18 @@ vec4 camada(vec2 uv0, vec4 vertice) {
 		}
 	} else {
 		float q = quadro_fixo > -0.5 ? quadro_fixo : floor(min(idade, 0.999) * quadros);
-		uv = (vec2(mod(q, grade.x), floor(q / grade.x)) + uv0) / grade;
+		// Amostrar dentro da célula, sem puxar a vizinha na filtragem linear.
+		vec2 margem = 0.5 * grade / vec2(textureSize(mascara, 0));
+		vec2 local_uv = clamp(uv0, margem, vec2(1.0) - margem);
+		uv = (vec2(mod(q, grade.x), floor(q / grade.x)) + local_uv) / grade;
 		vec4 tex = texture(mascara, uv);
 		float lum = max(max(tex.r, tex.g), tex.b);
 		m = max(colorido, desenho) > 0.5 ? tex.a : smoothstep(0.06, 0.62, tex.a * lum);
+		// Só flipbooks. A borda da placa apaga antes de cortar o clarão.
+		if (grade.x * grade.y > 1.0) {
+			vec2 borda = min(uv0, vec2(1.0) - uv0);
+			m *= smoothstep(0.0, 0.065, min(borda.x, borda.y));
+		}
 		brasa = smoothstep(0.8, 1.0, m) * 0.6;
 		tinta = tex.rgb;
 	}

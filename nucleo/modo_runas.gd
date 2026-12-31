@@ -128,6 +128,8 @@ static func _na_base(g, m, dt: float) -> void:
 		var antes: float = m.hp
 		m.hp = minf(m.maxhp, m.hp + base("cura_hp_por_s", 200.0) * dt)
 		g.IMPACTO.numero_cura(g, m, m.hp - antes)
+		if m.hp > antes:
+			g.visual_cura(m, m.hp - antes, dt)
 		for efeito in ["stun", "root", "frz", "slow", "cold"]:
 			m.set(efeito, 0.0)
 	if de < 0 or m.na_base:

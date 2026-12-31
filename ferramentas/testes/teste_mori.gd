@@ -120,6 +120,7 @@ static func rodar(sim) -> Array:
 	SM.q_jazigo(sim, t[0])
 	_anda(sim, t[0], 2.3)
 	confere.call(t[1].hp > t[1].maxhp * 0.52 and t[0].hp > t[0].maxhp * 0.51, "o Jazigo não curou o time")
+	confere.call(t[1].chg_t.has("fx_regen") and not t[2].chg_t.has("fx_regen"), "regeneração do Jazigo no alvo errado")
 	confere.call(t[2].hp < t[2].maxhp * 0.5, "o Jazigo não feriu o inimigo")
 	confere.call(t[2].slow > 0.0 and is_equal_approx(t[2].slow_forca, 0.3), "a lentidão do Jazigo tem de ser 30%")
 	t[2].dash = 0.3
@@ -150,6 +151,7 @@ static func rodar(sim) -> Array:
 	t[1].x = t[0].x - 280.0
 	_anda(sim, t[0], 1.0)
 	confere.call(absf(t[1].hp / t[1].maxhp - 0.51) < 0.002 and t[0].hp > t[0].maxhp * 0.505 and t[2].hp == t[2].maxhp * 0.5, "o Elo tinha de curar os ligados, e só eles")
+	confere.call(t[1].chg_t.has("fx_regen") and t[0].chg_t.has("fx_regen"), "Elo sem regeneração visual")
 	t[0].ax = t[1].x
 	t[0].cd["e"] = 0.0
 	t[0].pe = true

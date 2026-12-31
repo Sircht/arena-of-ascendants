@@ -64,6 +64,22 @@ static func rodar(sim) -> Array:
 	sim.mode = "1x1"
 	sim.DT = 1.0 / 30.0
 
+	# A mira continua no alvo, mesmo alternando o lado de saída.
+	var atiradora = _dupla(sim, 120.0)[0]
+	atiradora.f = 0.0
+	atiradora.ax = atiradora.x + 120.0
+	atiradora.ay = atiradora.y
+	for lado in [1, -1, 1]:
+		sim.gtime += 0.33
+		sim.proj = []
+		SV.basico(sim, atiradora)
+		if sim.proj.size() != 1:
+			problemas.append("Ember: esperado um projétil por ataque")
+			continue
+		var tiro: Dictionary = sim.proj[0]
+		var delta := Vector2(atiradora.ax - tiro.x, atiradora.ay - tiro.y)
+		if (tiro.y - atiradora.y) * lado <= 0 or absf(delta.normalized().cross(Vector2(tiro.vx, tiro.vy).normalized())) > 0.001:
+			problemas.append("Ember: mão ou mira incorreta")
 	# Brasa: o Q marca, o tiro seguinte explode uma vez só
 	var d := _dupla(sim, 60.0)
 	SV.acertou(sim, d[0], d[1], "b")

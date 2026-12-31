@@ -46,10 +46,7 @@ static func esquiva(g, t, near: bool) -> void:
 	g.fx.ring(t.x, t.y + 12.0, 34.0, Color(0.5, 1, 1), 0.3, 3.0)
 	g.fx.ring(t.x, t.y + 12.0, 70.0, Color(1, 1, 1), 0.45, 2.0)
 	if near:
-		g.fx.slow(0.28, 0.25)
 		g.fx.screen(Color(0.5, 1, 1), 0.12)
-	if t == g.P[0]:
-		g.fx.punch_zoom(1.08, Vector2(t.x, t.y), 0.25)
 
 
 static func parry(g, t, near: bool) -> void:
@@ -59,11 +56,8 @@ static func parry(g, t, near: bool) -> void:
 		g.fx.ring(t.x, t.y, 44.0, Color(1, 0.9, 0.5), 0.35, 5.0)
 		g.fx.burst(t.x + cos(t.f) * 24.0, t.y - 10.0, Color(1, 0.95, 0.6), 16, 280.0, 0.3, 2.5)
 	if near:
-		g.fx.slow(0.35, 0.15)
 		g.fx.screen(Color(1, 0.95, 0.7), 0.25)
-		g.fx.punch_zoom(1.15, Vector2(t.x, t.y), 0.35)
-		g.fx.add_shake(6.0)
-		g.fx.stop(0.1)
+		g.fx.add_shake(2.0)
 	if t == g.P[0]:
 		g.fx.banner("PARRY!", Color(1, 0.85, 0.3), 46, 0.8, 170.0)
 
@@ -85,23 +79,22 @@ static func bloqueio(g, t) -> void:
 	g.fx.burst(t.x + cos(t.f) * 22.0, t.y - 10.0, Color(1, 0.9, 0.6), 6, 180.0, 0.2, 2.0)
 
 
-# golpe que entrou: som, empurrão de câmera, estrelinha, combo do jogador, faíscas, hitstop, número de dano
+# golpe que entrou: som, empurrão de câmera, combo do jogador, faíscas, número de dano
 static func golpe(g, t, s, n: float, o: Dictionary, near: bool) -> void:
 	# peso do golpe (básico, final de combo, skill, ult): data/feedback_combate.json, bloco peso_golpe
 	var peso := FB.peso(str(o.get("nivel", "basico")))
+	# O M1 da Ember já dispara seu próprio impacto em skills_vorana.acertou.
+	var proprio: bool = s != null and s.cls == "vorana" and str(o.get("src", "")) == "b"
 	var snd: String = o.get("snd", "hit")
 	if snd != "":
 		g.sfx.play(snd, 0.0, float(peso["tom"]))
 	if s != null and near:
 		g.fx.kick(atan2(t.y - s.y, t.x - s.x), float(peso["empurrao"]))
-	# estrelinha de impacto nos golpes que não são dano contínuo (maior quanto mais forte)
-	if not o.get("dot", false) and n >= 4.0 and near:
-		g.fx.anim("brilho_hit", t.x + randf_range(-6, 6), t.y - 34.0 + randf_range(-6, 6), clampf(34.0 + n * 2.2, 40.0, 96.0), {"fps": 24.0, "rot": randf() * TAU})
 	if t == g.P[0]:
 		g.sfx.play("hurt")
 		if n >= 12.0 and not o.get("dot", false):
 			g.sfx.play_voice(t.cls, "dor", -6.0)
-		g.fx.screen(Color(0.9, 0.1, 0.1), minf(0.4, 0.1 + n * 0.01))
+		g.fx.screen(Color(0.9, 0.1, 0.1), minf(0.12, 0.03 + n * 0.0004))
 		g.combo_n = 0
 		g.combo_left = 0.0
 	elif s == g.P[0]:
@@ -112,11 +105,12 @@ static func golpe(g, t, s, n: float, o: Dictionary, near: bool) -> void:
 		som_meu(g, "confirm", 0.0, 1.0 + minf(12, g.combo_n) * 0.06)
 		if not o.get("dot", false):
 			g.registrar_acerto(false)   # X de acerto na mira, data/feedback_combate.json
-	g.fx.burst(t.x, t.y - 10.0, Color(1, 0.88, 0.65), clampi(int(n), 3, 16), 150.0 + n * 5.0, 0.3, 2.5)
-	# impacto: faíscas na direção do golpe, estrelinha branca, clarão e uma pausa curtinha (hitstop)
+	if not proprio and not o.get("dot", false):
+		g.fx.burst(t.x, t.y - 10.0, Color(1, 0.88, 0.65), clampi(int(n / 20.0), 2, 6), 195.0, 0.16, 1.6)
+	# impacto: faíscas na direção do golpe, clarão local
 	var hit_a := atan2(t.y - s.y, t.x - s.x) if s != null and s != t else randf() * TAU
 	var hcol: Color = g.UI.CLS_COL.get(s.cls, Color(1, 0.85, 0.5)) if s != null else Color(1, 0.85, 0.5)
-	if n >= 3.0 and not o.get("dot", false):
+	if not proprio and n >= 3.0 and not o.get("dot", false):
 		g.fx.sparks(t.x, t.y - 14.0, hit_a, hcol.lightened(0.3), int(peso["faiscas"]), 300.0 + minf(n, 50.0) * 8.0)
 		g.fx.ring(t.x, t.y - 14.0, 16.0 + minf(20.0, n), Color(1, 1, 1), 0.12, 3.0)
 		g.fx.light(t.x, t.y + 8.0, 34.0 + minf(40.0, n * 1.5), hcol, 0.18)
@@ -261,9 +255,7 @@ static func morte(g, t, killer, helpers: Array) -> void:
 	if killer == g.P[0]:
 		var names := {1: "ABATE!", 2: "ABATE DUPLO!", 3: "ABATE TRIPLO!", 4: "MASSACRE!"}
 		g.fx.banner(names.get(mini(g.streak_n, 4), "MASSACRE!"), Color(1, 0.85, 0.3), 44 + g.streak_n * 4, 1.2, 170.0)
-		g.fx.slow(0.4, 0.3)
-		g.fx.punch_zoom(1.15, Vector2(t.x, t.y - 20.0), 0.4)
-		g.fx.add_shake(8.0)
+		g.fx.add_shake(2.0)
 		som_meu(g, "killconfirm", 0.0, 1.0 + g.streak_n * 0.08)
 		voz_minha(g, g.P[0].cls, "abate", -4.0)
 		if g.streak_n >= 2:

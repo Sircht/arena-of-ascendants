@@ -38,6 +38,40 @@ static func rodar(principal) -> Array:
 	var fixo := BaseMaterial3D.BILLBOARD_DISABLED
 	if juice._brilho(Color.RED, fixo, false) != juice._brilho(Color.RED, fixo, false) or juice._brilho(Color.RED, fixo, false) == juice._brilho(Color.BLUE, fixo, false):
 		problemas.append("Quadro leve: o brilho das partículas não está guardado por cor")
+	var alvo = principal.make_fighter("war", 0.0, false)
+	juice.acompanhar([alvo], [Vector3.ZERO], 0.016)
+	alvo.hp *= 0.8
+	juice.acompanhar([alvo], [Vector3.ZERO], 0.016)
+	if juice.contagem.get("acerto", 0) != 0:
+		problemas.append("Impacto duplicado pela perda de vida")
+	principal.add_child(juice)
+	var id: int = alvo.get_instance_id()
+	var t: float = principal.gtime
+	principal.visual_cura(alvo, 2.0, 0.25)
+	principal.visual_cura(alvo, 1.0, 0.01)
+	for i in 3:
+		juice.acompanhar([alvo], [Vector3.RIGHT], 0.1, t + i * 0.1)
+	var aro = juice._estado[id]["regeneracao"]
+	if aro == null or not aro.visible or aro.position != Vector3.RIGHT or juice.contagem.get("regeneracao") != 1 or juice.contagem.has("cura"):
+		problemas.append("Regeneração ausente, duplicada ou interrompida entre pulsos")
+	juice.acompanhar([alvo], [Vector3.ZERO], 0.2, t + 0.6)
+	if aro != null and aro.visible:
+		problemas.append("Regeneração continuou após sair da área")
+	principal.visual_cura(alvo, 1.0, 0.0)
+	for i in 2:
+		juice.acompanhar([alvo], [Vector3.ZERO], 0.016, t)
+	if juice.contagem.get("cura") != 1:
+		problemas.append("Cura instantânea pequena ausente ou repetida")
+	var instantanea: CPUParticles3D
+	for filho in juice.get_children():
+		if filho is CPUParticles3D and filho.mesh.material.albedo_texture == juice._tex_mais():
+			instantanea = filho
+	var continua := aro.get_node_or_null("Cruzes") as CPUParticles3D
+	if instantanea == null or continua == null or instantanea.mesh.material != continua.mesh.material or instantanea.mesh.size != continua.mesh.size or continua.one_shot:
+		problemas.append("As cruzes de regeneração precisam compartilhar o material, alfa e tamanho da poção")
+	juice.acompanhar([alvo], [Vector3.INF], 0.016, t)
+	if aro != null and aro.visible:
+		problemas.append("Regeneração revela personagem oculto")
 	juice.free()
 
 	var dbg = ESQUELETO.new()

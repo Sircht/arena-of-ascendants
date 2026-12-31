@@ -38,13 +38,6 @@ def acerto(tam, faiscas, *resto):
     return [usa("estouro_2d", tamanho_m=tam), usa("clarao", tamanho_m=tam * .6, vida=.09, **BRANCO), usa("faiscas", quantidade=faiscas), *resto]
 
 
-def cura(quantas, tam, *resto):
-    """brilho verde-menta que sobe do corpo: nunca um círculo em volta"""
-    return [{"tipo": "particulas", "forma": "faisca", "segue": True, "quantidade": quantas, "vida": .75, "velocidade": [.9, 2.2], "direcao": [0, 1, 0], "abertura_graus": 16, "gravidade": -.8,
-             "tamanhos_m": [.12, .30], "espalha_m": .42, "altura_m": .4, **MENTA},
-            usa("clarao", segue=True, tamanho_m=tam, vida=.22, altura_m=1.0, cor="@cura:0.45", nucleo="@cura"), *resto]
-
-
 R = {
     "_leia": "SOLENNE: dourado = dano, verde-menta = cura, branco = impacto. Guia: docs/EFEITOS_SKILL.md. Escrito por ferramentas/solenne/receitas.py. Fragmentos, raio, frasco no ar, luz no chão e cone da ult: arena3d/solenne_3d.gd. Sons próprios solenne_* (ferramentas/solenne/sons.py).",
     "paleta": {"principal": "ffb930", "nucleo": "fffbe6", "cura": "66f7b4", "foco": "66f7b4", "vidro": "d8fff0", "poeira": "d8c49a"},
@@ -58,8 +51,8 @@ R = {
         "recarrega": {"nome": "Fragmentos Solares: recarga", "preparo": [som("recarga", -10, atraso=.30, so_dono=True),
                       {"tipo": "particulas", "forma": "faisca", "atraso": .34, "ancora": "osso", "osso": "arma", "quantidade": 5, "vida": .35, "velocidade": [1.0, 2.2], "direcao": [-.4, 1, 0],
                        "abertura_graus": 30, "gravidade": 7, "tamanhos_m": [.08, .16], "cor": "@principal", "nucleo": "@nucleo", "importancia": "enfeite"}]},
-        "cura": {"nome": "Cura do tiro", "preparo": cura(7, 1.5, som("cura", -10, tom_varia=.06))},
-        "cura_forte": {"nome": "Cura da ult", "preparo": cura(16, 2.6, som("cura", -5, tom=.85))},
+        "cura": {"nome": "Cura do tiro", "preparo": [som("cura", -10, tom_varia=.06)]},
+        "cura_forte": {"nome": "Cura da ult", "preparo": [som("cura", -5, tom=.85)]},
         "q": {"nome": "Luz Concentrada", "preparo": [usa("carga_no_osso", osso="boca", tamanho_m=.9, cor="@foco"), som("foca", -7)],
               "impacto": boca(2.0, 12) + [som("raio", -2), tremor(2.2)],
               "acerto": acerto(1.9, 9, som("acerto", -4, tom=.8), tremor(1.6, .02))},

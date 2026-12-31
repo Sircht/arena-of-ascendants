@@ -350,6 +350,7 @@ var island_mat: ShaderMaterial
 var cloud_img: Image
 var light_now: Array = []      # [pos, raio, intensidade, cor] já com o brilho do momento
 var vignette_tex: Texture2D
+var dedo3d: Callable             # ponta do indicador da Ember na câmera da partida
 var proj3d: Callable             # (x, y, altura_m) -> posição na tela, fornecido pela cena 3D
 var mira3d: Callable             # () -> mouse no chão em px (câmera em perspectiva), fornecido pela cena 3D
 var minimapa_tex: Texture2D     # imagem do minimapa, fornecida pelo mapa 3D (null = sem minimapa)
@@ -2708,6 +2709,9 @@ func origem_tiro(m: Fighter, a: float) -> Vector2:
 		m.set_meta("orbe_mao", vez + 1)
 		if vez % 2 == 1:
 			lado = -lado
+	if m.cls == "vorana" and not m.seq.is_empty() and m.seq[0] in ["tiro1", "tiro2"] and m.seq_left > 0.0:
+		# Mesmo deslocamento da pose de disparo (0,10 m). O host independe do esqueleto.
+		lado = 2.4 if m.seq[0] == "tiro1" else -2.4
 	var frente := Vector2(cos(a), sin(a))
 	return Vector2(m.x, m.y) + frente * float(cfg.get("origem_frente_px", 24.0)) + Vector2(-frente.y, frente.x) * lado
 
@@ -4192,7 +4196,8 @@ func make_fighter(c: String, x: float, bot: bool) -> Fighter:
 
 # ---------------------------------------------------------------- dano / CC
 # na_hora: o número verde sobe já, sem esperar a soma dos pulsos (poção e abate)
-func curar(m: Fighter, valor: float, na_hora := false) -> void:
+# intervalo_fx: positivo para pulsos, zero para cura instantânea, negativo para visual próprio.
+func curar(m: Fighter, valor: float, na_hora := false, intervalo_fx := 0.0) -> void:
 	if SK["mori"].trava_cura(self, m):
 		return   # Vigília Eterna: no piso de vida ninguém cai nem se cura
 	var antes := m.hp
@@ -4205,6 +4210,21 @@ func curar(m: Fighter, valor: float, na_hora := false) -> void:
 	m.hp = minf(m.maxhp, antes + valor)
 	boletim.somar(self, m, "cura", m.hp - antes)
 	IMPACTO.numero_cura(self, m, m.hp - antes, na_hora)
+	if m.hp > antes and antes > 0.0:
+		visual_cura(m, m.hp - antes, intervalo_fx)
+
+
+func visual_cura(m: Fighter, ganho: float, intervalo: float) -> void:
+	# Mesmo canal das habilidades no snapshot. Um prazo por alvo, mesmo em áreas sobrepostas.
+	if intervalo > 0.0:
+		# Evita alterar o dicionário de rede a cada quadro de cura contínua.
+		var ate := float(m.chg_t.get("fx_regen", 0.0))
+		if ate <= gtime + intervalo + 0.06:
+			m.chg_t["fx_regen"] = gtime + intervalo + 0.20
+	elif intervalo == 0.0:
+		m.chg_t["fx_cura"] = gtime + 0.25
+		m.chg_t["fx_fracao"] = ganho / m.maxhp
+
 
 func escudar(m: Fighter, valor: float) -> void:
 	boletim.somar(self, m, "oferta", valor - m.escudo)
@@ -4540,7 +4560,6 @@ func area_impact(a: Dictionary) -> void:
 			fx.burst(cx, cy + 8.0, Color(0.85, 0.75, 0.55), 18, 220.0, 0.5, 4.0, 300.0)
 			if near:
 				fx.add_shake(5.0)
-				fx.stop(0.04)
 		"smash":
 			fx.ring(cx, cy + 10.0, a["r"], col, 0.5, 7.0)
 			fx.pixel_burst(cx, cy - 6.0, col, 20, 300.0)
@@ -4549,7 +4568,6 @@ func area_impact(a: Dictionary) -> void:
 			fx.burst(cx, cy + 8.0, Color(0.85, 0.75, 0.55), 30, 320.0, 0.6, 5.0, 350.0)
 			if near:
 				fx.add_shake(11.0)
-				fx.stop(0.09)
 	if a["snd"] != "":
 		sfx.play(a["snd"], dist_db(a["x"], a["y"]))
 
@@ -4562,7 +4580,6 @@ func _area_end_generico(a: Dictionary) -> void:
 	fx.burst(a["x"], a["y"], col, 30, 380.0, 0.6, 4.0, 200.0)
 	if near_player(a["o"]) or hyp(a["x"] - P[0].x, a["y"] - P[0].y) < 260.0:
 		fx.add_shake(12.0)
-		fx.stop(0.1)
 		fx.screen(col, 0.35)
 	sfx.play("bhend", dist_db(a["x"], a["y"]))
 
@@ -4663,14 +4680,19 @@ func _passo_lutador(m: Fighter, dt: float) -> void:
 		SK["sirius"].passo(self, m, dt)   # energia, forma, carga da Lança, rastro e feixe andam mesmo com ele atordoado
 	if m.cls == "solenne":
 		SK["solenne"].passo(self, m, dt)   # canos, frasco e a carga da ult andam mesmo com ela atordoada
+	if m.chg_t.has("fx_regen") and m.chg_t["fx_regen"] <= gtime:
+		m.chg_t.erase("fx_regen")
+	if m.chg_t.has("fx_cura") and m.chg_t["fx_cura"] <= gtime:
+		m.chg_t.erase("fx_cura")
+		m.chg_t.erase("fx_fracao")
 	if modv(m, "regeneracao") > 0.0 and m.hp > 0.0:
-		curar(m, m.maxhp * modv(m, "regeneracao") * dt)
+		curar(m, m.maxhp * modv(m, "regeneracao") * dt, false, dt)
 	elif modv(m, "regeneracao") < 0.0 and m.hp > 1.0:
 		# cartas malditas: sangra devagar, mas nunca mata (para em 1 de vida)
 		m.hp = maxf(1.0, m.hp + m.maxhp * modv(m, "regeneracao") * dt)
 	CARTAS.passo(self, m, dt)
 	if m.regen_t > 0.0 and m.hp > 0.0:
-		curar(m, m.maxhp * m.regen * dt)
+		curar(m, m.maxhp * m.regen * dt, false, dt)
 	var invis_antes: float = m.invis_t
 	# um por um, sem procurar o campo pelo nome: são 26 contagens por lutador em todo passo
 	if m.lock != 0.0:
@@ -5476,7 +5498,7 @@ func knockout(loser: Fighter) -> void:
 			fx.banner(tag, Color(0.6, 0.95, 1.0), 30, 1.6, 300.0)
 
 
-# Ultimate: congela o tempo por um instante, escurece a tela e anuncia o nome
+# Ultimate: feedback no mundo, sem interromper a simulação.
 # ---------------------------------------------------------------- cargas
 # Skill com "cargas": N guarda até N usos. Cada uso gasta uma carga; elas voltam uma de cada vez
 # (uma a cada "recarga" segundos). Entre um uso e outro há um intervalo curto (geral.intervalo_entre_cargas).
@@ -5539,12 +5561,6 @@ func spend_ult(m: Fighter) -> void:
 # Nenhuma ult escreve o nome na tela: quem avisa é o decal no chão, o efeito, o som e a narração.
 func ult_cinematic(m: Fighter) -> void:
 	m.ult_ready = false
-	if not near_player(m):
-		return
-	fx.slow(0.32, 0.2)
-	if m.cls != "anthares":   # a ult dele já troca a tela inteira: mais um zoom antes disso enjoa
-		fx.punch_zoom(1.15, Vector2(m.x, m.y - 20.0), 0.35)
-	fx.screen(Color(0.02, 0.02, 0.06), 0.45)
 
 
 func make_team_fighter(c: String, team: int, slot: int) -> Fighter:
@@ -7956,8 +7972,15 @@ func _draw_proj_3d(p: Dictionary) -> void:
 	var pos := _hud_3d(x, y, altura_tiro_m)
 	var frente := _hud_3d(x + float(p["vx"]) * 0.05, y + float(p["vy"]) * 0.05, altura_tiro_m)
 	var k := pos.distance_to(_hud_3d(x + 24.0, y, altura_tiro_m)) / 24.0
+	var direcao := frente - pos
+	# Só no início do voo. Não move colisão, nem puxa um impacto de volta à mão.
+	if p["pele"] == "vorana" and p["dist"] < 44.0 and not p.has("idade") and dedo3d.is_valid():
+		var ponta: Vector2 = dedo3d.call(p.get("dono"))
+		if ponta.is_finite():
+			var saida := ponta - scr_off + direcao.normalized() * float(p["dist"]) * k
+			pos = saida.lerp(pos, smoothstep(0.0, 44.0, float(p["dist"])))
 	screen_begin()
-	proj_visual.desenhar(self, p, pos, frente - pos, k, int(p["time"]) == visao_time(), projeteis_cfg(), transform.affine_inverse())
+	proj_visual.desenhar(self, p, pos, direcao, k, int(p["time"]) == visao_time(), projeteis_cfg(), transform.affine_inverse())
 	world_begin()
 
 

@@ -49,7 +49,7 @@ static func nivel_golpe(src: String, valor: float, skill_b: Dictionary, continuo
 
 
 static func peso(nivel: String) -> Dictionary:
-	var padrao := {"pausa_s": 0.025, "tremor": 0.0, "empurrao": 2.5, "faiscas": 5, "tom": 0.92, "som_pesado": false}
+	var padrao := {"pausa_s": 0.0, "tremor": 0.0, "empurrao": 2.5, "faiscas": 5, "tom": 0.92, "som_pesado": false}
 	padrao.merge((cfg().get("peso_golpe", {}) as Dictionary).get(nivel, {}), true)
 	return padrao
 

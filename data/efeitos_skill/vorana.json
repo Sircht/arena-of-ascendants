@@ -10,6 +10,17 @@
     "fumaca": "5a4048"
   },
   "modelos": {
+    "faisca_indicador": {
+      "usa": "estrela_impacto",
+      "ancora": "osso",
+      "altura_m": 0.0,
+      "tamanho_m": 0.38,
+      "vida": 0.085,
+      "escala": [1.0, 0.35],
+      "entra": 0.0,
+      "sai": 0.15,
+      "segue": true
+    },
     "boca_direita": {
       "tipo": "sprite",
       "forma": "chama",
@@ -115,13 +126,8 @@
       "nome": "Dedo no Gatilho: mão do lado do fogo",
       "preparo": [
         {
-          "usa": "boca_direita",
-          "lado_m": 0.12
-        },
-        {
-          "usa": "fumacinha",
-          "frente_m": 1.2,
-          "atraso": 0.08
+          "usa": "faisca_indicador",
+          "osso": "indicador_2.R"
         },
         {
           "tipo": "som",
@@ -133,12 +139,12 @@
       "acerto": [
         {
           "usa": "estouro_2d",
-          "tamanho_m": 1.25,
-          "vida": 0.17
+          "tamanho_m": 0.86,
+          "vida": 0.12
         },
         {
           "usa": "faisca_fogo",
-          "quantidade": 5
+          "quantidade": 3
         },
         {
           "tipo": "som",
@@ -152,13 +158,8 @@
       "nome": "Dedo no Gatilho: outra mão",
       "preparo": [
         {
-          "usa": "boca_direita",
-          "lado_m": -0.12
-        },
-        {
-          "usa": "fumacinha",
-          "frente_m": 1.2,
-          "atraso": 0.08
+          "usa": "faisca_indicador",
+          "osso": "indicador_2.L"
         },
         {
           "tipo": "som",

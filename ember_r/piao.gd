@@ -81,7 +81,7 @@ func andar(t:float,_vida:float,_ativa:float):
   var f=pow(1.-u,2.)
   fx(3,Vector3.UP*.09,t*.6,2*r/.82,2*r/.82,.73*f,.054*f,t*25)
   fx(3,Vector3.UP*.12,0,2*r,2*r,f*.14,.014)
-  fx(1,Vector3.UP*1.1,.2,12,9,1.8*exp(-t*25))
+  fx(1,Vector3.UP*1.1,.2,12,9,.80*exp(-t*25))
   for j in (22 if economico else 52):
    var a=j*2.4
    var h=sin(j*14.37)*.5+.5

@@ -362,6 +362,12 @@ func _carregar_ascensao() -> void:
 	if mapa.has_method("minimapa"):
 		sim.minimapa_tex = mapa.minimapa()
 	sim.los_mapa = Callable(self, "_time_enxerga")
+	sim.dedo3d = func(m) -> Vector2:
+		if not is_instance_valid(m) or m.seq.is_empty() or m.seq_left <= 0.0 or not m.seq[0] in ["tiro1", "tiro2"]:
+			return Vector2.INF
+		var osso := "indicador_2.R" if m.seq[0] == "tiro1" else "indicador_2.L"
+		var ponta: Transform3D = vfx_camadas._osso(m, osso)
+		return cam.unproject_position(ponta.origin) if ponta != Transform3D.IDENTITY else Vector2.INF
 	sim.proj3d = func(x: float, y: float, h: float) -> Vector2:
 		return cam.unproject_position(_mundo(x, y) + Vector3(0, h, 0))
 	sim.mira3d = Callable(self, "_mira_mouse")   # perspectiva: raio exato do mouse até o chão
@@ -1857,7 +1863,7 @@ func atualizar_cena(dt: float) -> void:
 			var ve: bool = i < corpos.size() and corpos[i].visible
 			pes.append(_mundo(f.x, f.y) if ve else Vector3(INF, INF, INF))
 		juice.pele = sim._skin_de
-		juice.acompanhar(sim.P, pes, dt)
+		juice.acompanhar(sim.P, pes, dt, sim.gtime)
 		synty.atualizar(sim)
 	mapa.atualizar_fade(Vector2((sim.adm_obs_pos.x - CENTRO.x) / PPM, (sim.adm_obs_pos.y - CENTRO.y) / PPM) \
 		if sim.adm_fantasma else _metros(_quem_segue()), dt)
