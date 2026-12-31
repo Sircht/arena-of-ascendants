@@ -79,12 +79,19 @@ static func zerar(m) -> void:
 
 
 # ---------------------------------------------------------------- comandos
-static func act(g, m) -> void:
+# Exceção da Poção de Midas: petrificada em ouro, só a ult da Aurelia funciona.
+# Começa, drena e solta no segundo R, sem liberar básico, Q, E ou Shift.
+static func act_ult(g, m) -> void:
 	if m.pr and na_ult(m):
 		m.cd["r"] = float(m.cd.get("r", 0.0)) + 0.1   # a recarga subir avisa a fila de comandos que este R já saiu
 		_soltar_ult(g, m)
 	elif m.pr and g.ult_ready(m) and not na_ult(m):
 		r_ascensao(g, m)
+
+
+static func act(g, m) -> void:
+	if m.pr and (na_ult(m) or g.ult_ready(m)):
+		act_ult(g, m)
 	elif m.pe and m.cd["e"] <= 0.0:
 		e_egide(g, m)
 	elif m.pq and m.cd["q"] <= 0.0:
@@ -324,8 +331,8 @@ static func _passo_r(g, m, dt: float) -> void:
 	if tempo(m, "au_r") <= 0.0 or so >= float(S.get("acaba_sozinho", 2.0)):
 		_soltar_ult(g, m)
 		return
-	if m.stun > 0.0 or m.frz > 0.0:
-		return   # atordoada: o tempo corre, o dreno para
+	if m.midas_t <= 0.0 and (m.stun > 0.0 or m.frz > 0.0):
+		return   # atordoada: o tempo corre, o dreno para. Na Midas a ult segue drenando
 	var falta := float(meta(m, "au_r_tk")) - dt
 	if falta <= 0.0:
 		var tick := float(S.get("tick", 0.25))

@@ -4768,6 +4768,9 @@ func _passo_lutador(m: Fighter, dt: float) -> void:
 	m.ky *= kk
 	var busy := m.stun > 0.0 or m.frz > 0.0
 	if busy:
+		# Poção de Midas petrifica e trava o agir, com uma exceção: a ult da Aurelia funciona nela
+		if m.cls == "aurelia" and m.midas_t > 0.0:
+			SK["aurelia"].act_ult(self, m)
 		m.blk = false
 		m.ch = 0.0
 		m.tiro_carregado_buf = 0.0

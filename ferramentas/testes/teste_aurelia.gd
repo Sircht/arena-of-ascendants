@@ -138,6 +138,32 @@ static func rodar(sim) -> Array:
 	_anda(sim, t[0], float(sim.sk(t[0], "r")["acaba_sozinho"]) + 0.2)
 	ok.call(not V.na_ult(t[0]), "a ult não acabou sem ninguém por perto")
 
+	# Midas: petrificada, só a ult funciona. Começa, drena, cura e solta no segundo R
+	t = _trio(sim)
+	t[0].hp = t[0].maxhp * 0.3
+	t[1].hp = t[1].maxhp * 0.3
+	t[0].ult = 100.0
+	t[0].midas_t = 2.5
+	t[0].stun = 2.5
+	t[0].inv = 2.5
+	t[0].pr = true
+	t[0].pq = true
+	t[0].pe = true
+	t[0].fire = true
+	V.act_ult(sim, t[0])
+	t[0].pr = false
+	t[0].pq = false
+	t[0].pe = false
+	t[0].fire = false
+	ok.call(V.na_ult(t[0]) and sim.areas.is_empty() and t[0].escudo <= 0.0, "na Midas a ult não começou sozinha")
+	_anda(sim, t[0], 1.0)
+	ok.call(t[0].hp > t[0].maxhp * 0.3 and t[1].hp > t[1].maxhp * 0.3 and t[2].hp < t[2].maxhp, "na Midas a ult não drenou nem curou")
+	vida_c = t[2].hp
+	t[0].pr = true
+	V.act_ult(sim, t[0])
+	t[0].pr = false
+	ok.call(not V.na_ult(t[0]) and t[2].hp < vida_c, "na Midas o segundo R não soltou o acumulado")
+
 	# sozinho, a parte do time fica com ele
 	var curas: Array = []
 	for com_aliado in [true, false]:
