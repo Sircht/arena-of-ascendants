@@ -354,6 +354,7 @@ var dedo3d: Callable             # ponta do indicador da Ember na câmera da par
 var proj3d: Callable             # (x, y, altura_m) -> posição na tela, fornecido pela cena 3D
 var mira3d: Callable             # () -> mouse no chão em px (câmera em perspectiva), fornecido pela cena 3D
 var minimapa_tex: Texture2D     # imagem do minimapa, fornecida pelo mapa 3D (null = sem minimapa)
+var lyra_vfx_3d := false
 var altura_tiro_m := 0.0         # 3D: altura (m) em que os tiros são desenhados (0 = chão, como no 2D)
 var ancora_pose: Callable        # (lutador) -> âncora da barra na pose animada, em coordenadas do canvas
 var centro_pose: Callable        # (lutador) -> eixo do tronco na pose animada, em px da simulação
@@ -4620,7 +4621,7 @@ func area_ambient(a: Dictionary) -> void:
 	var rr: float = a["r"] * sqrt(randf())
 	var px: float = a["x"] + cos(ang) * rr
 	var py: float = a["y"] + sin(ang) * rr * 0.6
-	if a["fx"] == "rain":
+	if a["fx"] == "rain" and not (lyra_vfx_3d and a["o"].cls == "arc"):
 		fx.burst(px, py - 110.0, Color(0.85, 1.0, 0.6), 1, 60.0, 0.22, 2.0, 1500.0, PI * 0.5, 0.1)
 		if randf() < 0.3:
 			fx.burst(px, py, col, 2, 80.0, 0.2, 2.0)
@@ -7333,6 +7334,8 @@ func step_areas() -> void:
 			a["tk"] -= DT
 			if a["tk"] <= 0.0:
 				a["tk"] = a["tick"]
+				if a["fx"] == "rain" and a["o"].cls == "arc" and a["t"] < a["delay"] + a["dur"]:
+					sfx.play("arc_salva", dist_db(a["x"], a["y"]) - 5.0)
 				for tg in targets:
 					if in_shape(a, tg.x, tg.y, corpo(tg)):
 						if a["slow"] > 0.0:
@@ -8595,6 +8598,8 @@ func _desenhar_luta() -> void:
 				Color(cv.r, cv.g, cv.b, 0.20), 1.5)
 			draw_circle(Vector2(t["x"], t["y"]), float(t.get("visao_raio", 170.0)),
 				Color(cv.r, cv.g, cv.b, 0.045))
+		if lyra_vfx_3d and t["o"].cls == "arc":
+			continue
 		draw_arc(Vector2(t["x"], t["y"]), 14.0, 0.0, TAU, 20, Color(0.6, 0.85, 0.4) if armed else Color(0.4, 0.45, 0.33), 2.0)
 		for k in range(6):
 			var an := k * 1.05
@@ -8662,6 +8667,8 @@ func _desenhar_luta() -> void:
 	for m in order:
 		draw_bubble(m, m == visao_quem())
 	for p in proj_visual.visuais():
+		if lyra_vfx_3d and p["pele"] == "arc":
+			continue
 		if fora_da_tela(p.get("dono")):
 			continue
 		if int(p["time"]) != visao_time() and not ponto_visto_por(visao_time(), float(p["x"]), float(p["y"])):
