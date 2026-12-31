@@ -171,8 +171,8 @@ static func _efeitos(falha: Callable) -> void:
 		falha.call("impacto híbrido não substituiu as lascas rígidas")
 	var imp = load("res://assets/mag/efeitos/estilhaco_impacto_alma.tscn").instantiate()
 	imp.andar(.2, .46, 0.)
-	if imp.get_child_count() != 6:
-		falha.call("impacto híbrido deveria ter 5 lascas e uma alma")
+	if imp.get_child_count() != 1:
+		falha.call("impacto original da V1 deveria ser um quad com o shader de impacto")
 	imp.free()
 	var cova = COVA.instantiate()
 	cova.andar(0.1, 5.5, 0.5)
