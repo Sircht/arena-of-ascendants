@@ -5,8 +5,12 @@ var mat := ShaderMaterial.new()
 var mm := MultiMesh.new()
 var fogo=MeshInstance3D.new()
 var m_fogo=ShaderMaterial.new()
+var shots=MultiMesh.new()
+var sm=ShaderMaterial.new()
 var total := 0
 func cores(fogo:Color,centro:Color):
+ sm.set_shader_parameter("cor",fogo)
+ sm.set_shader_parameter("centro",centro)
  m_fogo.set_shader_parameter("cor",fogo)
  m_fogo.set_shader_parameter("centro",centro)
  mat.set_shader_parameter("chama",fogo)
@@ -14,6 +18,7 @@ func cores(fogo:Color,centro:Color):
 func _init():
  m_fogo.shader=preload("labareda.gdshader")
  m_fogo.render_priority=-1
+ sm.shader=preload("rajada.gdshader")
  mat.shader=preload("fogo.gdshader")
 func _ready():
  var strip=SurfaceTool.new()
@@ -44,6 +49,19 @@ func _ready():
  m.multimesh=mm
  m.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
  add_child(m)
+ if not final:
+  var plane=PlaneMesh.new()
+  plane.size=Vector2.ONE
+  plane.material=sm
+  shots.mesh=plane
+  shots.transform_format=MultiMesh.TRANSFORM_3D
+  shots.use_custom_data=true
+  shots.instance_count=8
+  shots.visible_instance_count=0
+  var batch=MultiMeshInstance3D.new()
+  batch.multimesh=shots
+  batch.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+  add_child(batch)
 func fx(k:int,p:Vector3,a:float,x:float,z:float,power:float,w:=0.0,seed0:=0.0):
  if power<=0.002 or total>=112:return
  var basis=Basis(Vector3.UP,-a).scaled_local(Vector3(x,1,z))
@@ -53,6 +71,7 @@ func fx(k:int,p:Vector3,a:float,x:float,z:float,power:float,w:=0.0,seed0:=0.0):
 func dir(a):return Vector3(cos(a),0,sin(a))
 func andar(t:float,_vida:float,_ativa:float):
  total=0
+ var count=0
  fogo.visible=t>0 and t<(.45 if final else .37)
  if fogo.visible:
   m_fogo.set_shader_parameter("t",t)
@@ -86,11 +105,16 @@ func andar(t:float,_vida:float,_ativa:float):
     var h=b*TAU/.30+side+1.38
     var tip=dir(h)*.67+Vector3.UP*1.45
     var l=4.68*(1.-pow(1.-v,3.))
-    var tail=4.68*v*v
-    fx(1,tip,h,4.2,2.9,1.28*exp(-v*6))
-    fx(0,tip+dir(h)*(l+tail)*.5,h,maxf(.05,l-tail),.72*(1-v)+.19,1.-v*v)
-    fx(1,tip+dir(h)*l,h,1.8,1.15,1.-v)
+    var length_m=minf(3.65,l+.24)*(1.-.49*smoothstep(.53,1.,v))
+    var pos=tip+dir(h)*(l-.4*length_m)
+    var basis=Basis(Vector3.UP,-h).scaled_local(Vector3(length_m,1,1.18-.36*v))
+    shots.set_instance_transform(count,Transform3D(basis,pos))
+    shots.set_instance_custom_data(count,Color(v,side+j*3.7,length_m,1.))
+    count+=1
+    fx(1,tip,h,2.7,2.2,.76*exp(-v*7))
+    fx(1,tip+dir(h)*l,h,1.5,1.2,.36*(1.-v))
     for m in (1 if economico else 4):
      var angle=h+.42*sin(j*6.7+m*8.)
      fx(0,tip+dir(angle)*(v*(1.3+m*.64))+Vector3.UP*.5*sin(PI*v),angle,.66,.18,1.-v)
+ if not final:shots.visible_instance_count=count
  mm.visible_instance_count=total
