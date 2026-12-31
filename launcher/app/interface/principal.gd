@@ -898,7 +898,7 @@ func _atualizar_linhas() -> void:
 	_rotulo_pasta.text = T("pasta_rotulo", [pasta])
 	_rotulo_pasta.tooltip_text = pasta
 	var v_jogo := versao_local if versao_local != "" else T("nao_instalado")
-	_rodape.text = T("rodape", [ProjectSettings.get_setting("application/config/version", ""), v_jogo])
+	_rodape.text = T("rodape", ["%s (%s)" % [ProjectSettings.get_setting("application/config/version", ""), Config.versao_launcher().left(7)], v_jogo])
 	_rodape.tooltip_text = T("rodape_dica", [Config.versao_launcher()])
 
 
@@ -1050,6 +1050,7 @@ func _ao_terminar_download(ok: bool, erro: String) -> void:
 			get_tree().quit()
 		else:
 			_decidir_estado()
+			_detalhe.text = e
 		return
 	_definir_estado(Estado.INSTALANDO, T("instalando_tag", [release.get("tag_name", "")]))
 	_barra.valor = 0.0

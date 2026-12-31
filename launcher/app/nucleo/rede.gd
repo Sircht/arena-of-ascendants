@@ -91,14 +91,12 @@ func tag_publica_mais_nova(repositorio: String, site := "https://github.com") ->
 	http.queue_free()
 	var resultado: int = r[0]
 	var codigo: int = r[1]
-	if resultado != HTTPRequest.RESULT_SUCCESS:
+	# max_redirects = 0: o 302 do GitHub volta como RESULT_REDIRECT_LIMIT_REACHED
+	# (12) com o Location nos cabeçalhos. Ler a tag antes de chamar de erro.
+	var tag := Versoes.tag_da_resposta_latest(resultado, codigo, r[2])
+	if tag == "" and resultado != HTTPRequest.RESULT_SUCCESS \
+			and resultado != HTTPRequest.RESULT_REDIRECT_LIMIT_REACHED:
 		return {"ok": false, "codigo": codigo, "tag": "", "erro": erro_http(resultado)}
-	var location := ""
-	for cabecalho in r[2]:
-		var linha := str(cabecalho)
-		if linha.to_lower().begins_with("location:"):
-			location = linha.substr(9).strip_edges()
-	var tag := Versoes.tag_do_location(location)
 	if tag == "":
 		return {"ok": false, "codigo": codigo, "tag": "", "erro": Textos.t("rede_codigo", [codigo])}
 	return {"ok": true, "codigo": codigo, "tag": tag, "erro": ""}
@@ -116,5 +114,7 @@ static func erro_http(resultado: int) -> String:
 			return Textos.t("rede_disco")
 		HTTPRequest.RESULT_CONNECTION_ERROR:
 			return Textos.t("rede_caiu")
+		HTTPRequest.RESULT_REDIRECT_LIMIT_REACHED:
+			return Textos.t("rede_redirecionamento")
 		_:
 			return Textos.t("rede_erro", [resultado])

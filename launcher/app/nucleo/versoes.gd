@@ -65,6 +65,22 @@ static func montar_release_canal(repositorio: String, tag: String, dados: Varian
 
 ## Tag da release pública a partir do cabeçalho Location de /releases/latest,
 ## que redireciona para /releases/tag/build-N. Sem API, sem limite por hora.
+## Tag da resposta de /releases/latest. Com max_redirects = 0 o Godot devolve
+## RESULT_REDIRECT_LIMIT_REACHED (12) no 302 do GitHub, mesmo com o Location
+## certo nos cabeçalhos: isso é a resposta esperada, não erro de rede.
+## Tratar como erro deixava o launcher em "network error (12)", Latest "?".
+static func tag_da_resposta_latest(resultado: int, codigo: int, cabecalhos: Array) -> String:
+	if codigo < 300 or codigo >= 400:
+		return ""
+	if resultado != 0 and resultado != 12:  # SUCCESS ou REDIRECT_LIMIT_REACHED
+		return ""
+	for cabecalho in cabecalhos:
+		var linha := str(cabecalho)
+		if linha.to_lower().begins_with("location:"):
+			return tag_do_location(linha.substr(9).strip_edges())
+	return ""
+
+
 static func tag_do_location(location: String) -> String:
 	var marca := "/releases/tag/"
 	var i := location.find(marca)

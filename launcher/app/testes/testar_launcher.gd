@@ -110,6 +110,14 @@ func testar_versoes() -> void:
 	checar(str(asset_hash.get("browser_download_url", "")) == "https://exemplo/zip" and int(asset_hash.get("size", 0)) == 123 and str(asset_hash.get("sha256", "")) == "abc", "manifesto do canal traz url, tamanho e hash do pacote")
 	checar(Versoes.tag_do_location("https://github.com/Sircht/arena-of-ascendants/releases/tag/build-719") == "build-719", "tag_do_location")
 	checar(Versoes.tag_do_location("https://github.com/login") == "", "tag_do_location sem tag")
+	# Regressão build-725: max_redirects = 0 devolve resultado 12 no 302 do
+	# /releases/latest e o launcher mostrava network error (12), Latest "?".
+	var cab := ["Location: https://github.com/Sircht/arena-of-ascendants/releases/tag/build-725"]
+	checar(Versoes.tag_da_resposta_latest(12, 302, cab) == "build-725", "302 com resultado 12 é a tag, não erro")
+	checar(Versoes.tag_da_resposta_latest(0, 302, cab) == "build-725", "302 com sucesso é a tag")
+	checar(Versoes.tag_da_resposta_latest(12, 200, cab) == "", "sem 3xx não há tag")
+	checar(Versoes.tag_da_resposta_latest(2, 302, cab) == "", "erro de conexão não vira tag")
+	checar(Versoes.tag_da_resposta_latest(12, 302, []) == "", "302 sem Location não há tag")
 	var cfg2 := Config.ler_json("res://config/launcher.json")
 	checar(float(Config.valor(cfg2, "github.reverificar_segundos", 0)) > 0.0, "launcher precisa reverificar atualização com a janela aberta")
 
