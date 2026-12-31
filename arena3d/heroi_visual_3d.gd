@@ -43,6 +43,7 @@ static var _cfg := {}            # data/herois_3d.json (lido uma vez)
 static var _cenas := {}          # caminho -> PackedScene ou Node (cache de modelos)
 static var forcar := {}          # classe -> caminho de GLB que passa na frente do JSON (prova rápida, prints)
 static var modo_debug := 0       # F3: 0 modelo, 1 esqueleto, 2 clay, 3 só ossos (só desenho)
+static var _mascaras_metal := {} # caminho -> Texture2D (máscara de metal dourado, decodificada uma vez)
 
 var cls := ""
 var cfg := {}                    # bloco do herói no JSON
@@ -1588,9 +1589,6 @@ func _golpe(m) -> void:
 
 
 func _virar(m, golpe: bool, correndo: bool, dt: float) -> void:
-	if m.midas_t > 0.0:
-		rotation.y = _yaw   # Midas: estatua nao gira, nem terminando o giro anterior
-		return
 	# Para onde o modelo olha (estilo arena de cima, WASD nos eixos da tela):
 	# - em combate (atacando, segurando o clique, mirando skill, bloqueando, carregando)
 	#   olha para a mira e CONTINUA olhando por JANELA_COMBATE s depois do último golpe;
@@ -1660,6 +1658,26 @@ func _material_por_shader(base: Material) -> ShaderMaterial:
 	return null
 
 
+## Máscara de metal do herói: PNG binário não sobe pelo conector de texto,
+## então ela viaja em .b64.txt ao lado e decodifica aqui, uma vez só.
+static func _mascara_metal(caminho: String) -> Texture2D:
+	if caminho == "":
+		return null
+	if _mascaras_metal.has(caminho):
+		return _mascaras_metal[caminho]
+	var tex: Texture2D = null
+	if ResourceLoader.exists(caminho):
+		tex = load(caminho)
+	else:
+		var b64 := caminho + ".b64.txt"
+		if FileAccess.file_exists(b64):
+			var img := Image.new()
+			if img.load_png_from_buffer(Marshalls.base64_to_raw(FileAccess.get_file_as_string(b64).strip_edges())) == OK:
+				img.generate_mipmaps()
+				tex = ImageTexture.create_from_image(img)
+	_mascaras_metal[caminho] = tex
+	return tex
+
 func _rework_materiais() -> void:
 	var cor: Color = COR_HEROI.get(cls, Color(0.94, 0.7, 0.29))
 	# Exposição do herói, números em data/herois_3d.json bloco luz de cada
@@ -1701,6 +1719,20 @@ func _rework_materiais() -> void:
 			m.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
 			m.metallic = 0.0
 			m.roughness = 0.85
+			# Metal dourado bem leve (data/herois_3d.json, bloco metal_dourado):
+			# a máscara marca só as partes de ouro e bronze da pintura, canal R
+			# é a força do metal e o G é o fator de rugosidade. Cor perto da
+			# atual, só um reflexo curto quando a luz passa.
+			var metal: Dictionary = cfg.get("metal_dourado", {})
+			if not metal.is_empty():
+				var mascara := _mascara_metal(str(metal.get("mascara", "")))
+				if mascara != null:
+					m.specular_mode = BaseMaterial3D.SPECULAR_SCHLICK_GGX
+					m.metallic = clampf(float(metal.get("forca", 0.45)), 0.0, 1.0)
+					m.metallic_texture = mascara
+					m.metallic_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_RED
+					m.roughness_texture = mascara
+					m.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_GREEN
 			# escuro levantado de leve: leitura no chão claro sem lavar a cor
 			var c := m.albedo_color
 			var lum := c.r * 0.3 + c.g * 0.59 + c.b * 0.11

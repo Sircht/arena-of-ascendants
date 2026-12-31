@@ -1773,6 +1773,7 @@
     "_nota": "GLB gerado por ferramentas/anthares/gerar.py (malha, pintura, rig, clipes e panos simulados). O osso fogo é a lâmina de chama da passiva: apagada some, acesa cresce por nível (heroi_visual_3d.gd, _passo_lamina_acesa). marcha é a corrida pesada do Shift.",
     "vel_ref": 120,
     "modelo": "res://assets/anthares/3d/anthares.glb",
+    "metal_dourado": {"_nota": "Reflexo bem leve so nas partes de ouro e bronze. A mascara sai do mapa de materiais da pintura (ferramentas/anthares/pintura.py: ouro, ouro velho, bronze e ouro fundo), canal R forca do metal e canal G fator de rugosidade. Trocar a mascara e trocar o .b64.txt ao lado do caminho.", "mascara": "res://assets/anthares/3d/anthares_anthares_metal.png", "forca": 0.45},
     "altura_m": 2.4,
     "altura_corpo_geo_m": 2.26,
     "giro_graus": 0.0,
