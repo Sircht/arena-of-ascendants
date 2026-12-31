@@ -1,5 +1,5 @@
 {
- "_LEIA": "Arte da aparência original de um herói na Coleção, quando não é a do herói na seleção, e o enquadramento da arte nos cartões. foco_cartao: [x, y, aproximação], x e y de 0 a 1 dizem que parte da arte fica no cartão; a chave é o id do item. 'original' vale para as aparências originais e 'padrao' para o resto. Trocar a arte de uma skin exclusiva é em data/colecao.json.",
+ "_LEIA": "Arte da aparência original de um herói na Coleção, quando não é a do herói na seleção, e o enquadramento da arte nos cartões. O rosto em foco_selecao.json tem prioridade sobre x e y. foco_cartao: [x, y, aproximação], x e y de 0 a 1 dizem que parte da arte fica no cartão; a chave é o id do item. 'original' vale para as aparências originais e 'padrao' para o resto. Trocar a arte de uma skin exclusiva é em data/colecao.json.",
  "artes_originais": {
   "aion": "res://assets/aion/cena.webp",
   "anthares": "res://assets/anthares/cena.webp",

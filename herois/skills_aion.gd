@@ -565,7 +565,7 @@ static func _areas_temporais(g, m, dt: float) -> void:
 				if t == m or t.hp <= 0.0 or not t.no_plano(m) or not g.in_shape(a, t.x, t.y, g.corpo(t)):
 					continue
 				if t.team != m.team:
-					if g.gtime >= float(t.get_meta("rugido_ate", 0.0)):
+					if t.inabalavel_t <= 0.0 and g.gtime >= float(t.get_meta("rugido_ate", 0.0)):
 						if t.frz < 0.15:
 							t.status_total["frz"] = 0.15
 						t.frz = maxf(t.frz, 0.15)   # tempo parado: renova enquanto estiver dentro

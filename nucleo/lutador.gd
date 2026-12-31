@@ -102,7 +102,9 @@ var seq_hit := -1.0            # em quantos segundos depois do set_sp o 1º golp
 var ghost_t := 0.0             # tempo até o próximo rastro (sombra) do dash
 var rage_t := 0.0              # Brom transformado (Colosso de Fúria): tempo que falta
 # poção e buffs de mapa
-var pocao_tipo := "cura"   # "cura" ou "escudo": 1 tipo por partida, escolhido no loadout
+var pocao_tipo := "cura"
+var agilidade_t := 0.0
+var inabalavel_t := 0.0
 var escudo := 0.0          # vida extra da poção de escudo / buff Égide (absorve antes da vida)
 var escudo_t := 0.0        # tempo restante do escudo
 var buff_dano_t := 0.0     # Fúria: +dano por tempo limitado

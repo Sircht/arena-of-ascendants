@@ -170,7 +170,16 @@ static func _filtro_solo(sim, falha: Callable) -> void:
 		uis.filtro = ""
 		uis.grade_scroll = uis.grade_max_scroll(sim)
 		uis.click(sim, uis.chip_rect(sim, uis.funcoes(sim).find(papel) + 1).get_center())
-		var certos: Array = sim.ORDER.filter(func(c): return str(sim.BAL[c].get("papel", "")) == papel)
+		# A classe secundaria tambem entra no filtro (ex.: Mori, Suporte/Tanque).
+		var certos: Array = []
+		for c in sim.ORDER:
+			var dado: Dictionary = sim.BAL[c]
+			var papeis = dado.get("papeis", [])
+			if papeis is Array and not papeis.is_empty():
+				if papel in papeis:
+					certos.append(c)
+			elif str(dado.get("papel", "")) == papel:
+				certos.append(c)
 		if uis.filtro != papel or uis.na_grade(sim) != certos:
 			falha.call("filtro %s da seleção solo não deixou só os heróis da função" % papel)
 			continue

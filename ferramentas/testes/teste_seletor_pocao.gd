@@ -46,7 +46,41 @@ static func rodar(sim) -> Array:
 		falha.call("aceitou uma poção que não existe")
 	if SP.guardada({}) != "cura" or SP.guardada({"pocao_escolhida": "veneno"}) != "cura" or SP.guardada({"pocao_escolhida": 3}) != "cura":
 		falha.call("configuração vazia ou estragada deveria virar cura")
-	# os números escritos na placa são os do balance.json
+	var menu := SP.new()
+	var area := UIS.area_pocao()
+	if not menu.clicar(g, area, area.get_center()) or not menu.aberto:
+		falha.call("clique no frasco não abriu o seletor")
+	if not menu.clicar(g, area, Vector2.ZERO) or menu.aberto or g.net.enviados.size() != 1:
+		falha.call("clique fora deve só fechar o seletor")
+	menu.clicar(g, area, area.get_center())
+	menu.clicar(g, area, menu.opcao(area, 0).get_center())
+	if menu.aberto or g.my_pocao != "cura" or g.net.enviados.size() != 2:
+		falha.call("escolha pela janela não sincronizou uma única vez")
+	menu.clicar(g, area, area.get_center())
+	if not menu.tecla_menu(g, KEY_ESCAPE) or menu.aberto:
+		falha.call("Esc não fechou a janela")
+	var sala := preload("res://interface/tela_selecao.gd").new(g)
+	sala.size = Vector2(1280, 720)
+	sala.recalcular()
+	var clique := InputEventMouseButton.new()
+	clique.button_index = MOUSE_BUTTON_LEFT
+	clique.pressed = true
+	var faixa := sala._area_pocao()
+	clique.position = faixa.get_center()
+	sala._gui_input(clique)
+	clique.position = sala.menu_pocao.opcao(faixa, 1).get_center()
+	sala._gui_input(clique)
+	if sala.menu_pocao.aberto or g.my_pocao != "escudo" or g.net.enviados.size() != 3:
+		falha.call("seleção na sala não enviou a mudança de poção uma única vez")
+	for i in SP.TIPOS.size():
+		var id: String = SP.TIPOS[i]
+		clique.position = faixa.get_center()
+		sala._gui_input(clique)
+		clique.position = sala.menu_pocao.opcao(faixa, i).get_center()
+		sala._gui_input(clique)
+		if g.my_pocao != id or SP.guardada(g.settings) != id or g.net.enviados.back() != ["pocao", id]:
+			falha.call("falha ao selecionar, salvar ou enviar " + id)
+	sala.free()
 	var pc: Dictionary = sim.BAL["pocao"]
 	if not SP.efeito(g, "cura").contains("%d%%" % roundi(float(pc["cura_pct"]) * 100.0)) \
 			or not SP.efeito(g, "escudo").contains("%d%%" % roundi(float(pc["escudo_pct"]) * 100.0)):

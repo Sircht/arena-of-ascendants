@@ -103,7 +103,7 @@ static func _arte(g, it: Dictionary, tela: Rect2) -> void:
 		return
 	if _cat == "skins" and tex != null and tex.get_width() > tex.get_height():
 		# cena inteira: cobre a tela, cortando a sobra, sem deformar
-		PALCO.cena(g, tex, tela, tela.get_center().x)
+		PALCO.cena(g, tex, tela, tela.get_center().x, 1.0, MINI.rosto(arte, Vector2(0.5, 0.3)))
 		return
 	PALCO.SPL.luz(g, centro, 230.0, Color(cor, 0.16))
 	if _cat == "skins":
