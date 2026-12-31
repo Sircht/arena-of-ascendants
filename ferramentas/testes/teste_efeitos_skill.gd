@@ -279,6 +279,10 @@ static func _distorcao(sim, p: Array) -> void:
 		for pedido in sim.fx.skills.fila_visual:
 			if str(pedido["c"].get("cena", "")).ends_with("distorcao_impacto.tscn"):
 				achou = int(pedido["c"]["formato_distorcao"])
+				if float(pedido["c"]["tamanho_m"]) > 1.2:
+					p.append("Distorção: %s desproporcional, tamanho_m %s" % [caso[0], str(pedido["c"]["tamanho_m"])])
+				if caso[0] != "daiken/onda" and Vector2(float(pedido["x"]) - alvo.x, float(pedido["y"]) - alvo.y).length() < 10.0:
+					p.append("Distorção: %s grudada no centro do alvo" % caso[0])
 		if achou != int(caso[1]):
 			p.append("Distorção: %s devia sair no formato %d, saiu %d" % [caso[0], caso[1], achou])
 	sim.fx.skills.fila_visual.clear()
