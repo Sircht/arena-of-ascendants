@@ -1243,7 +1243,7 @@
       },
       "giro": {
         "clipe": "ult_giro",
-        "velocidade": 2.3,
+        "velocidade": 1.15,
         "impacto": 0.0,
         "loop": true
       }
