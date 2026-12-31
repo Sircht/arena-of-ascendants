@@ -1311,6 +1311,8 @@
     "AGILIDADE": "AGILITY",
     "PURIFICAÇÃO": "CLEANSE",
     "INABALÁVEL": "UNSTOPPABLE",
+    "MIDAS": "MIDAS",
+    "Petrificado em ouro por %s s": "Turned to gold for %s s",
     "+%d%% mov. por %d s": "+%d%% speed for %d s",
     "Remove controles": "Clears disables",
     "Imune a controle por %d s": "CC immunity for %d s",

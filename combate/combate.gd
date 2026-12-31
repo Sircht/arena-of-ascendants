@@ -490,6 +490,7 @@ static func morte(g, alvo, atacante) -> void:
 	t.buff_dano_t = 0.0
 	t.agilidade_t = 0.0
 	t.inabalavel_t = 0.0
+	t.midas_t = 0.0
 	t.buff_vel_t = 0.0
 	t.regen = 0.0
 	t.regen_t = 0.0

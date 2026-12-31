@@ -105,6 +105,7 @@ var rage_t := 0.0              # Brom transformado (Colosso de Fúria): tempo qu
 var pocao_tipo := "cura"
 var agilidade_t := 0.0
 var inabalavel_t := 0.0
+var midas_t := 0.0            # pocao de Midas: petrificado em ouro, frame congelado
 var escudo := 0.0          # vida extra da poção de escudo / buff Égide (absorve antes da vida)
 var escudo_t := 0.0        # tempo restante do escudo
 var buff_dano_t := 0.0     # Fúria: +dano por tempo limitado

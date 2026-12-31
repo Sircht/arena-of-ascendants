@@ -10,10 +10,47 @@
     "fumaca": "5a4048"
   },
   "modelos": {
-    "boca_direita": {"tipo": "sprite", "forma": "chama", "plano": "chao", "giro": -90, "frente_m": 1.45, "altura_m": 1.3, "tamanho_m": 1.7, "vida": 0.16, "entra": 0.0, "sai": 0.35, "ordem": 2, "cor": "@principal", "nucleo": "@nucleo"},
-    "aro_fogo": {"usa": "muro_fogo", "vida": 0.6},
-    "espiral": {"tipo": "sprite", "forma": "arco_chama", "plano": "chao", "segue": true, "bracos": 2, "arco_graus": 130, "varre": 0.0, "tamanho_m": 4.4, "altura_m": 1.0, "vida": 0.6, "giro_sorteado": true, "gira_graus_s": 260, "entra": 0.0, "sai": 0.6, "cor": "@principal", "nucleo": "@nucleo"},
-    "coroa_fogo": {"usa": "muro_fogo", "muro_m": 1.0},
+    "boca_direita": {
+      "tipo": "sprite",
+      "forma": "chama",
+      "plano": "chao",
+      "giro": -90,
+      "frente_m": 1.45,
+      "altura_m": 1.3,
+      "tamanho_m": 1.7,
+      "vida": 0.16,
+      "entra": 0.0,
+      "sai": 0.35,
+      "ordem": 2,
+      "cor": "@principal",
+      "nucleo": "@nucleo"
+    },
+    "aro_fogo": {
+      "usa": "muro_fogo",
+      "vida": 0.6
+    },
+    "espiral": {
+      "tipo": "sprite",
+      "forma": "arco_chama",
+      "plano": "chao",
+      "segue": true,
+      "bracos": 2,
+      "arco_graus": 130,
+      "varre": 0.0,
+      "tamanho_m": 4.4,
+      "altura_m": 1.0,
+      "vida": 0.6,
+      "giro_sorteado": true,
+      "gira_graus_s": 260,
+      "entra": 0.0,
+      "sai": 0.6,
+      "cor": "@principal",
+      "nucleo": "@nucleo"
+    },
+    "coroa_fogo": {
+      "usa": "muro_fogo",
+      "muro_m": 1.0
+    },
     "faisca_fogo": {
       "usa": "faiscas",
       "quantidade": 7,
@@ -52,7 +89,26 @@
       "cor": "@fumaca:0.45",
       "importancia": "enfeite"
     },
-    "rajada": {"tipo": "sprite", "forma": "arco_chama", "plano": "chao", "segue": true, "arco_graus": 360, "r0": 0.22, "r1": 0.70, "largura_faixa": 0.24, "tamanho_m": 11.6, "altura_m": 0.9, "vida": 0.34, "giro_sorteado": true, "entra": 0.0, "sai": 0.45, "ordem": 1, "cor": "@principal", "nucleo": "@nucleo", "importancia": "essencial"}
+    "rajada": {
+      "tipo": "sprite",
+      "forma": "arco_chama",
+      "plano": "chao",
+      "segue": true,
+      "arco_graus": 360,
+      "r0": 0.22,
+      "r1": 0.7,
+      "largura_faixa": 0.24,
+      "tamanho_m": 11.6,
+      "altura_m": 0.9,
+      "vida": 0.34,
+      "giro_sorteado": true,
+      "entra": 0.0,
+      "sai": 0.45,
+      "ordem": 1,
+      "cor": "@principal",
+      "nucleo": "@nucleo",
+      "importancia": "essencial"
+    }
   },
   "skills": {
     "tiro_d": {
@@ -210,12 +266,38 @@
     "brasa_explode": {
       "nome": "Brasa explode em área",
       "impacto": [
-          {"usa": "onda_chao", "ancora": "ponto", "vida": 0.4},
-        {"usa": "coroa_fogo", "ancora": "ponto", "tamanho_raios": 1.0},
-        {"usa": "estouro_2d", "ancora": "ponto", "tamanho_m": 2.4},
-        {"usa": "brasas", "ancora": "ponto", "quantidade": 8},
-        {"tipo": "som", "som": "vorana_explode", "ancora": "ponto", "vol_db": -2, "tom_varia": 0.04},
-        {"tipo": "tremor", "forca": 3.0, "pausa_s": 0.03}
+        {
+          "usa": "onda_chao",
+          "ancora": "ponto",
+          "vida": 0.4
+        },
+        {
+          "usa": "coroa_fogo",
+          "ancora": "ponto",
+          "tamanho_raios": 1.0
+        },
+        {
+          "usa": "estouro_2d",
+          "ancora": "ponto",
+          "tamanho_m": 2.4
+        },
+        {
+          "usa": "brasas",
+          "ancora": "ponto",
+          "quantidade": 8
+        },
+        {
+          "tipo": "som",
+          "som": "vorana_explode",
+          "ancora": "ponto",
+          "vol_db": -2,
+          "tom_varia": 0.04
+        },
+        {
+          "tipo": "tremor",
+          "forca": 3.0,
+          "pausa_s": 0.03
+        }
       ]
     },
     "e": {
@@ -304,57 +386,15 @@
       "nome": "Pião de Fogo: um dash girando",
       "preparo": [
         {
-          "usa": "espiral",
-          "tamanho_m": 5.2,
-          "vida": 0.42,
-          "gira_graus_s": 620
-        },
-        {
-          "tipo": "rastro",
-          "ancora": "osso",
-          "osso": "hand.R",
-          "base": [
-            0,
-            0.05,
-            0
-          ],
-          "ponta": [
-            0.12,
-            -0.28,
-            0
-          ],
-          "cauda_s": 0.22,
-          "vida": 0.42,
-          "cor": "@principal",
-          "nucleo": "@nucleo",
-          "importancia": "essencial"
-        },
-        {
-          "tipo": "rastro",
-          "ancora": "osso",
-          "osso": "hand.L",
-          "base": [
-            0,
-            0.05,
-            0
-          ],
-          "ponta": [
-            -0.12,
-            -0.28,
-            0
-          ],
-          "cauda_s": 0.22,
-          "vida": 0.42,
-          "cor": "@principal",
-          "nucleo": "@nucleo",
-          "importancia": "normal"
-        },
-        {
-          "usa": "poeira_2d",
-          "tamanho_m": 2.0,
+          "tipo": "cena",
+          "cena": "res://ember_r/piao.tscn",
+          "ancora": "dono",
+          "segue": true,
+          "importancia": "essencial",
           "vida": 0.4,
-          "cor": "@poeira:0.6",
-          "importancia": "enfeite"
+          "tamanho_m": 1,
+          "cor": "@principal",
+          "nucleo": "@nucleo"
         },
         {
           "tipo": "som",
@@ -373,20 +413,6 @@
       "nome": "Pião de Fogo: uma batida da rajada em volta",
       "preparo": [
         {
-          "usa": "rajada"
-        },
-        {
-          "usa": "brasas",
-          "quantidade": 6,
-          "espalha_m": 1.8,
-          "altura_m": 0.6
-        },
-        {
-          "usa": "luz_golpe",
-          "energia": 1.6,
-          "vida": 0.14
-        },
-        {
           "tipo": "som",
           "som": "vorana_tiro",
           "vol_db": -3,
@@ -397,7 +423,8 @@
       "acerto": [
         {
           "usa": "estouro_2d",
-          "tamanho_m": 1.4
+          "tamanho_m": 0.76,
+          "vida": 0.105
         },
         {
           "tipo": "som",
@@ -422,12 +449,22 @@
         }
       ],
       "impacto": [
-          {"usa": "onda_chao", "ancora": "ponto", "vida": 0.4},
-        {"usa": "coroa_fogo", "ancora": "ponto", "tamanho_raios": 1.0, "vida": 0.7, "muro_m": 1.7},
-        {"usa": "aro_fogo", "tamanho_raios": 0.62, "atraso": 0.05, "cor": "@vermelho", "importancia": "normal"},
-        {"usa": "faisca_fogo", "ancora": "ponto", "quantidade": 20, "direcao": [0, 0.6, 0], "abertura_graus": 85},
-        {"usa": "luz_golpe", "energia": 3.0},
-        {"tipo": "tremor", "forca": 5.0, "pausa_s": 0.04}
+        {
+          "tipo": "cena",
+          "cena": "res://ember_r/final.tscn",
+          "ancora": "ponto",
+          "segue": false,
+          "importancia": "essencial",
+          "vida": 0.55,
+          "tamanho_m": 1,
+          "cor": "@principal",
+          "nucleo": "@nucleo"
+        },
+        {
+          "tipo": "tremor",
+          "forca": 5,
+          "pausa_s": 0.04
+        }
       ],
       "acerto": [
         {
@@ -496,7 +533,11 @@
     "trilha": {
       "nome": "Trilha que queima depois do dash",
       "impacto": [
-        {"usa": "brasas", "ancora": "ponto", "quantidade": 5}
+        {
+          "usa": "brasas",
+          "ancora": "ponto",
+          "quantidade": 5
+        }
       ],
       "acerto": [
         {

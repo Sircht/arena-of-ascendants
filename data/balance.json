@@ -154,7 +154,9 @@
     "inabalavel_duracao": 4.0,
     "inabalavel_recarga": 45.0,
     "escudo_pct": 0.30,
-    "escudo_duracao": 3.0
+    "escudo_duracao": 3.0,
+    "midas_duracao": 2.5,
+    "midas_recarga": 60.0
   },
   "buffs": {
     "pontos": [

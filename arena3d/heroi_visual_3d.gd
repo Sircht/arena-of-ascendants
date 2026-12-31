@@ -60,6 +60,8 @@ static var _contornos: Array = []
 var _sinal: MeshInstance3D
 var _camada_status: Material
 var _brilho: StandardMaterial3D  # camada branca do "piscar ao levar dano"
+var _midas_mat: ShaderMaterial  # pocao de Midas: ouro sobre o modelo, frame congelado
+var _midas_vestido := false
 var clipe := ""                  # animação tocando agora
 var estado := ""                 # nome lógico (idle, run, golpe:atk1...) — usado nos testes
 var velocidade := 1.0            # velocidade do clipe atual
@@ -1165,6 +1167,8 @@ func sincronizar(m, sim, dt: float) -> void:
 	# 1) qual animação (mesma prioridade do sprite_name do main.gd)
 	if m.hp <= 0.0:
 		_tocar("die", _nome_clipe("die"), false, 1.0, MISTURA)
+	elif m.midas_t > 0.0:
+		pass   # Midas: mantem o clipe e o frame exatos de quando usou, petrificado
 	elif m.stun > 0.0 or m.frz > 0.0:
 		_tocar("stun", _nome_clipe("stun"), false, 1.0, MISTURA)
 	elif m.flash > 0.0 and not m.blk and not golpe and not correndo and m.dash <= 0.0 and m.ch <= 0.0 and _nome_clipe("hurt") != "" and estado != "hurt":
@@ -1229,7 +1233,7 @@ func sincronizar(m, sim, dt: float) -> void:
 	# 2) para onde olha
 	_virar(m, golpe, correndo, dt)
 	# 3) relógio: hitstop e congelado param a pose (a simulação também para)
-	var parado: bool = m.frz > 0.0 or (sim != null and sim.fx != null and float(sim.fx.hitstop) > 0.0)
+	var parado: bool = m.frz > 0.0 or m.midas_t > 0.0 or (sim != null and sim.fx != null and float(sim.fx.hitstop) > 0.0)
 	ap.advance(0.0 if parado else dt)
 	pernas_vivas.passo(0.0 if parado else dt, estado, Vector2(m.vx, m.vy) / PPM, _yaw)
 	_acender_brasa()
@@ -1247,6 +1251,8 @@ func sincronizar(m, sim, dt: float) -> void:
 	else:
 		_brilho.albedo_color = Color(1, 1, 1, _brilho.albedo_color.a)
 	var transp := 0.45 if m.inv > 0.0 else 0.0
+	if m.midas_t > 0.0:
+		transp = 0.0   # estatua de ouro e solida, nao pisca de invulneravel
 	if m.invis_t > 0.0:
 		# invisível: inimigo nem desenha o corpo (seen_by). Você e aliados veem
 		# silhueta translúcida tingida de ciano, leitura imediata do estado.
@@ -1311,6 +1317,25 @@ func sincronizar(m, sim, dt: float) -> void:
 	if cls == "atlas" and _atlas_escudos != null:
 		_atlas_escudos.definir_visivel_no_fog(true)
 		_atlas_escudos.set_charges(0 if m.hp <= 0.0 else mini(3, int(m.atlas_placas)))
+
+
+	# Pocao de Midas: ouro sobe em 0,35 s, petrifica, quebra nos ultimos 0,4 s.
+	if m.midas_t > 0.0 and m.hp > 0.0:
+		if _midas_mat == null:
+			_midas_mat = ShaderMaterial.new()
+			_midas_mat.shader = preload("res://arena3d/midas_ouro.gdshader")
+		var decorrido := 2.5 - m.midas_t
+		_midas_mat.set_shader_parameter("altura_frente", lerpf(-0.15, 3.55, clampf(decorrido / 0.35, 0.0, 1.0)))
+		_midas_mat.set_shader_parameter("quebra", clampf((0.4 - m.midas_t) / 0.4, 0.0, 1.0))
+		_midas_mat.set_shader_parameter("pulso", 0.45 + 0.35 * sin(decorrido * 4.4))
+		_midas_mat.set_shader_parameter("tempo", decorrido)
+		for mi in malhas:
+			(mi as MeshInstance3D).material_overlay = _midas_mat
+		_midas_vestido = true
+	elif _midas_vestido:
+		_midas_vestido = false
+		for mi in malhas:
+			(mi as MeshInstance3D).material_overlay = _brilho
 
 
 # Gravion: cada lâmina cravada no chão some do leque nas costas e volta a crescer quando ele a recebe.

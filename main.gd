@@ -4709,6 +4709,7 @@ func _passo_lutador(m: Fighter, dt: float) -> void:
 		m.buff_dano_t = maxf(0.0, m.buff_dano_t - dt)
 	m.agilidade_t = maxf(0.0, m.agilidade_t - dt)
 	m.inabalavel_t = maxf(0.0, m.inabalavel_t - dt)
+	m.midas_t = maxf(0.0, m.midas_t - dt)
 	if m.buff_vel_t != 0.0:
 		m.buff_vel_t = maxf(0.0, m.buff_vel_t - dt)
 	if m.regen_t != 0.0:
