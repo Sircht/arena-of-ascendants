@@ -28,8 +28,10 @@ void vertex(){
  if(pontas > .5){
   float a=UV.x*TAU;
   float w=sin(a*2.-TIME*12.)+.49*sin(a*5.+TIME*16.);
-  VERTEX.x+=w*(.092+.21*VERTEX.y)-.32*VERTEX.y;
-  VERTEX.y*=1.+.24*w;
+  // A faixa frontal segue o arco da malha. Só a cauda oscila.
+  float cauda = smoothstep(.16, 1., VERTEX.y);
+  VERTEX.x += .302*w*cauda - .32*VERTEX.y;
+  VERTEX.y *= 1.+.24*w*cauda;
  }
 }
 
@@ -49,11 +51,19 @@ void fragment() {
 	float forma = smoothstep(0.10, 0.15, corpo);
 	vec3 c = mix(borda, meio, smoothstep(0.22, 0.28, corpo));
 	c = mix(c, nucleo, smoothstep(0.62, 0.70, corpo));
-	float fio = 1.0 - smoothstep(0.02, 0.075, abs(alto - 0.11 - 0.045 * n));
+
 	if(pontas > .5){
 		c=mix(vec3(.36,.001,.016),vec3(1.,.009,.008),smoothstep(.16,.29,corpo));
 		c=mix(c,vec3(1.,.14,.015),smoothstep(.42,.61,corpo));
-		c=mix(c,nucleo,max(.68*fio,smoothstep(.94,1.12,corpo)));
+		c=mix(c,nucleo,smoothstep(.94,1.12,corpo));
+		float ponta = smoothstep(0.,.22,min(UV.x,1.-UV.x));
+		float frente = alto / max(.015,ponta);
+		float faixa = 1.-smoothstep(.10,.19,frente);
+		float fio = 1.-smoothstep(.022,.052,abs(frente-.069));
+		vec3 arco = mix(vec3(.93,.012,.006),vec3(1.,.29,.026),smoothstep(.0,.045,frente));
+		c=mix(c,mix(arco,vec3(1.,.93,.65),fio),faixa);
+		lado=max(lado,faixa*smoothstep(0.,.08,min(UV.x,1.-UV.x)));
+		forma=max(forma,faixa);
 	}
 	ALBEDO = c;
 	ALPHA = forma * forca * lado;
