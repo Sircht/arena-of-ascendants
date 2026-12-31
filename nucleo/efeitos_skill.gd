@@ -316,7 +316,7 @@ func _soltar(g, ev: Dictionary, c: Dictionary, fase: String) -> void:
 		"som":
 			_som(g, ev, c, x, y, 0.0, fase)
 		"tremor":
-			_tremor(g, m, c, x, y)
+			_tremor(g, ev, c, fase, x, y)
 		_:
 			var ang := float(o.get("angulo", m.f if m != null else 0.0))
 			if fase == "acerto" and alvo != null and m != null and alvo != m:
@@ -394,16 +394,64 @@ func _som(g, ev: Dictionary, c: Dictionary, x: float, y: float, extra_db: float,
 	g.sfx.bias = bias
 
 
-func _tremor(g, m, c: Dictionary, x: float, y: float) -> void:
+func _tremor(g, ev: Dictionary, c: Dictionary, fase: String, x: float, y: float) -> void:
 	if g == null or g.P.is_empty():
 		return
+	var m = ev["m"]
 	var d := Vector2(x - g.P[0].x, y - g.P[0].y).length() / 24.0
 	var alcance := float(c.get("alcance_m", 9.0))
 	if d >= alcance:
 		return
 	var f := float(c.get("forca", 4.0)) * (1.0 - d / alcance) * (1.0 if m == g.P[0] else 0.6)
 	g.fx.tremor_local(minf(f, limite("tremor_max", 9.0)))
-	# pausa curtinha do golpe: só para quem está na briga, e só onde a luta é simulada
-	var pausa := minf(float(c.get("pausa_s", 0.0)), limite("pausa_max_s", 0.07))
-	if pausa > 0.0 and not g.net.is_client_match() and (m == g.P[0] or d < 3.0):
-		g.fx.stop(pausa)
+	# impacto sem hitstop: onde a receita pedia pausa_s, entra distorção com a mesma
+	# quantidade do prisma da Aurelia, no formato, tamanho, direção e duração da skill.
+	# A Aurelia já tem o prisma dela nas receitas, não duplica.
+	var pausa := float(c.get("pausa_s", 0.0))
+	if pausa <= 0.0 or str(ev["chave"]).begins_with("aurelia/"):
+		return
+	_distorcao_impacto(ev, fase, pausa, x, y)
+
+
+# formato pelo desenho da própria skill: anel e explosão viram círculo, corte vira arco,
+# projétil vira linha, leque vira cone, mordida e centelha viram ponto.
+const DISTORCAO_LINHA := ["sirius/q", "sirius/cacada", "tekton/prisma", "solenne/q", "solenne/s",
+	"vorana/q", "gravion/lanca", "gravion/e", "anthares/e", "daiken/q1"]
+const DISTORCAO_CONE := ["daiken/onda", "solenne/r", "anthares/q", "ves/sombra"]
+const DISTORCAO_PONTO := ["sirius/centelha", "sirius/presas", "sirius/presas_juntas", "sirius/estouro"]
+
+
+func _distorcao_impacto(ev: Dictionary, fase: String, pausa: float, x: float, y: float) -> void:
+	var m = ev["m"]
+	var alvo = ev.get("alvo")
+	var o: Dictionary = ev["o"]
+	var chave := str(ev["chave"])
+	var formato := 1   # arco de corte, o acerto corpo a corpo comum
+	if chave in DISTORCAO_LINHA:
+		formato = 2
+	elif chave in DISTORCAO_CONE:
+		formato = 3
+	elif chave in DISTORCAO_PONTO:
+		formato = 4
+	elif fase != "acerto":
+		formato = 0   # impacto e saída de área: círculo da explosão
+	# tamanho acompanha a maior camada visual da mesma fase, sem passar do raio da skill
+	var tam := 0.0
+	for irma in ev["r"][fase]:
+		if str(irma.get("tipo", "")) in ["anel", "muro"]:
+			formato = 0
+		tam = maxf(tam, float(irma.get("tamanho_m", 0.0)))
+	var raio_m := float(o.get("raio_px", 72.0)) / 24.0
+	if tam <= 0.0:
+		tam = raio_m * 2.0
+	tam = clampf(tam, 1.6, maxf(2.4, raio_m * 2.2))
+	var ang := float(o.get("angulo", m.f if m != null else 0.0))
+	if fase == "acerto" and alvo != null and m != null and alvo != m:
+		ang = atan2(alvo.y - m.y, alvo.x - m.x)
+	_enfileirar({"c": {"tipo": "cena", "cena": "res://assets/efeitos/distorcao_impacto.tscn",
+			"formato_distorcao": formato, "tamanho_m": tam,
+			"altura_m": 0.45 if fase == "acerto" else 0.12, "importancia": "essencial"},
+		"m": m, "alvo": alvo, "x": x, "y": y, "ang": ang, "ancora": "ponto",
+		"raio_px": float(o.get("raio_px", 72.0)), "escala": float(ev["r"]["escala"]),
+		"intensidade": 1.0, "chave": chave, "fase": fase, "ativa": 0.0,
+		"vida": clampf(0.2 + pausa * 2.0, 0.2, 0.4)})

@@ -27,6 +27,7 @@ static func rodar(sim) -> Array:
 	_niveis_e_cancelar(sim, p)
 	_variante(p)
 	_rede(sim, p)
+	_distorcao(sim, p)
 	_desenho(sim, p)
 	sim.P = P_antes
 	sim.fx = fx_antes
@@ -256,4 +257,39 @@ static func _desenho(sim, p: Array) -> void:
 	sim.DT = dt_antes
 	m.hp = hp
 	cena.free()
+	_nova_fx(sim)
+
+
+# impacto sem hitstop: pausa_s da receita vira distorção no formato da skill
+static func _distorcao(sim, p: Array) -> void:
+	_nova_fx(sim)
+	var m = sim.P[0]
+	var alvo = sim.P[1]
+	m.hp = m.maxhp
+	alvo.hp = alvo.maxhp
+	var casos := [["war/basico1", 1], ["sirius/q", 2], ["daiken/onda", 3], ["sirius/centelha", 4]]
+	for caso in casos:
+		sim.fx.skills.fila_visual.clear()
+		if caso[0] == "daiken/onda":
+			sim.fx.skill(caso[0], m, {"impacto": 0.0, "x": alvo.x, "y": alvo.y, "raio_px": 90.0})
+		else:
+			sim.fx.skill_acerto(caso[0], m, alvo)
+		sim.fx.skills.passo(sim, 1.0 / 30.0)
+		var achou := -1
+		for pedido in sim.fx.skills.fila_visual:
+			if str(pedido["c"].get("cena", "")).ends_with("distorcao_impacto.tscn"):
+				achou = int(pedido["c"]["formato_distorcao"])
+		if achou != int(caso[1]):
+			p.append("Distorção: %s devia sair no formato %d, saiu %d" % [caso[0], caso[1], achou])
+	sim.fx.skills.fila_visual.clear()
+	sim.fx.skill("exemplo/area", m, {"impacto": 0.0, "x": m.x, "y": m.y, "raio_px": 90.0})
+	sim.fx.skills.passo(sim, 1.0 / 30.0)
+	var circulo := false
+	for pedido in sim.fx.skills.fila_visual:
+		if str(pedido["c"].get("cena", "")).ends_with("distorcao_impacto.tscn") and int(pedido["c"]["formato_distorcao"]) == 0:
+			circulo = true
+	if not circulo:
+		p.append("Distorção: explosão de área devia sair em círculo")
+	if sim.fx.hitstop > 0.0:
+		p.append("Distorção: hitstop voltou, pausa de %s s" % str(sim.fx.hitstop))
 	_nova_fx(sim)

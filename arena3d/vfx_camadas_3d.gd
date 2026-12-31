@@ -241,6 +241,8 @@ func _criar(c: Dictionary, p: Dictionary, meu: bool) -> Dictionary:
 				e["no"].cores(c.get("cor", Color.WHITE), c.get("nucleo", Color.WHITE))
 			if e["no"].has_method("inimigo"):   # cena com cor de perigo quando o dono é do outro time
 				e["no"].inimigo(p["m"] != null and p["m"].team != _cena.sim.visao_time())
+			if e["no"].has_method("configurar"):   # cena que recebe os números da camada (formato etc.)
+				e["no"].configurar(c)
 			add_child(e["no"])
 			e["ativa"] = float(p.get("ativa", 0.0))
 		_:
