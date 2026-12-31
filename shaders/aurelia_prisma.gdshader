@@ -4,6 +4,7 @@ render_mode unshaded, blend_mix, depth_draw_never, cull_disabled, shadows_disabl
 uniform sampler2D tela : hint_screen_texture, repeat_disable, filter_linear;
 uniform float idade = 0.0;
 uniform bool maca = false;
+uniform bool converge = false;
 // Controles independentes em pixels de referência a 720p.
 uniform float refracao_px : hint_range(0.0, 30.0) = 16.0;
 uniform float dispersao_px : hint_range(0.0, 3.0) = 0.75;
@@ -20,6 +21,7 @@ void fragment() {
 	float k = clamp(idade / (maca ? 0.45 : 1.0), 0.0, 1.0);
 	float abre = k * (2.0 - k);
 	float raio = maca ? mix(0.38, 1.0, abre) : mix(0.12, 0.94, abre);
+	if (converge) { raio = mix(0.94, 0.12, abre); }
 	float x = (d - raio) / 0.38;
 	if (abs(x) >= 1.0 || d >= 1.0 || d < 0.001) { discard; }
 
@@ -30,6 +32,8 @@ void fragment() {
 	if (faixa < 0.001) { discard; }
 
 	float pulso = smoothstep(0.0, 0.09, idade) * (1.0 - smoothstep(0.36, maca ? 0.66 : 1.0, idade));
+	// Q: aos 70 ms a onda chega à borda da coluna (raio 0.62) com força máxima.
+	if (converge) { pulso = smoothstep(0.0, 0.21875, idade) * (1.0 - smoothstep(0.36, 1.0, idade)); }
 	vec2 passo = normalize(radial) / VIEWPORT_SIZE * clamp(VIEWPORT_SIZE.y / 720.0, 0.75, 2.0);
 	// A onda desloca a imagem inteira. Só as bordas de contraste separam as cores.
 	float peso = faixa * pulso * smoothstep(0.0, 0.22, d);

@@ -2,6 +2,7 @@ extends MeshInstance3D
 # A captura contém só os opacos. Desenhar antes dos avisos e da luz das skills.
 const PRISMA := preload("res://shaders/aurelia_prisma.gdshader")
 @export var maca := false
+@export var converge := false
 var _mat := ShaderMaterial.new()
 
 
@@ -9,6 +10,7 @@ func _ready() -> void:
 	_mat.shader = PRISMA
 	_mat.render_priority = -100
 	_mat.set_shader_parameter("maca", maca)
+	_mat.set_shader_parameter("converge", converge)
 	material_override = _mat
 
 

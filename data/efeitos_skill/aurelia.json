@@ -270,7 +270,7 @@
     }
    ],
    "impacto": [
-    {"usa": "prisma", "ancora": "ponto", "atraso": 0.07, "vida": 0.28, "tamanho_raios": 0.5},
+    {"usa": "prisma", "cena": "res://assets/aurelia/efeitos/prisma_q.tscn", "ancora": "ponto", "vida": 0.32, "tamanho_raios": 0.5},
     {
      "usa": "onda_chao",
      "ancora": "ponto"
