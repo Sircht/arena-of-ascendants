@@ -213,6 +213,18 @@ static func _luta(sim, falha: Callable) -> void:
 			vistos.append([sim.walls.size(), w["hp"], w["t"], w["r"], sim.proj[0]["dmg"], sim.proj[0]["r"], sim.proj[0]["rng"]])
 	if vistos.size() == 2 and vistos[0] != vistos[1]:
 		falha.call("a skin mudou números da luta: %s e %s" % vistos)
+	# Trocar de heroi no Dojo nao herda a skin da fase anterior: vale a equipada,
+	# para modelo e efeito sairem juntos com a Coveiro Espectral.
+	var guarda: Array = [sim.P[0], sim.my_cls, sim.skin_solo, sim.prof]
+	sim.prof = {"equip": {"skin_mag": ITEM}}
+	sim.skin_solo = ""
+	sim.swap_hero("mag")
+	if Skins.na_luta(sim, sim.P[0]) != "espectral":
+		falha.call("trocar para o Boreas no Dojo nao vestiu a skin equipada")
+	sim.P[0] = guarda[0]
+	sim.my_cls = guarda[1]
+	sim.skin_solo = guarda[2]
+	sim.prof = guarda[3]
 	var no = LAPIDES.new()
 	no.sincronizar(sim.walls, func(x, y): return Vector3(x, 0, y) / 24.0, 0.03)
 	var mat_lapide := no._mm.mesh.surface_get_material(0) as ShaderMaterial

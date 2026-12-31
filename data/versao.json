@@ -2,8 +2,12 @@
   "explicacao": "Fonte unica da versao e do nome da release. Avancar versao a cada release publica. Atualizar codinome e destaques a cada frente que entrar na main, para a release nao anunciar destaque velho.",
   "versao": "0.1.86-alpha",
   "build": "",
-  "codinome": "Magnus V5, Launcher que atualiza, Aurelia prisma, Midas, Ember V8, Boreas Coveiro e Anthares",
+  "codinome": "Tiros da Ember com impacto, Impacto contido, retrato do Sirius e Boreas Coveiro inteiro, Magnus V5, Launcher que atualiza, Aurelia prisma, Midas, Ember V8, Boreas Coveiro e Anthares",
   "destaques": [
+    "Ember: tiros maiores, com rastro e acerto fortes nas duas maos",
+    "Distorcao de impacto nasce no ponto do golpe, no formato da skill e em tamanho contido, sem deformar o personagem inteiro",
+    "Retrato do Sirius na fileira de personagens mostra rosto e busto no mesmo padrao dos outros herois",
+    "Boreas Coveiro Espectral: trocar de heroi no Dojo veste modelo e efeito da skin juntos",
     "Magnus V5: kit completo com ruptura magmatica ligado no combate",
     "Launcher volta a conferir e baixar atualizacao sem estourar o limite do GitHub",
     "Aurelia: distorcao e aberracao cromatica no Q, maça, E, Shift e ult",

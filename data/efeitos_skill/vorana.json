@@ -16,7 +16,10 @@
       "altura_m": 0.0,
       "tamanho_m": 0.38,
       "vida": 0.085,
-      "escala": [1.0, 0.35],
+      "escala": [
+        1.0,
+        0.35
+      ],
       "entra": 0.0,
       "sai": 0.15,
       "segue": true
@@ -139,17 +142,17 @@
       "acerto": [
         {
           "usa": "estouro_2d",
-          "tamanho_m": 0.86,
-          "vida": 0.12
+          "tamanho_m": 1.25,
+          "vida": 0.16
         },
         {
           "usa": "faisca_fogo",
-          "quantidade": 3
+          "quantidade": 7
         },
         {
           "tipo": "som",
           "som": "vorana_acerto",
-          "vol_db": -6,
+          "vol_db": -4,
           "tom_varia": 0.05
         }
       ]
@@ -166,6 +169,23 @@
           "som": "vorana_tiro",
           "vol_db": -5,
           "tom": 1.08,
+          "tom_varia": 0.05
+        }
+      ],
+      "acerto": [
+        {
+          "usa": "estouro_2d",
+          "tamanho_m": 1.25,
+          "vida": 0.16
+        },
+        {
+          "usa": "faisca_fogo",
+          "quantidade": 7
+        },
+        {
+          "tipo": "som",
+          "som": "vorana_acerto",
+          "vol_db": -4,
           "tom_varia": 0.05
         }
       ]

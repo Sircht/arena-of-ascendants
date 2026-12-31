@@ -321,7 +321,7 @@ func _soltar(g, ev: Dictionary, c: Dictionary, fase: String) -> void:
 			var ang := float(o.get("angulo", m.f if m != null else 0.0))
 			if fase == "acerto" and alvo != null and m != null and alvo != m:
 				ang = atan2(alvo.y - m.y, alvo.x - m.x)
-			var pedido := {"c": c, "m": m, "alvo": alvo, "x": x, "y": y, "ang": ang, "ancora": ancora,
+			var pedido := {"c": c, "m": m, "alvo": alvo, "x": px, "y": py, "ang": ang, "ancora": ancora,
 				"raio_px": float(o.get("raio_px", 72.0)), "escala": float(ev["r"]["escala"]),
 				"intensidade": float(ev["r"]["intensidade"]), "chave": ev["chave"], "fase": fase,
 				"ativa": maxf(0.0, float(ev["imp"]) - float(ev["t"]))}   # quanto falta para o golpe (cenas com andar())
@@ -435,23 +435,42 @@ func _distorcao_impacto(ev: Dictionary, fase: String, pausa: float, x: float, y:
 		formato = 4
 	elif fase != "acerto":
 		formato = 0   # impacto e saída de área: círculo da explosão
-	# tamanho acompanha a maior camada visual da mesma fase, sem passar do raio da skill
+	# tamanho acompanha a maior camada visual da mesma fase, na medida da Aurelia:
+	# o plano da cena tem 2 m, entao tamanho_m e metade do diametro final. Sem o
+	# teto, camada de 6 a 8 m virava disco de 12 a 16 m grudado no boneco.
 	var tam := 0.0
+	var frente := 0.0
 	for irma in ev["r"][fase]:
 		if str(irma.get("tipo", "")) in ["anel", "muro"]:
 			formato = 0
 		tam = maxf(tam, float(irma.get("tamanho_m", 0.0)))
+		frente = maxf(frente, float(irma.get("frente_m", 0.0)))
 	var raio_m := float(o.get("raio_px", 72.0)) / 24.0
 	if tam <= 0.0:
 		tam = raio_m * 2.0
-	tam = clampf(tam, 1.6, maxf(2.4, raio_m * 2.2))
+	tam = clampf(tam * 0.5, 0.65, 1.2)
 	var ang := float(o.get("angulo", m.f if m != null else 0.0))
 	if fase == "acerto" and alvo != null and m != null and alvo != m:
 		ang = atan2(alvo.y - m.y, alvo.x - m.x)
+	# ponto da skill, nao centro do boneco: acerto nasce na borda do alvo voltada
+	# para quem bateu, area nasce no centro que a skill informou e golpe sem ponto
+	# nasce a frente do dono, onde a arma ou o leque passa.
+	var px := x
+	var py := y
+	if fase == "acerto" and alvo != null:
+		px = alvo.x - cos(ang) * 15.0
+		py = alvo.y - sin(ang) * 15.0
+	elif o.has("x") and o.has("y"):
+		px = float(o["x"])
+		py = float(o["y"])
+	elif m != null:
+		var alcance := frente if frente > 0.0 else 1.15
+		px = m.x + cos(ang) * alcance * 24.0
+		py = m.y + sin(ang) * alcance * 24.0
 	_enfileirar({"c": {"tipo": "cena", "cena": "res://assets/efeitos/distorcao_impacto.tscn",
 			"formato_distorcao": formato, "tamanho_m": tam,
 			"altura_m": 0.45 if fase == "acerto" else 0.12, "importancia": "essencial"},
-		"m": m, "alvo": alvo, "x": x, "y": y, "ang": ang, "ancora": "ponto",
+		"m": m, "alvo": alvo, "x": px, "y": py, "ang": ang, "ancora": "ponto",
 		"raio_px": float(o.get("raio_px", 72.0)), "escala": float(ev["r"]["escala"]),
 		"intensidade": 1.0, "chave": chave, "fase": fase, "ativa": 0.0,
 		"vida": clampf(0.2 + pausa * 2.0, 0.2, 0.4)})

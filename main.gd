@@ -1140,6 +1140,9 @@ func swap_hero(c: String) -> void:
 	P[0] = nf
 	descartar_lutador(old)
 	my_cls = c
+	# skin escolhida na fase de skin era do heroi anterior: o novo entra com a
+	# equipada dele, senao o efeito sai com skin e o modelo sai original.
+	skin_solo = "@equipada"
 	proj = proj.filter(func(p): return p["o"] != old)
 	areas = areas.filter(func(a): return a["o"] != old)
 	fx.burst(nf.x, nf.y - 20.0, UI.CLS_COL.get(c, Color.WHITE), 20, 220.0, 0.5, 3.0)

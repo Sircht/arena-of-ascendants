@@ -28,14 +28,14 @@ void fragment() {
 	if (formato == 2) {
 		// linha: frente estreita atravessando na direção do projétil
 		float frente = mix(-0.9, 0.95, abre);
-		float x = (p.x - frente) / 0.34;
-		faixa = (1.0 - smoothstep(0.0, 1.0, abs(x))) * (1.0 - smoothstep(0.10, 0.30, abs(p.y)));
+		float x = (p.x - frente) / 0.20;
+		faixa = (1.0 - smoothstep(0.0, 1.0, abs(x))) * (1.0 - smoothstep(0.06, 0.18, abs(p.y)));
 	} else if (formato == 4) {
 		// ponto: disco curto pulsando no alvo
-		float r2 = mix(0.10, 0.55, abre);
+		float r2 = mix(0.08, 0.38, abre);
 		faixa = 1.0 - smoothstep(r2 * 0.55, r2, d);
 	} else {
-		float x = (d - raio) / 0.38;
+		float x = (d - raio) / 0.20;
 		if (abs(x) >= 1.0) { discard; }
 		faixa = (1.0 - smoothstep(0.0, 1.0, abs(x))) * (1.0 - smoothstep(0.93, 1.0, d));
 		if (formato == 1) {
@@ -54,5 +54,5 @@ void fragment() {
 	ALBEDO = vec3(textureLod(tela, centro + desvio, 0.0).r,
 	              textureLod(tela, centro, 0.0).g,
 	              textureLod(tela, centro - desvio, 0.0).b);
-	ALPHA = smoothstep(0.0, 0.4, peso);
+	ALPHA = smoothstep(0.0, 0.4, peso) * 0.85;
 }

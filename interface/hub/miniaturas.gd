@@ -17,8 +17,21 @@ static func rosto(caminho: String, padrao := Vector2(-1, -1)) -> Vector2:
 	var chave := caminho.get_file()
 	if chave == "cena.webp":
 		chave = caminho.get_base_dir().get_file()
-	var uv: Array = _rostos.get(chave, [])
-	return Vector2(uv[0], uv[1]) if uv.size() == 2 and uv[0] > 0 and uv[0] < 1 else padrao
+	# retrato_padronizado.png existe para todo heroi: a chave leva a pasta junto,
+	# senao o foco de um vale para todos. Sem entrada com pasta, vale o nome solto.
+	var com_pasta := caminho.get_base_dir().get_file() + "/" + chave
+	var uv: Array = _rostos.get(com_pasta, _rostos.get(chave, []))
+	return Vector2(uv[0], uv[1]) if uv.size() >= 2 and uv[0] > 0 and uv[0] < 1 else padrao
+
+
+## Terceiro valor do foco, quando existe: zoom minimo deste retrato. Arte com o
+## rosto longe precisa aproximar mais que o padrao da fileira.
+static func zoom_minimo(caminho: String) -> float:
+	rosto(caminho)
+	var chave := caminho.get_file()
+	var com_pasta := caminho.get_base_dir().get_file() + "/" + chave
+	var uv: Array = _rostos.get(com_pasta, _rostos.get(chave, []))
+	return float(uv[2]) if uv.size() >= 3 else 0.0
 
 
 # Centraliza o rosto horizontalmente e mantém espaço acima da cabeça.
@@ -102,7 +115,7 @@ static func _reduzir(tex: Texture2D, item: Dictionary) -> Texture2D:
 	var canto := ((orig - rec) * foco).floor()
 	var uv := rosto(item["caminho"])
 	if uv.x > 0.0:
-		var quadro := enquadrar(orig, alvo, uv, 0.5, float(item["zoom"]))
+		var quadro := enquadrar(orig, alvo, uv, 0.5, maxf(float(item["zoom"]), zoom_minimo(item["caminho"])))
 		canto = quadro.position.floor()
 		rec = quadro.size
 	var corte := img.get_region(Rect2i(Vector2i(canto), Vector2i(rec)))
