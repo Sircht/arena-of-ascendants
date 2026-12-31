@@ -22,13 +22,13 @@ vec4 luz_em(vec2 uv) {
 }
 
 void fragment() {
-	vec2 delta = (UV - 0.5) * 0.055 * forca;
+	vec2 delta = (UV - 0.5) * 0.008 * forca;
 	vec4 quente = luz_em(UV - delta);
 	vec4 base = luz_em(UV);
 	vec4 fria = luz_em(UV + delta);
 	// Cor pré-multiplicada. O fio claro se divide sem tingir o miolo da maça.
-	float r = max(quente.r - base.r, 0.0);
-	float b = max(fria.b - base.b, 0.0);
+	float r = 0.28 * max(quente.r - base.r, 0.0);
+	float b = 0.28 * max(fria.b - base.b, 0.0);
 	ALBEDO = base.rgb + vec3(1.0, 0.2, 0.01) * r + vec3(0.0, 0.48, 1.0) * b;
 	ALPHA = max(base.a, max(r, b) * 0.85);
 }

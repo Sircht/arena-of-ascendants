@@ -67,11 +67,11 @@ void fragment() {
 	// giro do selo = tempo * 0.5. A dispersão abre quando a coluna toca o chão.
 	float pulso = smoothstep(0.025, 0.052, giro) * (1.0 - smoothstep(0.096, 0.21, giro));
 	if (modo == 0 && pulso > 0.0) {
-		vec2 delta = (UV - 0.5) * 0.041 * pulso;
+		vec2 delta = (UV - 0.5) * 0.007 * pulso;
 		vec4 quente = luz_em(UV - delta, frente);
 		vec4 fria = luz_em(UV + delta, frente);
-		float r = max(quente.a * quente.r - base.a * base.r, 0.0);
-		float b = max(fria.a * fria.b - base.a * base.b, 0.0);
+		float r = 0.28 * max(quente.a * quente.r - base.a * base.r, 0.0);
+		float b = 0.28 * max(fria.a * fria.b - base.a * base.b, 0.0);
 		float cobertura = max(base.a, max(r, b) * 0.86);
 		vec3 rgb = base.rgb * base.a;
 		rgb += vec3(1.0, 0.19, 0.015) * r + vec3(0.0, 0.52, 1.0) * b;
