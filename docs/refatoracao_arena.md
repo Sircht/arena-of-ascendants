@@ -303,3 +303,19 @@ A série acima foi reaplicada sobre `origin/main` em `ed19a81d`. Os commits de p
 Godot 4.7.2 no Windows, depois da importação: ciclo de lutadores 0/42, fluidos OK e regressão focada sem falhas. A suíte completa saiu 1 com os mesmos 5 problemas da `origin/main` neste PC (três textos do hub sem inglês e quatro falhas do teste de códigos). Não houve medição nova de FPS ou GPU. A troca de herói no Dojo continua pendente.
 
 A verificação dos popups de pontos pelo comportamento entrou junto com a extração do placar, para que essa etapa passe sozinha. Desde `ed19a81d`, a volta da partida 3D exige conta online confirmada, e o teste LAN entra sem login. O roteiro agora desliga o online apenas na memória de cada cliente que cria. Em Caos, as duas pontas passaram na partida e na revanche, com 322 e 348 atualizações recebidas.
+
+## Quinta rodada — ciclo de vida individual no Dojo
+
+`swap_hero`, `DOJO.trazer` e `remove_dummies` tiravam lutadores de `P` sem passar por `desvincular_elenco()`. Agora esses lutadores entram em `fora_do_elenco` por `descartar_lutador()` e são desvinculados junto com o restante do elenco, ao recomeçar ou ao liberar a simulação. Sair do Dojo troca de cena e libera a simulação.
+
+A limpeza espera o fim do elenco de propósito. Uma armadilha continua ativa com o dono antigo, e `enemies()` lê o duelo desse dono. O Duelo Real do Anthares se encerra sozinho no passo seguinte. Limpar na hora da troca mudaria esses casos. Quem continua em `P` não é alterado. Cada lutador trocado ocupa cerca de 22 KB até o fim da sessão.
+
+`godot --headless -s ferramentas/testar_ciclo_dojo.gd`, Godot 4.7.2 no Windows:
+
+| Cenário | Antes | Depois |
+|---|---:|---:|
+| 20 trocas do jogador e do herói simulado, ao sair | 40/40 | 0/40 |
+| As mesmas trocas e remoção de bonecos, ao recomeçar | 40/47 | 0/47 |
+| Luta real com os 17 heróis no Dojo, ao sair | 8/34 | 0/34 |
+
+O teste também confirma que a armadilha do herói trocado ainda dispara, que o histórico de quem ficou é preservado e que o duelo termina pela regra de sempre. Os testes de Dojo, Anthares, ciclo de lutadores e a regressão focada passaram. A suíte completa manteve os mesmos 5 problemas da `main` e as mesmas 53 instâncias no encerramento, que seguem como próxima investigação.
