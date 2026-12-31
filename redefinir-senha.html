@@ -1,62 +1,38 @@
 <!DOCTYPE html>
-<html lang="pt-BR">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Arena of Ascendants, redefinir senha</title>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex"><title>Arena of Ascendants | Nova senha</title>
+<link rel="icon" href="assets/logo/icone.png">
 <style>
-body{font-family:Georgia,serif;background:#10233f;color:#f5eeda;display:flex;min-height:100vh;align-items:center;justify-content:center;margin:0}
-main{background:#17345c;border:2px solid #d8a94e;border-radius:16px;padding:32px;max-width:380px;width:90%;text-align:center}
-h1{font-size:24px;margin:0 0 8px} p{opacity:.85}
-input{width:100%;box-sizing:border-box;padding:12px;margin:8px 0;border-radius:8px;border:1px solid #d8a94e;font-size:16px}
-button{width:100%;padding:14px;margin-top:12px;border:0;border-radius:8px;background:#d8a94e;color:#10233f;font-size:16px;font-weight:bold;cursor:pointer}
-#msg{min-height:24px}
-</style>
-</head>
-<body>
-<main>
-<h1>Arena of Ascendants</h1>
-<p>Digite a senha nova da sua conta.</p>
-<input id="senha" type="password" placeholder="Senha nova" autocomplete="new-password">
-<input id="senha2" type="password" placeholder="Repita a senha nova" autocomplete="new-password">
-<button id="btn">Salvar senha nova</button>
-<p id="msg"></p>
-</main>
-<script>
-const BASE = "https://dizqindmpwsgjtkhaelb.supabase.co";
-const CHAVE = "sb_publishable_i0jgOyETfa3NTKrLSgEo9Q_FW6_CEGF";
-const msg = document.getElementById("msg");
-function tokenDaUrl() {
-  const hash = new URLSearchParams(location.hash.replace(/^#/, ""));
-  const query = new URLSearchParams(location.search);
-  return hash.get("access_token") || query.get("access_token") || "";
-}
-async function trocar() {
-  const token = tokenDaUrl();
-  const senha = document.getElementById("senha").value;
-  const senha2 = document.getElementById("senha2").value;
-  if (!token) { msg.textContent = "Link sem código de recuperação. Peça um novo no jogo, em Esqueci a senha."; return; }
-  if (senha.length < 6) { msg.textContent = "Senha curta, use pelo menos 6 caracteres."; return; }
-  if (senha !== senha2) { msg.textContent = "As senhas não conferem."; return; }
-  msg.textContent = "Salvando...";
-  try {
-    const r = await fetch(BASE + "/auth/v1/user", {
-      method: "PUT",
-      headers: { "apikey": CHAVE, "Authorization": "Bearer " + token, "Content-Type": "application/json" },
-      body: JSON.stringify({ password: senha })
-    });
-    if (r.ok) {
-      msg.textContent = "Senha salva. Volte ao jogo e entre com a senha nova.";
-      history.replaceState(null, "", location.pathname);
-    } else {
-      msg.textContent = "Link vencido ou já usado. Peça um novo no jogo, em Esqueci a senha.";
-    }
-  } catch (e) {
-    msg.textContent = "Sem conexão. Tente de novo.";
-  }
-}
-document.getElementById("btn").addEventListener("click", trocar);
-if (!tokenDaUrl()) msg.textContent = "Abra esta página pelo link que chegou no seu e-mail.";
-</script>
-</body>
-</html>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;font-family:Georgia,'Times New Roman',serif;color:#fff7df;background:#071426 url('launcher/app/arte/fundo.jpg') center/cover fixed;display:grid;place-items:center;padding:24px}
+body:before{content:"";position:fixed;inset:0;background:radial-gradient(circle at 50% 35%,rgba(25,78,150,.25),rgba(3,10,24,.88) 72%);pointer-events:none}
+main{position:relative;width:min(440px,100%);padding:34px 34px 28px;text-align:center;background:linear-gradient(165deg,rgba(20,48,86,.96),rgba(8,22,44,.97));border:1px solid #d8a94e;outline:1px solid rgba(216,169,78,.35);outline-offset:5px;border-radius:18px;box-shadow:0 24px 70px #000c,0 0 42px #d8a94e33}
+.logo{width:min(300px,86%);filter:drop-shadow(0 8px 18px #000)}
+.divisor{height:1px;margin:18px 8px;background:linear-gradient(90deg,transparent,#d8a94e,transparent)}
+h1{font-size:27px;letter-spacing:.04em;margin:0;color:#f3d27a;text-transform:uppercase}h1 span{display:block;font-size:13px;letter-spacing:.34em;color:#bcd7ff;margin-top:5px}
+p{color:#dbe7f7;line-height:1.55;font-family:Arial,sans-serif;font-size:15px}
+label{display:block;text-align:left;font-family:Arial,sans-serif;font-size:13px;font-weight:bold;letter-spacing:.06em;color:#f3d27a;margin:18px 0 7px}
+input{width:100%;padding:14px 15px;border-radius:10px;border:1px solid #6f87a8;background:#061426;color:white;font-size:16px;outline:none}input:focus{border-color:#f3d27a;box-shadow:0 0 0 3px #d8a94e33}
+.forca{height:6px;background:#243b5c;border-radius:99px;overflow:hidden;margin-top:9px}.forca i{display:block;height:100%;width:0;background:linear-gradient(90deg,#c94f4f,#e8c766,#62d98b);transition:.25s}
+button{width:100%;margin-top:22px;padding:15px;border:0;border-radius:10px;background:linear-gradient(#f3d27a,#c99735);color:#231603;font:700 16px Georgia,serif;letter-spacing:.05em;cursor:pointer;box-shadow:0 8px 22px #0008}button:hover{filter:brightness(1.08)}button:disabled{opacity:.55;cursor:wait}
+#msg{min-height:24px;font-weight:bold}.erro{color:#ff9b9b}.ok{color:#8df0a7}small{color:#9fb4cf;font-family:Arial,sans-serif}
+</style></head><body><main>
+<img class="logo" src="assets/logo/arena-of-ascendants-logo-v2.svg" alt="Arena of Ascendants">
+<div class="divisor"></div><h1>Nova senha<span>Recuperação de conta</span></h1>
+<p id="intro">Escolha uma senha nova para voltar à arena. Depois, abra o jogo e entre normalmente.</p>
+<form id="form"><label for="senha">Nova senha</label><input id="senha" type="password" autocomplete="new-password" minlength="6" maxlength="32" required><div class="forca"><i id="barra"></i></div>
+<label for="senha2">Repita a nova senha</label><input id="senha2" type="password" autocomplete="new-password" minlength="6" maxlength="32" required>
+<button id="btn">Salvar nova senha</button></form><p id="msg" role="status"></p><small>Link pessoal e temporário. Nunca compartilhe sua senha.</small>
+</main><script>
+const BASE="https://dizqindmpwsgjtkhaelb.supabase.co",CHAVE="sb_publishable_i0jgOyETfa3NTKrLSgEo9Q_FW6_CEGF";
+const hash=new URLSearchParams(location.hash.slice(1)),query=new URLSearchParams(location.search);
+const token=hash.get("access_token")||query.get("access_token")||"",msg=document.getElementById("msg"),form=document.getElementById("form");
+const senha=document.getElementById("senha"),senha2=document.getElementById("senha2"),barra=document.getElementById("barra"),btn=document.getElementById("btn"),intro=document.getElementById("intro");
+history.replaceState(null,"",location.pathname);
+function mostrar(t,c){msg.textContent=t;msg.className=c||""}
+if(!token){form.style.display="none";mostrar("Este link venceu ou já foi usado. Abra o jogo e peça um novo em Esqueci a senha.","erro")}
+senha.oninput=()=>{let s=senha.value,n=Math.min(100,s.length*7+(/[A-Z]/.test(s)?15:0)+(/\d/.test(s)?15:0)+(/[^A-Za-z0-9]/.test(s)?15:0));barra.style.width=n+"%"};
+form.onsubmit=async e=>{e.preventDefault();if(senha.value.length<6||senha.value.length>32)return mostrar("Use de 6 a 32 caracteres.","erro");if(senha.value!==senha2.value)return mostrar("As duas senhas não são iguais.","erro");btn.disabled=true;mostrar("Salvando sua nova senha...");
+try{const r=await fetch(BASE+"/auth/v1/user",{method:"PUT",headers:{apikey:CHAVE,Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify({password:senha.value})});
+if(r.ok){form.style.display="none";intro.textContent="Sua conta está protegida e pronta para a próxima partida.";mostrar("Senha trocada. Abra o Arena of Ascendants e entre com a nova senha.","ok")}else{btn.disabled=false;mostrar("Não deu para trocar. Peça um link novo pelo jogo.","erro")}}
+catch(_){btn.disabled=false;mostrar("Sem conexão com o servidor. Confira a internet e tente de novo.","erro")}};
+</script></body></html>
