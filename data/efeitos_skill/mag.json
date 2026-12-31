@@ -81,15 +81,15 @@
             },
             {
               "tipo": "cena",
-              "cena": "res://assets/mag/efeitos/fantasminha_alma.tscn",
+              "cena": "res://assets/mag/efeitos/estilhaco_alma.tscn",
               "ancora": "ponto",
               "ate_impacto": true,
               "altura_m": 5.0,
               "sobe_m": -5.0,
-              "tamanho_m": 1.5,
+              "tamanho_m": 1.0,
               "escala": [
-                1.05,
-                1.55
+                0.95,
+                1.6
               ],
               "importancia": "essencial"
             },
