@@ -278,6 +278,22 @@ static func rodar(sim) -> Array:
 		falha.call("herói caído ficou tingido (%s), devia manter a cor dele" % str(v._brilho.albedo_color))
 	if v.estado != "die" or v.ap.current_animation_position <= pose_queda:
 		falha.call("herói que morreu congelado não caiu (estado %s)" % v.estado)
+	# 10c) invisibilidade: modelo opaco com overlay fantasma, sem transparencia
+	limpa.call()
+	m.invis_t = 1.0
+	m.inv = 1.0
+	v.sincronizar(m, sim, DT)
+	for mi in v.malhas:
+		if (mi as MeshInstance3D).transparency > 0.001:
+			falha.call("invisivel ficou transparente no corpo (%s)" % str((mi as MeshInstance3D).transparency))
+		if (mi as MeshInstance3D).material_overlay != v._invis_mat:
+			falha.call("invisivel sem overlay fantasma na malha")
+	m.invis_t = 0.0
+	m.inv = 0.0
+	v.sincronizar(m, sim, DT)
+	for mi in v.malhas:
+		if (mi as MeshInstance3D).material_overlay == v._invis_mat:
+			falha.call("overlay fantasma ficou preso depois da invisibilidade")
 	limpa.call()
 
 	# 11) Aion de verdade nas duas formas: nunca T-pose em partida.
