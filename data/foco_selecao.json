@@ -1,5 +1,5 @@
 {
-  "_LEIA": "Centro do rosto [x, y] em frações da imagem, com zoom exato e centro vertical opcionais [x, y, zoom, centro_y]. Para cena.webp use o id do herói. Para skins use o nome do arquivo. Compartilhado por cartões, palco e seleção.",
+  "_LEIA": "Centro do rosto [x, y] em frações da imagem. Para cena.webp use o id do herói. Para skins use o nome do arquivo. Compartilhado por cartões, palco e seleção.",
   "aion": [0.397, 0.185],
   "anthares": [0.48, 0.175],
   "arc": [0.452, 0.167],
@@ -16,7 +16,7 @@
   "mag": [0.49, 0.196],
   "mori": [0.421, 0.168],
   "sirius": [0.445, 0.41],
-  "sirius/retrato_padronizado.png": [0.5, 0.46, 1.15, 0.65],
+  "sirius/retrato_padronizado.png": [0.70, 0.34, 2.1],
   "arte_solenne_fenix.webp": [0.492, 0.197],
   "solenne": [0.445, 0.18],
   "tekton": [0.5, 0.15],
