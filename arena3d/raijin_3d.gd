@@ -6,11 +6,11 @@ const MODELO := "res://assets/sirius/3d/raijin.glb"
 const SOMBREADOR := preload("res://shaders/raijin.gdshader")
 const PELE := preload("res://nucleo/pele_heroi.gd")
 const ESCALA := 1.5
-const VEL_GALOPE := 200.0        # px/s em que as patas não escorregam
-const VEL_PASSO := 105.0
+const VEL_GALOPE := 248.0        # px/s em que as patas não escorregam
+const VEL_TROTE := 185.0
 const LOOPS := ["idle", "run", "walk", "ira", "stun", "selecao"]
-const GOLPES := {"presas": "presas", "rugido": "rugido", "uivo": "uivo", "salto": "salto", "vira": "vira"}
-const BOTES := {"presas": 0.42, "rugido": -0.38, "uivo": 0.20, "vira": 0.0}   # metros; negativo = coice
+const GOLPES := {"garra_d": "garra_d", "garra_e": "garra_e", "rugido": "rugido", "uivo": "uivo", "salto": "salto", "vira": "vira"}
+const BOTES := {"garra_d": .12, "garra_e": .12, "rugido": -0.12, "uivo": 0.04, "vira": 0.0}   # metros; negativo = coice
 const MISTURA := 0.12
 
 var modelo: Node3D
@@ -23,15 +23,19 @@ var _pele := "-"                # skin vestida agora
 var _seq = null
 var _seq_left := 0.0
 var _nasce := 1.0
-var _morde := 0.0                # mordida por cima da corrida: as patas continuam
+var _gesto := ""
+var _tempo_gesto := 0.0
+var _camadas := {}
+var _direcao := -1
+var _combatendo := 0.0
+var _movendo := false
 var _bote := 0.0                 # tranco do golpe: 1 na hora, 0 no fim. O corpo recua um nada, avança e assenta
 var _bote_m := 0.0               # metros que o bote anda para a frente (negativo: coice)
 var _estica := 0.0               # alongado no salto, achatado quando cai
 var _estica_v := 0.0
 var _rumo := 0.0
 var _inclina := 0.0              # deita para dentro da curva
-var _osso_nuca := -1
-var _osso_boca := -1
+
 
 
 func _init() -> void:
@@ -43,8 +47,21 @@ func _init() -> void:
 	ap.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
 	for n in LOOPS:
 		ap.get_animation(n).loop_mode = Animation.LOOP_LINEAR
-	_osso_nuca = esqueleto.find_bone("neck")
-	_osso_boca = esqueleto.find_bone("jaw")
+	for i in 8:
+		ap.get_animation("trote_%d" % i).loop_mode = Animation.LOOP_LINEAR
+	# Os movimentos de ataque vêm dos clipes originais. Preservar os apoios.
+	for nome in ["garra_d", "garra_e", "rugido", "uivo"]:
+		var anim := ap.get_animation(nome)
+		var canais := []
+		for i in anim.get_track_count():
+			if anim.track_get_type(i) != Animation.TYPE_ROTATION_3D:
+				continue
+			var osso := str(anim.track_get_path(i).get_concatenated_subnames())
+			var pata := ".R" if nome == "garra_d" else ".L"
+			var garra := str(nome).begins_with("garra_") and (osso == "chest" or (osso.ends_with(pata) and osso.get_slice(".", 0) in ["escapula", "braco", "ante", "punho", "pata"]))
+			if garra or osso in ["neck", "head", "jaw", "juba_1", "juba_2"]:
+				canais.append([esqueleto.find_bone(osso), i])
+		_camadas[nome] = canais
 	vestir_pele("")
 
 
@@ -76,7 +93,8 @@ func vestir_pele(skin: String) -> void:
 
 func tocar(nome: String, vel := 1.0, de_novo := false, mistura := MISTURA) -> void:
 	if clipe != nome or de_novo:
-		ap.stop(true)
+		if de_novo and clipe == nome:
+			ap.stop(true)
 		ap.play(nome, mistura)
 		clipe = nome
 	ap.speed_scale = vel
@@ -84,6 +102,15 @@ func tocar(nome: String, vel := 1.0, de_novo := false, mistura := MISTURA) -> vo
 
 ## Aparece agora: o corpo se junta a partir das faíscas.
 func nascer() -> void:
+	_gesto = ""
+	_seq = null
+	_movendo = false
+	_combatendo = 0.0
+	_direcao = -1
+	_bote = 0.0
+	_inclina = 0.0
+	_estica = 0.0
+	_estica_v = 0.0
 	_nasce = 0.0
 	clipe = ""
 
@@ -104,6 +131,17 @@ func passo(m, sim, dt: float, presenca: float) -> void:
 		_bote_m = BOTES[str(m.seq[0])]
 	_seq_left = m.seq_left
 	var qual := str(GOLPES.get(str(m.seq[0]), "")) if golpe else ""
+	_movendo = vel > (12.0 if _movendo else 22.0)
+	if golpe or m.fire or m.aim != "":
+		_combatendo = 0.38
+	else:
+		_combatendo = maxf(0., _combatendo - dt)
+	if novo:
+		_gesto = qual if qual in _camadas else ""
+		_tempo_gesto = 0.0
+	if m.stun > 0.0 or m.frz > 0.0 or not m.sirius_feixe.is_empty() or m.dash > 0.0:
+		_gesto = ""
+		_bote = 0.0
 	if m.stun > 0.0 or m.frz > 0.0:
 		tocar("stun")
 	elif not m.sirius_feixe.is_empty():
@@ -112,30 +150,24 @@ func passo(m, sim, dt: float, presenca: float) -> void:
 		else:
 			tocar("ira")
 	elif m.dash > 0.0:
-		tocar("salto", 1.0, novo, 0.05)
-	elif novo and vel > 25.0 and qual in ["presas", "rugido", "uivo"]:
-		_morde = 1.0 if qual == "presas" else 1.6
+		tocar("salto", 0.38 / maxf(0.05, m.seq_t), novo, 0.04)
+	elif _movendo:
+		_locomocao(m, vel)
 	elif novo and qual != "":
 		tocar(qual, 1.0, true, 0.05)
-	elif vel > 25.0:
-		if vel < VEL_PASSO * 1.25:
-			tocar("walk", clampf(vel / VEL_PASSO, 0.6, 1.3), false, 0.18)
-		else:
-			tocar("run", clampf(vel / VEL_GALOPE, 0.75, 1.4), false, 0.18)
-	elif clipe in ["presas", "rugido", "uivo", "vira", "salto"] and ap.is_playing():
+	elif clipe in ["garra_d", "garra_e", "rugido", "uivo", "vira", "salto", "hurt"] and ap.is_playing():
 		pass
 	elif m.flash > 0.0 and clipe != "hurt":
 		tocar("hurt", 1.0, false, 0.05)
-	elif clipe == "hurt" and ap.is_playing():
-		pass
 	else:
-		tocar("idle", 1.0, false, 0.2)
+		tocar("idle", 1.0, false, 0.13)
 	ap.advance(dt)
-	if _morde > 0.0:
-		var k := sin(PI * minf(1.0, _morde))
-		_girar(_osso_nuca, 16.0 * k)
-		_girar(_osso_boca, 30.0 * k)
-		_morde = maxf(0.0, _morde - dt / 0.26)
+	if _gesto != "":
+		_tempo_gesto += dt
+		if clipe.begins_with("trote_") or clipe in ["run", "idle"]:
+			_sobrepor()
+		if _tempo_gesto >= ap.get_animation(_gesto).length:
+			_gesto = ""
 	_nasce = minf(1.0, _nasce + dt / 0.28)
 	_peso(m, vel, dt)
 	var energia := clampf(m.sirius_energia / 100.0, 0.0, 1.0)
@@ -152,20 +184,21 @@ func _peso(m, vel: float, dt: float) -> void:
 	_bote = maxf(0.0, _bote - dt / 0.30)
 	var passou := 1.0 - _bote
 	var anda := sin(PI * minf(1.0, passou * 1.6)) * (1.0 - passou * 0.4) if _bote > 0.0 else 0.0
-	var giro := angle_difference(_rumo, m.f) / dt
-	_rumo = m.f
+	var rumo := atan2(global_basis.z.z, global_basis.z.x)
+	var giro := angle_difference(_rumo, rumo) / dt
+	_rumo = rumo
 	var quer := clampf(giro * 0.05, -0.26, 0.26) * clampf(vel / VEL_GALOPE, 0.0, 1.0)
 	_inclina = lerpf(_inclina, quer, 1.0 - exp(-9.0 * dt))
 	# mola: puxa para o comprimento do salto; solta, passa do ponto e assenta
 	var passo_t := minf(dt, 0.033)
-	_estica_v += ((0.22 if m.dash > 0.0 else 0.0) - _estica) * 420.0 * passo_t
+	_estica_v += ((0.08 if m.dash > 0.0 else 0.0) - _estica) * 420.0 * passo_t
 	_estica_v *= exp(-15.0 * passo_t)
 	_estica += _estica_v * passo_t
 	var cresce := 1.0 + 0.22 * sin(PI * _nasce) if _nasce < 1.0 else 1.0   # nasce maior e assenta
-	var z := 1.0 + _estica + 0.07 * anda * signf(_bote_m)
+	var z := 1.0 + _estica + 0.015 * anda * signf(_bote_m)
 	var xy := 1.0 - 0.5 * (z - 1.0)
 	modelo.scale = Vector3(xy, xy, z) * ESCALA * cresce
-	modelo.position = Vector3(0, 0, anda * _bote_m)
+	modelo.position = Vector3(0, 0, anda * _bote_m * (0.38 if _movendo else 1.0))
 	modelo.rotation.z = _inclina
 
 
@@ -179,6 +212,32 @@ func definir(energia: float, presenca: float, tinta := Color(1, 1, 1, 0)) -> voi
 		mi.get_surface_override_material(0).emission_energy_multiplier = 0.45 + 1.3 * energia
 
 
-func _girar(i: int, graus: float) -> void:
-	if i >= 0:
-		esqueleto.set_bone_pose_rotation(i, esqueleto.get_bone_pose_rotation(i) * Quaternion(Vector3.RIGHT, deg_to_rad(graus)))
+func _locomocao(m, vel: float) -> void:
+	var local := global_basis.orthonormalized().inverse() * Vector3(m.vx, 0, m.vy)
+	var ang := atan2(local.x, local.z)
+	var frente := absf(ang) < 0.36
+	if frente and _combatendo <= 0.0 and vel > (122.0 if clipe == "run" else 150.0):
+		tocar("run", clampf(vel / VEL_GALOPE, .45, 1.55), false, .14)
+		return
+	# Pequena margem nas diagonais evita trocar a cada quadro. O ciclo continua no mesmo apoio.
+	var setor := TAU / 8.
+	var trote := clipe.begins_with("trote_")
+	if not trote or absf(angle_difference(_direcao * setor, ang)) > setor * .59:
+		_direcao = posmod(roundi(ang / setor), 8)
+	var nome := "trote_%d" % _direcao
+	var continua := trote and clipe != nome
+	var instante := ap.current_animation_position if continua else 0.0
+	tocar(nome, clampf(vel / VEL_TROTE, .16, 1.6), false, .075 if trote else .12)
+	if continua:
+		ap.seek(instante, false)
+
+
+func _sobrepor() -> void:
+	var anim := ap.get_animation(_gesto)
+	var t := _tempo_gesto
+	var peso := smoothstep(0., .045, t) * (1.0 - smoothstep(anim.length * .58, anim.length, t))
+	for canal in _camadas[_gesto]:
+		var i: int = canal[0]
+		if i >= 0:
+			var rot := anim.rotation_track_interpolate(canal[1], t)
+			esqueleto.set_bone_pose_rotation(i, esqueleto.get_bone_pose_rotation(i).slerp(rot, peso))

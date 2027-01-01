@@ -1,5 +1,5 @@
 """Animação do Raijin: poses-chave por clipe. Fantasia: um trovão com patas; corre em galope esticado, planta o corpo para rugir
-e nunca encosta para bater, tudo sai da boca. Letras em poses.py. Facilidades: s suave, a acelera, d freia, l reta, x estala.
+e alterna as patas para cortar. Letras em poses.py. Facilidades: s suave, a acelera, d freia, l reta, x estala.
 Galope: patas de trás juntas embaixo do corpo, corpo que estica até as da frente pisarem longe, e a cauda sobe quando ele estica."""
 import numpy as np
 from modelo import JUNTAS, OSSOS, J
@@ -192,6 +192,60 @@ def apresenta():
 
 CONTINUOS = {"idle": parada, "run": galope, "walk": andar, "ira": feixe, "stun": tonto, "selecao": apresenta}
 GOLPES = {"presas": PRESAS, "rugido": RUGIDO, "uivo": UIVO, "salto": SALTO, "ira_ini": IRA_INI, "vira": VIRA, "hurt": DANO}
+
+
+def trote(j):
+    """Apoios diagonais. Um ciclo de 12 quadros a 185 px/s, escala 1,5 e 24 px/m."""
+    theta=j*np.pi/4
+    dx,dz=np.sin(theta),np.cos(theta)
+    ps=[]
+    for i in range(13):
+        f=(i%12)/12
+        b=f*np.pi*2
+        q=dict(BASE,hy=-.126-.035*np.sin(2*b-.5),hp=1.8*np.sin(2*b),hr=2.5*np.sin(b),cr=-2*np.sin(b),np=6+2*np.sin(2*b),kp=-2,b=7,rp=13+6*np.cos(2*b),rw=4*np.sin(b-.3)-dx*5,jp=-5+4*np.sin(2*b),tf=360*f,ts=.025*np.sin(2*b))
+        for k,phase in [('fd',0),('te',0),('fe',.5),('td',.5)]:
+            u=(f-phase)%1
+            stance=.375
+            span=185/36*.4*stance
+            t=max(0,(u-stance)/(1-stance))
+            z=span*(.5-u/stance) if u<stance else span*(t*t*(3-2*t)-.5)
+            lift=np.sin(t*np.pi)
+            side=1 if k[1]=='d' else -1
+            q[k+'x']=dx*z+side*.045
+            q[k+'z']=dz*z+side*dx*(.125 if k[0]=='f' else -.125)
+            q[k+'y']=lift*(.195 if k[0]=='f' else .16)
+            q[k+'p']=lift*(25+18*np.cos(t*np.pi))
+            q[k+'a']=-32*z*dz+lift*20
+        ps.append(q)
+    return ps
+
+
+CONTINUOS.update({"trote_%d" % j: (lambda j=j: trote(j)) for j in range(8)})
+
+
+def garra(s):
+    """Recolhe o ombro, varre de fora para dentro e recupera o apoio."""
+    k = "fd" if s > 0 else "fe"
+
+    def pata(x, y, z, punho, dedos, **tronco):
+        for eixo, valor in zip("xyzap", (s*x, y, z, punho, dedos)):
+            tronco[k + eixo] = valor
+        return tronco
+
+    return [
+        (0, "s", None),
+        (.10, "d", pata(.38, .69, .12, -24, 24, hy=-.13, hp=-6, cw=19*s, cr=12*s,
+                         nw=-16*s, np=10, kp=2, jp=-15, rw=-15*s, b=11)),
+        (.16, "l", pata(.09, .62, .86, -55, -26, hy=-.135, hz=.11, cp=8, cw=-5*s,
+                         cr=-4*s, nw=7*s, np=4, b=24, rw=9*s, jp=-23)),
+        (.235, "d", pata(-.53, .31, .48, -35, 8, hy=-.18, hz=.14, cp=10, cw=-22*s,
+                          cr=-13*s, nw=16*s, np=-3, b=15, rw=24*s, jp=-10)),
+        (.34, "s", pata(-.03, .01, .16, -7, 1, hy=-.14, cw=-6*s, nw=6*s, b=6, rw=14*s)),
+        (.50, "s", None),
+    ]
+
+
+GOLPES.update({"garra_d": garra(1), "garra_e": garra(-1)})
 
 
 def todos():

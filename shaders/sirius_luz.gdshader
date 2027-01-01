@@ -2,8 +2,8 @@ shader_type spatial;
 // Toda a luz do Sirius e do Raijin numa chamada de desenho: uma placa por brilho, raio, feixe ou aviso.
 // COLOR: cor (azul do time, vermelho do inimigo no que é perigo). INSTANCE_CUSTOM: x = força, y = comprimento em metros,
 // z = desenho (0 brilho redondo, 1 raio em zigue-zague, 2 faixa de aviso no chão, 3 feixe, 4 anel no chão,
-// 6 feixe da ult: w = grossura do miolo, 7 linha de mira, 8 presa, 9 pedaço de rastro: y = onde começa e w = quanto cobre, de 0 a 1,
-// 10 esfera de trovão), w = sorte.
+// 6 feixe da ult: w = grossura do miolo, 7 linha de mira, 8 garras, 9 pedaço de rastro: y = onde começa e w = quanto cobre, de 0 a 1,
+// 10 esfera de trovão, 11 onda de pressão, 12 lasca, 13 área do Q), w = sorte.
 render_mode unshaded, blend_mix, depth_draw_never, cull_disabled, shadows_disabled;
 #include "res://shaders/chao_vivo.gdshaderinc"
 
@@ -70,23 +70,56 @@ void fragment() {
 		float raio = 1.0 - smoothstep(0.02, 0.07, abs(d - 0.80 - (ch_ruido(vec2(atan(q.y, q.x) * 3.0, floor(TIME * 12.0))) - 0.5) * 0.25));
 		a = max(aro * 0.9, raio * 0.65) * step(d, 1.0);
 		c = mix(c, branco, raio * 0.6);
+	} else if (dados.z > 12.5) {
+		// O fio externo marca o alcance real. A corrente corre só por dentro.
+		vec2 p = UV * 2.0 - 1.0;
+		float r = length(p);
+		float fase = atan(p.y,p.x) * 3.0 - TIME * 6.0;
+		float onda = .5 + .5*cos(fase);
+		float borda = smoothstep(.955,.988,r) * (1.0-smoothstep(.992,1.,r));
+		float arco = 1.0-smoothstep(.003,.021,abs(r-.924+.038*sin(fase)));
+		float luz = pow(onda,4.);
+		c = mix(tinta.rgb, branco, luz*.55);
+		float sombra = smoothstep(.90,.961,r) * (1.-smoothstep(.961,.984,r));
+		c = mix(c,tinta.rgb*.13,sombra*.89);
+		a = (borda * (.69+.31*onda) + sombra*.61 + arco*luz*.8 + .12*smoothstep(.63,.96,r))*step(r,1.);
+	} else if (dados.z > 11.5) {
+		float fio = abs(v) + abs(UV.x-.70) * (UV.x < .70 ? 1.43 : 3.34);
+		a = 1. - smoothstep(.63,1.,fio);
+		c = mix(c,branco,(1.-smoothstep(.05,.55,fio))*.94);
+	} else if (dados.z > 10.5) {
+		vec2 p = UV*2.-1.;
+		float r = length(p);
+		float t = dados.y;
+		float ang = atan(p.y,p.x);
+		float ruido = ch_ruido(p*4.-t*1.8);
+		float faixa = .5+.5*sin(ang*3.+t*5.+ruido*1.3);
+		float h = r - (.78+.1*faixa) + .085*(ruido-.5);
+		float esp = .028+.104*faixa*(1.-t);
+		float borda = 1.-smoothstep(.0,esp,abs(h));
+		float vento = smoothstep(-.29,.0,h)*(1.-smoothstep(.0,.04,h));
+		c = mix(c,branco,borda*.85);
+		a = (borda+.38*vento)*smoothstep(.08,.67,faixa)*smoothstep(t*.65-.4,t*.65,ruido);
 	} else if (dados.z > 9.5) {
-		// esfera de trovão: azul fundo por dentro, casca clara, raios girando na superfície
-		vec2 q = (UV * 2.0 - 1.0) * 1.35;
-		float d = length(q);
-		float bola = 1.0 - smoothstep(0.93, 1.0, d);
-		float fundura = sqrt(max(0.0, 1.0 - d * d));
-		vec2 s = q / (0.55 + fundura);
-		float g = TIME * 2.2;
-		s = mat2(vec2(cos(g), sin(g)), vec2(-sin(g), cos(g))) * s;
-		float veio = 1.0 - smoothstep(0.0, 0.075, abs(ch_ruido(s * 2.6 + vec2(TIME * 1.7, dados.w * 9.0)) - 0.5));
-		float veio2 = 1.0 - smoothstep(0.0, 0.05, abs(ch_ruido(s * 4.6 - vec2(0.0, TIME * 2.6)) - 0.5));
-		float casca = pow(d, 3.5) * bola;
-		c = mix(tinta.rgb * vec3(0.10, 0.20, 0.52), tinta.rgb, casca);
-		c = mix(c, branco, clamp(veio * 0.95 + casca * casca * 0.55 + pow(fundura, 9.0) * 0.7, 0.0, 1.0));
-		c = mix(c, ouro, veio2 * (1.0 - veio) * 0.75);
-		float fora = max(0.0, 1.0 - max(0.0, d - 0.95) / 0.38);
-		a = max(bola * 0.96, fora * fora * 0.55 * step(0.93, d));
+		// Plasma com filamentos enrolados em torno de um núcleo incandescente.
+		vec2 p = (UV*2.-1.)*1.48;
+		float r = length(p);
+		float ang = atan(p.y,p.x) + 2.9*r - TIME*6.2;
+		vec2 fluxo = vec2(cos(ang),sin(ang))*r;
+		float n = ch_ruido(fluxo*3.1+dados.w);
+		float n2 = ch_ruido(fluxo*6.3-vec2(TIME*1.5,0.));
+		float f = .5+.5*cos(ang*3.+n*3.);
+		float d = r + .22*(n-.5) + .095*(n2-.5);
+		float corpo = 1.-smoothstep(.89,1.,d);
+		float casca = 1.-smoothstep(.015,.132,abs(d-.86));
+		float fio = 1.-smoothstep(.01,.085,abs(n-.49));
+		float nucleo = 1.-smoothstep(.12,.48,d-.14*f);
+		float arco = (1.-smoothstep(.0,.035,abs(d-1.08)))*smoothstep(.35,.9,f);
+		float halo = 1.-smoothstep(.76,1.41,r);
+		c = mix(tinta.rgb*.24,tinta.rgb,clamp(casca+f*.64+halo*.15,0.,1.));
+		c = mix(c,ouro,smoothstep(.75,.9,n2)*corpo);
+		c = mix(c,branco,clamp(nucleo+arco+corpo*(fio*.84+casca*f*.94),0.,1.));
+		a = max(max(corpo,arco),halo*halo*.66);
 	} else if (dados.z > 8.5) {
 		// rastro contínuo, feito de pedaços: afina e apaga para trás
 		float u = dados.y + UV.x * dados.w;
@@ -98,21 +131,40 @@ void fragment() {
 		a = max(corpo * 0.62, fio * 0.95) * smoothstep(0.0, 0.55, u) * forca;
 		c = mix(tinta.rgb * vec3(0.35, 0.55, 0.95), branco, fio * u);
 	} else if (dados.z > 7.5) {
-		// presa: lâmina curva, grossa atrás e afiada na ponta; miolo claro, corpo na cor e contorno fundo
+		// Varredura assimétrica, com dois riscos menores e erosão da cauda.
+		float t = dados.y;
 		float x = UV.x;
-		float meio = -0.62 + 1.15 * x * x;
-		float larg = 0.46 * pow(max(0.0, 1.0 - x), 0.62) * smoothstep(0.0, 0.16, x) + 0.001;
-		float n = ch_ruido(vec2(x * 5.0 - TIME * 12.0, v * 2.0 + dados.w * 9.0)) - 0.5;
-		float lado = (v - meio) / larg;
-		float q = abs(lado) + n * 0.22 * (1.0 - x);
-		float corpo = 1.0 - smoothstep(0.90, 1.02, q);
-		float miolo = 1.0 - smoothstep(0.10, 0.62, abs(lado + 0.18) + n * 0.25);
-		float risco = 1.0 - smoothstep(0.0, 0.06, abs(ch_ruido(vec2(x * 9.0 - TIME * 6.0, lado * 1.4)) - 0.5));
-		float brilho_fora = pow(max(0.0, 1.0 - abs(v - meio) / (larg + 0.34)), 2.0) * smoothstep(0.0, 0.2, x) * smoothstep(0.0, 0.12, 1.0 - x);
-		c = mix(tinta.rgb * vec3(0.12, 0.28, 0.70), tinta.rgb, 1.0 - smoothstep(0.62, 0.86, q));
-		c = mix(c, branco, max(miolo, risco * 0.55 * corpo));
-		c = mix(tinta.rgb, c, corpo);
-		a = max(corpo, brilho_fora * 0.55);
+		float n = ch_ruido(vec2(x*5.-t*3., v*4.+dados.w));
+		float h = ch_ruido(vec2(x*13.+t*2., v*12.));
+		float corpo = 0.;
+		float fio = 0.;
+		float halo = 0.;
+		float fundo = 0.;
+		for (int i=-1; i<=1; i++) {
+			float j = float(i);
+			float y = (v+.048*j+.055)/( .92-.126*abs(j)+.025*j );
+			float w = max(0.,1.-y*y);
+			float centro = .69-.294*y*y+.185*y+j*.165+(.018*n+.021*h-.019)*w;
+			float e = x-centro;
+			float esp = (.078-.033*abs(j))*pow(w,.74)*(1.+.36*y);
+			float q = abs(e)/(.002+esp);
+			float ponta = smoothstep(.0,.11,w);
+			float linha = 1.-smoothstep(.05,.58,abs(e-.23*esp)/(.002+esp));
+			fio = max(fio,linha*ponta);
+			corpo = max(corpo,(1.-smoothstep(.68,1.18,q))*ponta);
+			halo = max(halo,max(0.,1.-abs(e)/(.001+.152*w)));
+			fundo = max(fundo,smoothstep(-.46*w-.001,0.,e)*(1.-smoothstep(.0,.01,e))*ponta);
+		}
+		float z = x-.61+.31*v*v-.17*v;
+		float raio = 1.-smoothstep(.002,.015,zigue(v*3.,z,.27,.39,dados.w));
+		raio *= 1.-smoothstep(.46,.87,abs(v));
+		float varre = smoothstep(-.95,-.60,v+t*2.5);
+		float desfaz = smoothstep(t*t*1.24-.42,t*t*1.24-.12,.62*n+.38*h+.25*x);
+		float vento = fundo*smoothstep(.12,.8,n*.55+.45*h);
+		c = mix(tinta.rgb*vec3(.13,.26,.65),tinta.rgb,clamp(halo*.68+corpo*.59,0.,1.));
+		c = mix(c,ouro,raio*.86);
+		c = mix(c,branco,fio);
+		a = max(max(corpo,halo*.44),max(raio,vento*.51))*desfaz*varre*pontas;
 	} else if (dados.z > 6.5) {
 		// linha de mira: fina e firme, acende até o disparo
 		float fio = 1.0 - smoothstep(0.10, 0.45, abs(v));
