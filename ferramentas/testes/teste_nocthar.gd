@@ -84,22 +84,24 @@ static func _corrente(sim, falha: Callable) -> void:
 	alvo.team = 1
 	alvo.hp = 100.0
 	alvo.x = 200.0
-	var tiro := {"id": 1, "o": dono, "src": "q", "x": 100.0, "y": 0.0}
-	if not vis.detectar([dono, alvo], [tiro], 0.016).is_empty() or not vis.correntes.is_empty():
-		falha.call("corrente apareceu com o Q ainda voando")
-	tiro["x"] = 190.0
-	vis.detectar([dono, alvo], [tiro], 0.016)
 	alvo.stun = 1.2
-	var pares: Array = vis.detectar([dono, alvo], [], 0.016)
+	if not vis.detectar([dono, alvo], 0.9).is_empty():
+		falha.call("stun alheio criou corrente")
+	dono.chg_t["dk_fisgou"] = 1.0
+	dono.chg_t["dk_alvo"] = 1
+	var pares: Array = vis.detectar([dono, alvo], 1.04)
 	if pares.size() != 1 or pares[0][0] != dono or pares[0][1] != alvo:
 		falha.call("Q acertou e a corrente não ligou no alvo")
-	# segundo Q some sem atordoar ninguém: o stun antigo descendo não conta
-	alvo.stun = 0.4
-	vis.detectar([dono, alvo], [{"id": 2, "o": dono, "src": "q", "x": 190.0, "y": 0.0}], 0.016)
-	for i in 20:
-		if not vis.detectar([dono, alvo], [], 0.016).is_empty():
-			falha.call("Q errou e mesmo assim apareceu corrente")
-			break
+	if not vis.detectar([dono, alvo], 1.06).is_empty():
+		falha.call("snapshot repetido duplicou corrente")
+	dono.chg_t["dk_fisgou"] = 2.0
+	if not vis.detectar([dono, alvo], 3.0).is_empty():
+		falha.call("evento antigo criou corrente")
+	var e: Dictionary = vis._criar_eclipse(Vector3.ZERO, 4.0)
+	e["carga"] = 0.8
+	vis._por_eclipse(e, 1.0, 1.0, 0.0, 0.016)
+	if e["chao"].mesh.size != Vector2(8, 8) or not is_equal_approx(e["chao"].material_override.get_shader_parameter("carga"), 0.8):
+		falha.call("aviso do Eclipse perdeu raio ou progresso")
 	vis.free()
 	for lado in ["aliado", "inimigo"]:
 		var tex = load("res://assets/vfx/projeteis/dk_q_%s.png" % lado)
