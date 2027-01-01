@@ -110,14 +110,14 @@ func _por_luz(meio: Vector3, x: Vector3, y: Vector3, cor: Color, dados: Color) -
 	_l += 1
 
 
-func _linha(a: Vector3, b: Vector3, cor: Color, acesa: float) -> void:
+func _linha(a: Vector3, b: Vector3, cor: Color, acesa: float, ativa: bool) -> void:
 	var x := b - a
 	var comp := x.length()
 	if comp < 0.05:
 		return
 	var lado := x.normalized().cross(Vector3.UP)
 	_por_luz((a + b) * 0.5 + Vector3(0, 0.07, 0), x, lado * lerpf(0.55, 1.5, acesa), cor, Color(acesa, comp, 0.0, 0.0))
-	if acesa > 0.02:
+	if ativa and acesa > 0.02:
 		var alto := 1.7 * acesa
 		_por_luz((a + b) * 0.5 + Vector3(0, alto * 0.5, 0), x, Vector3(0, alto, 0), cor, Color(acesa, comp, 1.0, 0.0))
 
@@ -155,9 +155,9 @@ func atualizar(sim, mundo: Callable, dt: float) -> void:
 		for l in ls:
 			if m.team != meu and not (sim.ponto_visto_por(meu, l[0].x, l[0].y) or sim.ponto_visto_por(meu, l[1].x, l[1].y)):
 				continue
-			if na_ult and float(_acende[m]) < 0.02 and agora >= float(m.tekton_pir[6]):
+			if na_ult and (not acesa or agora >= float(m.tekton_pir[6])) and _mesma_beira(m.tekton_pir, l):
 				continue   # a pirâmide já desenha essas beiras
-			_linha(mundo.call(l[0].x, l[0].y), mundo.call(l[1].x, l[1].y), cor, float(_acende[m]))
+			_linha(mundo.call(l[0].x, l[0].y), mundo.call(l[1].x, l[1].y), cor, float(_acende[m]), acesa and agora >= float(m.tekton_linha[0]))
 		if na_ult:
 			_piramide(sim, m.tekton_pir, cor, agora, m.team == meu, mundo)
 	for p in sim.na_tela(sim.proj):
@@ -203,6 +203,23 @@ func _obelisco(o: Array, pe: Vector3, agora: float, cor: Color, destaque: bool) 
 		_por_luz(pe + Vector3(0, 0.05, 0), Vector3(lado, 0, 0), Vector3(0, 0, lado), Color(chao, 0.85), Color(1.0, 1.0, 2.0, 0.0))
 
 
+static func _mesma_beira(q: Array, linha: Array) -> bool:
+	for i in 3:
+		if not ST.parede(q, i):
+			continue
+		var a := ST.canto(q, i)
+		var b := ST.canto(q, (i + 1) % 3)
+		if (a == linha[0] and b == linha[1]) or (b == linha[0] and a == linha[1]):
+			return true
+	return false
+
+
+static func aviso_desabamento(q: Array, agora: float) -> float:
+	if int(q[8]) != 0 or agora < float(q[6]):
+		return 0.0
+	return smoothstep(0.0, 1.0, 1.0 - (float(q[7]) - agora) / 0.65)
+
+
 ## Três faces que sobem dos cantos e se fecham no alto; parede aberta não é desenhada.
 func _piramide(sim, q: Array, cor: Color, agora: float, meu_time: bool, mundo: Callable) -> void:
 	var visto: bool = meu_time
@@ -212,7 +229,8 @@ func _piramide(sim, q: Array, cor: Color, agora: float, meu_time: bool, mundo: C
 		return
 	var preparo := float(sim.BAL["tekton"]["skills"]["r"].get("atraso", 0.6))
 	var sobe := clampf(1.0 - (float(q[6]) - agora) / preparo, 0.0, 1.0)
-	var resta := clampf((float(q[7]) - agora) / 0.25, 0.0, 1.0)
+	var aviso := aviso_desabamento(q, agora)
+	var resta := 1.0 - smoothstep(0.65, 1.0, aviso)
 	var pe: Array = []
 	for i in 3:
 		pe.append(mundo.call(q[i * 2], q[i * 2 + 1]))
@@ -223,10 +241,14 @@ func _piramide(sim, q: Array, cor: Color, agora: float, meu_time: bool, mundo: C
 			continue
 		var a: Vector3 = pe[i]
 		var b: Vector3 = pe[(i + 1) % 3]
-		_linha(a, b, cor, 0.35 + 0.65 * float(sobe >= 1.0))
+		_linha(a, b, cor, 0.35 + 0.65 * float(sobe >= 1.0), agora >= float(q[6]))
 		var meio := (a + b) * 0.5
 		# a placa vai do meio da beira até a ponta; o shader a fecha em triângulo
-		_por_luz((meio + ponta) * 0.5, b - a, meio - ponta, Color(tinta, 0.95), Color(1.0, a.distance_to(b), 3.0, sobe))
+		_por_luz((meio + ponta) * 0.5, b - a, meio - ponta, Color(tinta, 0.95), Color(aviso, a.distance_to(b), 3.0, sobe))
+
+
+static func cor_prisma(cor: Color, dobrou: bool) -> Color:
+	return OURO if dobrou else cor
 
 
 ## Cristal de luz com cauda. Dobrado num obelisco, vira ouro e cresce.
@@ -239,12 +261,12 @@ func _tiro(p: Dictionary, onde: Vector3, agora: float, cor: Color) -> void:
 	var lado := dir.cross(Vector3.UP)
 	var base := Basis(lado, dir, lado.cross(dir)) * Basis(Vector3.UP, agora * 14.0)
 	var p0 := onde + Vector3(0, 1.15, 0)
-	var forte := OURO if dobrou or cor == ALIADO else cor
+	var forte := cor_prisma(cor, dobrou)
 	_por_cristal(p0, base, Vector3(0.34, 0.85, 0.34) * tam, forte)
 	_por_cristal(p0, base, Vector3(0.17, 0.58, 0.17) * tam, Color(1.0, 0.98, 0.88))
 	for i in range(1, 6):
 		var k := i / 6.0
-		_por_cristal(p0 - dir * (0.42 * i * tam), base, Vector3(0.30, 0.70, 0.30) * tam * (1.0 - k), Color(forte if dobrou else cor, 0.70 * (1.0 - k)))
+		_por_cristal(p0 - dir * (0.42 * i * tam), base, Vector3(0.30, 0.70, 0.30) * tam * (1.0 - k), Color(forte if dobrou and cor == ALIADO else cor, 0.70 * (1.0 - k)))
 
 
 func _por_cristal(pos: Vector3, base: Basis, escala: Vector3, cor: Color) -> void:
@@ -263,4 +285,4 @@ func _mirar(sim, m, sou_eu: bool, mundo: Callable) -> void:
 	for i in 3:
 		var a: Vector2 = cs[i][0]
 		var b: Vector2 = cs[(i + 1) % 3][0]
-		_linha(mundo.call(a.x, a.y), mundo.call(b.x, b.y), OURO, 0.0)
+		_linha(mundo.call(a.x, a.y), mundo.call(b.x, b.y), OURO, 0.0, false)

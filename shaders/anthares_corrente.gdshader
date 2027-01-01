@@ -3,6 +3,8 @@ shader_type spatial;
 // e a vira para a câmera; os elos ficam no meio e o fogo sobe deles.
 render_mode unshaded, blend_mix, cull_disabled, shadows_disabled, fog_disabled, depth_draw_never;
 
+uniform float relogio;
+uniform float sentenca;
 uniform float raio = 11.5;
 uniform float alto = 3.2;       // altura das argolas
 uniform float barriga = 1.5;    // quanto a corrente cede no meio
@@ -34,7 +36,7 @@ vec3 ponto(float u, float k) {
 	vec3 a = vec3(cos(a0) * raio, alto * tamanho(a0), sin(a0) * raio);
 	vec3 b = vec3(cos(a1) * raio, alto * tamanho(a1), sin(a1) * raio);
 	vec3 p = mix(a, b, 0.04 + u * 0.92);
-	p.y -= barriga * mix(tamanho(a0), tamanho(a1), 0.5) * (4.0 * u * (1.0 - u)) * (1.0 + 0.05 * sin(TIME * 1.6 + k * 2.0));
+	p.y -= barriga * mix(tamanho(a0), tamanho(a1), 0.5) * (4.0 * u * (1.0 - u)) * (1.0 + 0.05 * sin(relogio * 1.6 + k * 2.0));
 	return p;
 }
 
@@ -64,22 +66,23 @@ void fragment() {
 	float barra = 1.0 - smoothstep(0.030, 0.042, length(b));
 	float elo = max(par > 0.5 ? argola : barra, 0.0);
 	// fogo que sobe da corrente
-	vec2 f = vec2(x * 2.6 + semente * 9.0, y * 2.2 - TIME * 2.3);
+	vec2 f = vec2(x * 2.6 + semente * 9.0, y * 2.2 - relogio * 2.3);
 	float n = ruido(f) * 0.6 + ruido(f * 2.3 + 5.0) * 0.4;
 	float cima = y > 0.0 ? y / 0.74 : -y / 0.24;
-	float forma = n * 1.25 + 0.30 - cima * 1.15;
+	float onda=pow(max(0.,cos(6.28318*(UV.x*.72+semente*.125-relogio*.65))),6.);
+	float forma = n * 1.25 + 0.30 - cima * 1.28 + .21*onda + .16*sentenca;
 	float fogo = smoothstep(0.42, 0.52, forma);
 	float quente = smoothstep(0.62, 0.86, forma);
 	float branco = smoothstep(0.90, 1.12, forma);
 	vec3 cor = mix(vec3(0.72, 0.045, 0.015), vec3(1.0, 0.27, 0.05), quente);
 	cor = mix(cor, vec3(1.0, 0.74, 0.34), branco);
-	vec3 ferro = mix(vec3(0.16, 0.035, 0.02), vec3(1.0, 0.52, 0.16), 0.35 + 0.65 * smoothstep(0.35, 0.75, ruido(vec2(x * 3.0 - TIME * 0.7, semente))));
+	vec3 ferro = mix(vec3(0.16, 0.035, 0.02), vec3(1.0, 0.52, 0.16), 0.35 + 0.65 * smoothstep(0.35, 0.75, ruido(vec2(x * 3.0 - relogio * 0.7, semente))));
 	float halo = exp(-abs(y) * 7.0) * 0.38;
 	vec3 c = mix(cor, ferro, elo);
 	float a = max(max(elo, fogo * 0.94), halo);
 	if (elo < 0.05 && fogo < 0.05) {
 		c = vec3(0.9, 0.10, 0.03);
 	}
-	ALBEDO = c * 1.25;
+	ALBEDO = c * 1.16 + vec3(1.,.63,.15)*(onda*.73+sentenca*.82)*max(elo,quente);
 	ALPHA = a * some;
 }

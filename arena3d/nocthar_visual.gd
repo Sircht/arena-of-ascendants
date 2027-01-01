@@ -17,10 +17,7 @@ const CLIPE_PUXAO := "q_puxao"
 var cfg := {}
 var correntes: Array = []        # {de, para, t, malha, anel}
 var eclipses := {}               # chave da área -> {no, esfera, coroa, chao, t, fim}
-var _tiros := {}                 # id do projétil -> {o, x, y} do quadro anterior
-var _stun := {}                  # lutador -> stun do quadro anterior
-var _sumiram: Array = []         # Q que sumiu agora há pouco, esperando o atordoamento do alvo
-var _atordoou: Array = []        # alvo que acabou de ser atordoado, esperando o Q sumir
+var _puxoes := {}  # último acerto já exibido por Nocthar
 var _mat_elo: StandardMaterial3D
 var _elo: TorusMesh
 var _sh_coroa: Shader
@@ -67,7 +64,7 @@ func _cor(bloco: String, chave: String, padrao: String) -> Color:
 
 ## Uma vez por quadro. "corpos" são os nós dos lutadores (mesma ordem de sim.P) e "mundo" leva x, y da simulação para o 3D.
 func atualizar(sim, corpos: Array, mundo: Callable, dt: float) -> void:
-	for acerto in detectar(sim.P, sim.proj, dt):
+	for acerto in detectar(sim.P, sim.gtime):
 		prender(acerto[0], acerto[1])
 		var i: int = sim.P.find(acerto[0])
 		if i >= 0 and i < corpos.size():
@@ -77,44 +74,22 @@ func atualizar(sim, corpos: Array, mundo: Callable, dt: float) -> void:
 
 
 # ------------------------------------------------------------------ Q: quem foi fisgado
-## Pares [Nocthar, alvo] que se ligaram neste quadro: o Q dele sumiu e, junto, um inimigo perto ficou atordoado.
-## Errou, bateu na parede ou foi bloqueado: não há atordoamento, então não há corrente.
-func detectar(lutadores: Array, projeteis: Array, dt: float) -> Array:
-	var janela := n("corrente", "acerto_janela_s", 0.15)
-	var dist := n("corrente", "acerto_distancia_px", 90.0)
-	var vivos := {}
-	for p in projeteis:
-		if p is Dictionary and str(p.get("src", "")) == "q" and p.get("o") != null and str(p["o"].cls) == "dk" and not p.get("dead", false):
-			vivos[int(p.get("id", 0))] = {"o": p["o"], "x": float(p["x"]), "y": float(p["y"])}
-	for id in _tiros:
-		if not vivos.has(id):
-			_sumiram.append({"q": _tiros[id], "t": 0.0})
-	_tiros = vivos
-	for m in lutadores:
-		var antes := float(_stun.get(m, 0.0))
-		if m.stun > antes + 0.05 and m.hp > 0.0:
-			_atordoou.append({"m": m, "t": 0.0})
-		_stun[m] = float(m.stun)
-	var pares: Array = []
-	for s in _sumiram:
-		var melhor = null
-		var melhor_d := dist
-		for a in _atordoou:
-			var d := Vector2(a["m"].x, a["m"].y).distance_to(Vector2(s["q"]["x"], s["q"]["y"]))
-			if a["m"].team != s["q"]["o"].team and d < melhor_d:
-				melhor = a
-				melhor_d = d
-		if melhor != null:
-			pares.append([s["q"]["o"], melhor["m"]])
-			_atordoou.erase(melhor)
-			s["t"] = INF
-	for lista in [_sumiram, _atordoou]:
-		for e in lista:
-			e["t"] += dt
-	_sumiram = _sumiram.filter(func(e): return e["t"] <= janela)
-	_atordoou = _atordoou.filter(func(e): return e["t"] <= janela)
-	if _stun.size() > lutadores.size() + 8:
-		_stun.clear()            # rodada nova recria os lutadores
+## A simulação identifica o alvo exato. Um stun de outra skill não cria corrente.
+func detectar(lutadores: Array, agora: float) -> Array:
+	var pares := []
+	for dono in lutadores:
+		if dono.cls != "dk" or not dono.chg_t.has("dk_fisgou"):
+			continue
+		var hora := float(dono.chg_t["dk_fisgou"])
+		if _puxoes.get(dono, -1.0) == hora or agora - hora > n("corrente", "acerto_janela_s", 0.15):
+			continue
+		_puxoes[dono] = hora
+		var i := int(dono.chg_t.get("dk_alvo", -1))
+		if i >= 0 and i < lutadores.size() and lutadores[i].hp > 0.0 and lutadores[i].team != dono.team:
+			pares.append([dono, lutadores[i]])
+	for antigo in _puxoes.keys():
+		if not lutadores.has(antigo) or not antigo.chg_t.has("dk_fisgou"):
+			_puxoes.erase(antigo)
 	return pares
 
 
@@ -200,7 +175,7 @@ func _passo_correntes(sim, corpos: Array, mundo: Callable, dt: float) -> void:
 ## Elos alternados a 90 graus. Sai da mão, chega no alvo em "esticar_s", a folga some e fica reta enquanto puxa.
 func _desenhar(c: Dictionary, a: Vector3, b: Vector3, t: float, sumindo: float) -> void:
 	var estica := maxf(0.01, n("corrente", "esticar_s", 0.07))
-	var ate := clampf(t / estica, 0.0, 1.0)
+	var ate := smoothstep(0.0, estica, t)
 	var passo := n("corrente", "elo_m", 0.30)
 	var reta := b - a
 	var dist := reta.length()
@@ -212,7 +187,7 @@ func _desenhar(c: Dictionary, a: Vector3, b: Vector3, t: float, sumindo: float) 
 	lado = lado.normalized() if lado.length() > 0.01 else Vector3.RIGHT
 	var cima := lado.cross(dir)
 	mm.visible_instance_count = int(ceil(qtd * ate))
-	for i in qtd:
+	for i in mm.visible_instance_count:
 		var k := (i + 0.5) / float(qtd)
 		var onda := sin(k * PI) * sin(k * TAU * 1.5 + t * 40.0) * folga
 		var pos := a + reta * k + cima * onda + Vector3.DOWN * sumindo * sumindo * sin(k * PI) * 0.8
@@ -243,6 +218,8 @@ func _passo_eclipses(sim, mundo: Callable, dt: float) -> void:
 		e["fim"] = -1.0
 		var espera := maxf(0.01, float(a.get("delay", 0.6)))
 		var k := clampf(e["t"] / espera, 0.0, 1.0)
+		var dur := maxf(0.01, float(a["dur"]))
+		e["carga"] = clampf((float(e["t"]) - espera) / dur, 0.0, 1.0)
 		_por_eclipse(e, k * k * (3.0 - 2.0 * k), 1.0 if e["t"] >= espera else 0.0, 0.0, dt)
 	var fechar := maxf(0.01, n("eclipse", "fechar_s", 0.22))
 	for chave in eclipses.keys():
@@ -315,6 +292,9 @@ func _material(sh: Shader) -> ShaderMaterial:
 func _por_eclipse(e: Dictionary, abre: float, ativo: float, fecha: float, dt: float) -> void:
 	e["giro"] = float(e["giro"]) + deg_to_rad(n("eclipse", "giro_graus_s", 40.0)) * dt * (1.0 + ativo)
 	var pulso := 1.0 + 0.035 * sin(float(e["t"]) * 11.0) * ativo
+	var carga := float(e.get("carga", 0.0))
+	pulso *= 1.0 - 0.28 * smoothstep(0.70, 1.0, carga)
+	e["chao"].material_override.set_shader_parameter("carga", carga)
 	var s := maxf(0.01, abre * pulso * (1.0 - fecha * fecha))
 	e["esfera"].scale = Vector3.ONE * s
 	e["coroa"].scale = Vector3.ONE * maxf(0.01, abre * pulso * (1.0 + fecha * 0.9))
@@ -368,6 +348,7 @@ render_mode unshaded, blend_mix, depth_draw_never, cull_disabled, shadows_disabl
 uniform vec4 cor : source_color;
 uniform vec4 ouro : source_color;
 uniform float alfa = 0.62;
+uniform float carga = 0.0;
 uniform float abre = 1.0;
 uniform float ativo = 0.0;
 uniform float fecha = 0.0;
@@ -378,6 +359,7 @@ void fragment() {
 	vec2 p = UV * 2.0 - 1.0;
 	float r = length(p);
 	float a = atan(p.y, p.x);
+	if (r >= 1.0) { discard; }
 	float n = ch_ruido(lugar * 2.4 + giro * 0.4) * 0.6 + ch_ruido(lugar * 6.0) * 0.4;
 	float beira = 1.0 - r - n * 0.13;   // a escuridão termina roída, em brasa dourada, sem aro
 	float dentro = smoothstep(0.0, 0.012, beira);
@@ -387,6 +369,14 @@ void fragment() {
 	vec3 c = mix(vec3(0.05, 0.02, 0.12), cor.rgb * 0.75, braco * ativo);
 	c = mix(c, mix(cor.rgb, ouro.rgb, abre), borda);
 	float al = max(sombra * alfa * mix(0.8, 1.0, ativo) + braco * ativo * 0.25, borda * 0.95);
+	// Um arco marca o raio real. A onda converge no dano final e se expande na saída.
+	float arco = 1.0 - smoothstep(0.008, 0.026, abs(r - 0.972));
+	float trecho = fract(a / 6.283185 + 0.25);
+	float avancou = 1.0 - smoothstep(carga, carga + 0.014, trecho);
+	float frente = fecha > 0.0 ? fecha : 1.0 - smoothstep(0.68, 1.0, carga);
+	float onda = (1.0 - smoothstep(0.006, 0.047, abs(r - frente))) * smoothstep(0.68, 0.78, carga);
+	float fio = max(arco, onda);
+	c = mix(c, mix(cor.rgb, ouro.rgb, max(avancou * ativo, onda)), fio);
 	ALBEDO = c;
-	ALPHA = clamp(al, 0.0, 1.0) * dentro * (1.0 - fecha);
+	ALPHA = max(clamp(al, 0.0, 1.0) * dentro, fio * 0.92) * (1.0 - fecha);
 }"

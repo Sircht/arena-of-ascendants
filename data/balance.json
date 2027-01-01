@@ -2217,28 +2217,28 @@
     },
     "raijin": {
       "b": {
-        "nome": "Presas Voltaicas",
-        "desc": "Duas presas saem da boca e se cruzam na mira. As duas no mesmo alvo ferem {dano_extra} a mais. Custa {custo} de energia, devolve {energia} se acertar.",
+        "nome": "Garras de Raijin",
+        "desc": "Alterna as patas e projeta um corte elétrico curto. Custa {custo} de energia e devolve {energia} ao acertar.",
         "indicador": "linha",
         "recarga": 0.65,
-        "dano": 42.0,
-        "dano_extra": 12.0,
-        "alcance": 336.0,
-        "raio": 8.0,
-        "velocidade": 600.0,
+        "dano": 96.0,
+        "alcance": 96.0,
+        "raio": 24.0,
+        "velocidade": 480.0,
         "perfura": 0.0,
-        "curva_graus": 26.0,
         "custo": 3.0,
         "energia": 2.0,
         "trava_movimento_s": 0.15,
-        "velocidade_atirando": 0.85,
+        "velocidade_atirando": 1.0,
         "tipo_dano": "magico",
         "escala_forca": 0.0,
-        "escala_magia": 0.4
+        "escala_magia": 0.8,
+        "preparo_s": 0.13333333
       },
       "q": {
         "nome": "Rugido Trovejante",
-        "desc": "Esfera de trovão que explode no primeiro inimigo, na parede, no fim do caminho ou quando você aperta Q de novo. Custa {custo} de energia, devolve {energia} se acertar.",
+        "velocidade_atirando": 0.4,
+        "desc": "Canaliza por {canalizacao} s e dispara uma esfera de trovão que explode no primeiro inimigo, na parede, no fim do caminho ou quando você aperta Q de novo. Custa {custo} de energia, devolve {energia} se acertar.",
         "indicador": "linha",
         "recarga": 5.0,
         "dano": 190.0,
@@ -2252,11 +2252,13 @@
         "energia": 7.5,
         "tipo_dano": "magico",
         "escala_forca": 0.0,
-        "escala_magia": 0.4
+        "escala_magia": 0.4,
+        "canalizacao": 0.25
       },
       "e": {
         "nome": "Caçada Celestial",
-        "desc": "Três lobos de raio correm até a mira. O primeiro fere mais, os outros no mesmo alvo ferem {dano_extra}, e todos atrasam. Custa {custo} de energia, devolve {energia} se acertar.",
+        "velocidade_atirando": 0.0,
+        "desc": "Uiva parado por {canalizacao} s. Três lobos de raio correm até a mira. O primeiro fere mais, os outros no mesmo alvo ferem {dano_extra}, e todos atrasam. Custa {custo} de energia, devolve {energia} se acertar.",
         "indicador": "linha",
         "recarga": 8.0,
         "dano": 105.0,
@@ -2272,7 +2274,8 @@
         "energia": 6.0,
         "tipo_dano": "magico",
         "escala_forca": 0.0,
-        "escala_magia": 0.4
+        "escala_magia": 0.4,
+        "canalizacao": 0.4
       },
       "s": {
         "nome": "Salto Fulminante",

@@ -2,13 +2,15 @@ shader_type spatial;
 // Luz do Tekton. Uma placa por linha ou parede, tudo numa chamada de desenho.
 // COLOR: cor do time. INSTANCE_CUSTOM: x = força (0 a 1), y = comprimento em metros, z = desenho
 // (0 linha no chão, 1 cortina em pé, 2 luz no pé do obelisco, 3 face da pirâmide), w = altura já erguida da pirâmide.
-render_mode unshaded, blend_mix, depth_draw_never, cull_disabled, shadows_disabled;
+render_mode unshaded, blend_mix, depth_draw_never, cull_disabled, shadows_disabled, fog_disabled;
 
 varying vec4 dados;
 varying vec4 tinta;
+varying float lateral;
 
 void vertex() {
 	dados = INSTANCE_CUSTOM;
+	lateral = (UV.x - 0.5) * (1.0 - UV.y);
 	tinta = COLOR;
 	if (dados.z > 2.5) {
 		VERTEX.x *= 1.0 - UV.y;        // face em triângulo: a placa fecha em ponta no alto
@@ -63,20 +65,25 @@ void fragment() {
 		// face da pirâmide: quase vidro, com quinas e linhas de construção em ouro
 		float h = UV.y;                                  // 0 no pé, 1 na ponta
 		float larg = 1.0 - h;
-		float x = (UV.x - 0.5) * dados.y * larg;         // metros a partir do meio
-		float beira = (0.5 - abs(UV.x - 0.5)) * dados.y * larg;
+		float x = lateral * dados.y;         // metros a partir do meio
+		float beira = max(0.0, 0.5 * dados.y * larg - abs(x));
 		float quina = 1.0 - smoothstep(0.05, 0.11, beira);
 		float pe = 1.0 - smoothstep(0.012, 0.030, h);
 		float obra = 1.0 - smoothstep(0.012, 0.035, abs(abs(x) - (0.62 - h) * dados.y * 0.30));
 		obra *= step(h, 0.62);
 		float andar = 1.0 - smoothstep(0.004, 0.012, abs(h - 0.34));
 		float sobe = smoothstep(0.90, 1.0, 1.0 - abs(fract(h - TIME * 0.22) - 0.5) * 2.0) * 0.5;
-		float vidro = 0.20 * (1.0 - h) + 0.05 + sobe * 0.10;
+		float vidro = 0.11 * larg + 0.025 + sobe * 0.05;
 		float risco = max(max(quina, pe), max(obra, andar) * 0.55);
 		c = mix(tinta.rgb, ouro, clamp(risco * 1.2, 0.0, 1.0));
 		c = mix(c, branco, quina * 0.35 + pe * 0.3);
-		a = clamp(vidro + risco * 0.85, 0.0, 1.0) * forca * tinta.a * step(h, dados.w);
+		// Nas faces, dados.x acompanha os últimos 650 ms com os três cantos intactos.
+		float onda = smoothstep(0.0, 0.08, forca) * (1.0 - smoothstep(0.008, 0.055, abs(larg - forca)));
+		vec3 alerta = tinta.r > tinta.b ? vec3(1.0, 0.22, 0.04) : ouro;
+		c = mix(c, alerta, max(onda, risco * forca));
+		a = clamp(vidro + risco * 0.85 + onda * 0.60, 0.0, 1.0) * tinta.a * smoothstep(h, h + 0.025, dados.w * 1.025);
 	}
+	if (a < 0.004) { discard; }
 	ALBEDO = c;
 	ALPHA = clamp(a, 0.0, 1.0);
 }

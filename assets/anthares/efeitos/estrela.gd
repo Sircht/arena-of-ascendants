@@ -13,6 +13,8 @@ func cores(cor: Color, nucleo: Color) -> void:
 	mat.set_shader_parameter("ouro", nucleo)
 
 func _ready() -> void:
+	if modo == 5:
+		mat.shader = preload("res://shaders/anthares_sentenca.gdshader")
 	if grade == null:
 		grade = PlaneMesh.new()
 		grade.size = Vector2.ONE
