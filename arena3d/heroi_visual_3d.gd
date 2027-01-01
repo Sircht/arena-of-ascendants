@@ -49,6 +49,8 @@ var cls := ""
 var cfg := {}                    # bloco do herói no JSON
 var modelo: Node3D
 var _skin_atual := ""
+const MareCorsario := preload("res://assets/brom/efeitos/mare_corsario.gd")
+var _mare: MareCorsario
 var _coveiro: Node3D
 var _escala_base := 1.0   # escala do ajuste de altura (formas do Aion multiplicam)               # a cena do GLB instanciada
 var ap: AnimationPlayer
@@ -243,7 +245,16 @@ func configurar(c: String, caminho := "", skin_id := "") -> bool:
 	_modelo_y_base = modelo.position.y
 	peso.montar(cfg.get("locomocao", {}), esqueleto)
 	_altura_placa_atual = altura_placa_alvo_m()
-	_montar_aura()
+	if cls == "brom" and skin_id == "corsario":
+		_mare = MareCorsario.new()
+		if _mare.montar(esqueleto, malhas):
+			add_child(_mare)
+		else:
+			_mare.free()
+			_mare = null
+			push_warning("Corsário sem água. Confira materiais e esqueleto.")
+	else:
+		_montar_aura()
 	pernas_vivas.montar(cfg.get("pernas_vivas", {}), esqueleto, ap)
 	brilhos.montar(SkinsHeroi.dados(cls, _skin_atual).get("brilhos", cfg.get("brilhos", [])), esqueleto)
 	if cls == "mag" and _skin_atual == "espectral":
@@ -355,14 +366,18 @@ func _trocar_colosso(ativo: bool) -> void:
 # dos testes acusa material nulo se a malha morre com next_pass pendurado.
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_PREDELETE:
-		for mi in malhas:
-			var inst := mi as MeshInstance3D
-			inst.material_overlay = null
-			if inst.mesh != null:
-				for i in range(inst.mesh.get_surface_count()):
-					var mat = inst.get_surface_override_material(i)
-					if mat is StandardMaterial3D or (mat is ShaderMaterial and mat.shader == CoveiroVisual.MATERIAL):
-						mat.next_pass = null
+		_soltar_materiais()
+
+
+func _soltar_materiais() -> void:
+	for mi in malhas:
+		var inst := mi as MeshInstance3D
+		inst.material_overlay = null
+		if inst.mesh != null:
+			for i in range(inst.mesh.get_surface_count()):
+				var mat = inst.get_surface_override_material(i)
+				if mat is StandardMaterial3D or (mat is ShaderMaterial and mat.shader == CoveiroVisual.MATERIAL):
+					mat.next_pass = null
 
 
 func definir_modo_debug(m: int) -> void:
@@ -372,6 +387,12 @@ func definir_modo_debug(m: int) -> void:
 
 
 func _limpar() -> void:
+	if is_instance_valid(_mare):
+		# A troca de skin também libera o modelo antes de PREDELETE.
+		_soltar_materiais()
+		_mare.hide()
+		_mare.queue_free()
+	_mare = null
 	if is_instance_valid(_coveiro):
 		_coveiro.limpar()
 		_coveiro.hide()
@@ -1197,6 +1218,8 @@ func sincronizar(m, sim, dt: float) -> void:
 				modelo.position.y = _modelo_y_base + sin(PI * prog_mortal) * 0.55
 			else:
 				modelo.position.y = _modelo_y_base
+	if _mare != null and m.hp > 0.0 and m.dash > 0.0 and _dash_ant <= 0.0 and not m.pushed:
+		_mare.disparar("s", global_position, Vector3(m.dvx, 0, m.dvy), _colosso_ativo)
 	_dash_ant = float(m.dash)
 	_pedido_extra = _pedido_extra_de(m)
 	# 1) qual animação (mesma prioridade do sprite_name do main.gd)
@@ -1271,7 +1294,10 @@ func sincronizar(m, sim, dt: float) -> void:
 	var parado: bool = m.frz > 0.0 or m.midas_t > 0.0 or (sim != null and sim.fx != null and float(sim.fx.hitstop) > 0.0)
 	ap.advance(0.0 if parado else dt)
 	pernas_vivas.passo(0.0 if parado else dt, estado, Vector2(m.vx, m.vy) / PPM, _yaw)
-	_acender_brasa()
+	if _mare != null:
+		_mare.passo(0.0 if parado else dt, global_position, m.hp > 0.0)
+	else:
+		_acender_brasa()
 	_aplicar_peso_ninja(0.0 if parado else dt, golpe)
 	_pose_mao_aion(0.0 if parado else dt, golpe, str(m.last_cast))
 	_movimento_secundario(0.0 if parado else dt, Vector2(m.vx, m.vy))
@@ -1576,6 +1602,11 @@ func _golpe(m) -> void:
 	if not novo:
 		return
 	_seq_ref = m.seq
+	if _mare != null:
+		var efeito := str(MareCorsario.GOLPES.get(str(m.seq[0]), ""))
+		if efeito != "":
+			_mare.disparar(efeito, global_position, Vector3(cos(m.f), 0, sin(m.f)), _colosso_ativo,
+				maxf(0.0, float(m.seq_t) - float(m.seq_left)))
 	var info := golpe_info(m.seq, str(m.last_cast))
 	var n := str(info.get("clipe", ""))
 	if n == "":

@@ -21,6 +21,7 @@ static func act(g, m) -> void:
 # ---- Botão esquerdo: duas marteladas (a segunda é pesada e atordoa rapidinho).
 # Transformado: as marteladas viram ondas de choque maiores.
 static func basic(g, m) -> void:
+	var corsario: bool = g._skin_de(m) == "corsario"
 	# limpeza VFX: sem atlas no chao duplicando a martelada, fica so a fita 3D
 	var S: Dictionary = g.sk(m, "b")
 	if m.combo_t <= 0.0:
@@ -44,34 +45,44 @@ static func basic(g, m) -> void:
 		"dmg": S.get("dano_final", 130.0) if last else S.get("dano", 80.0),
 		"stun": S.get("atordoa_final", 0.3) if last else 0.0,
 		"kb": S.get("empurrao_final", 320.0) if last else S.get("empurrao", 90.0), "col": RAGE if rage else COL,
-		"fx": "quake" if (last or rage) else "slash", "snd": "brom_martelo_forte" if last else "brom_martelo"})
+		"fx": "nenhum" if corsario else ("quake" if (last or rage) else "slash"), "snd": "brom_martelo_forte" if last else "brom_martelo"})
 	var adv: float = S.get("avanco", 260.0)
 	m.kx += cos(m.f) * adv
 	m.ky += sin(m.f) * adv
 	g.sfx.play("brom_martelo_forte" if last else "brom_martelo", 0.0, 0.8 if last else 0.9)
-	g.fx.vfx3d("martelada_brom", m.x, m.y, m.f, r, RAGE if rage else COL, 0.14 if last else 0.1, last or rage)
+	if not corsario:
+		g.fx.vfx3d("martelada_brom", m.x, m.y, m.f, r, RAGE if rage else COL, 0.14 if last else 0.1, last or rage)
 
 
 # ---- Q: Terremoto: crava o martelo no chão, área em volta que deixa lento
 static func q_slam(g, m) -> void:
+	var corsario: bool = g._skin_de(m) == "corsario"
 	var S: Dictionary = g.sk(m, "q")
-	g.fx.atlas_skill("brom_q", m.x + cos(m.f) * S.get("deslocamento", 24.0), m.y + sin(m.f) * S.get("deslocamento", 24.0), m.f, m)  # atlas no centro da area (deslocamento do balance)
+	if not corsario:
+		g.fx.atlas_skill("brom_q", m.x + cos(m.f) * S.get("deslocamento", 24.0), m.y + sin(m.f) * S.get("deslocamento", 24.0), m.f, m)  # atlas no centro da area (deslocamento do balance)
 	m.cd["q"] = S.get("recarga", 6.0)
 	m.lock = 0.6
 	m.lmv = 0.0
 	m.armor = maxf(m.armor, 0.6)
 	g.set_sp(m, ["q1", "q2", "q3", "q4", "q5"], 0.6)
-	g.add_area({"o": m, "src": "q", "k": "c", "x": m.x + cos(m.f) * S.get("deslocamento", 24.0), "y": m.y + sin(m.f) * S.get("deslocamento", 24.0), "r": S.get("raio", 135.0),
+	var area := {"o": m, "src": "q", "k": "c", "x": m.x + cos(m.f) * S.get("deslocamento", 24.0), "y": m.y + sin(m.f) * S.get("deslocamento", 24.0), "r": S.get("raio", 135.0),
 		"delay": S.get("atraso", 0.35), "dmg": S.get("dano", 160.0), "slow": S.get("lentidao", 1.6),
 		"kb": S.get("empurrao", 160.0), "col": COL, "fx": "smash", "snd": "brom_onda",
-		"vfx": {"nm": "martelada_chao", "w": S.get("raio", 135.0) * 1.8, "anchor": "b", "oy": 20.0, "fps": 12.0}})
-	g.fx.vfx3d("shockwave_brom", m.x + cos(m.f) * S.get("deslocamento", 24.0), m.y + sin(m.f) * S.get("deslocamento", 24.0), m.f, S.get("raio", 135.0), COL, S.get("atraso", 0.35), true)
+		"vfx": {"nm": "martelada_chao", "w": S.get("raio", 135.0) * 1.8, "anchor": "b", "oy": 20.0, "fps": 12.0}}
+	if corsario:
+		area["fx"] = "nenhum"
+		area.erase("vfx")
+	g.add_area(area)
+	if not corsario:
+		g.fx.vfx3d("shockwave_brom", m.x + cos(m.f) * S.get("deslocamento", 24.0), m.y + sin(m.f) * S.get("deslocamento", 24.0), m.f, S.get("raio", 135.0), COL, S.get("atraso", 0.35), true)
 	g.sfx.play("brom_terremoto", -2.0, 1.0)
 
 
 # ---- E: Rugido: fica imparável, se cura um pouco, ganha Fúria e deixa lento quem está perto
 static func e_roar(g, m) -> void:
-	g.fx.atlas_skill("brom_e", m.x, m.y, m.f, m)  # atlas no heroi (rugido em volta)
+	var corsario: bool = g._skin_de(m) == "corsario"
+	if not corsario:
+		g.fx.atlas_skill("brom_e", m.x, m.y, m.f, m)  # atlas no heroi (rugido em volta)
 	var S: Dictionary = g.sk(m, "e")
 	m.cd["e"] = S.get("recarga", 9.0)
 	var dur := float(S["duracao"])
@@ -91,10 +102,11 @@ static func e_roar(g, m) -> void:
 	g.set_sp(m, ["roar1", "roar2", "roar3", "roar4"], 0.3)
 	m.lock = 0.3
 	m.lmv = 0.0
-	g.fx.vfx3d("rugido_brom", m.x, m.y, m.f, rr, COL, 0.0, true)
-	g.fx.ring(m.x, m.y, rr, COL, 0.45, 5.0)
-	g.fx.ring(m.x, m.y, rr * 0.6, Color(1, 0.9, 0.6), 0.3, 3.0)
-	g.fx.anim("cura_dourada", m.x, m.y + 14.0, 90.0, {"follow": m, "dy": 14.0, "anchor": "b", "fps": 14.0})
+	if not corsario:
+		g.fx.vfx3d("rugido_brom", m.x, m.y, m.f, rr, COL, 0.0, true)
+		g.fx.ring(m.x, m.y, rr, COL, 0.45, 5.0)
+		g.fx.ring(m.x, m.y, rr * 0.6, Color(1, 0.9, 0.6), 0.3, 3.0)
+		g.fx.anim("cura_dourada", m.x, m.y + 14.0, 90.0, {"follow": m, "dy": 14.0, "anchor": "b", "fps": 14.0})
 	g.sfx.play("brom_rugido", -2.0, 1.0)
 	g.sfx.play("brom_furia", -6.0, 1.0)
 
