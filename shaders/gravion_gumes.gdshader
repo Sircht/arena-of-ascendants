@@ -106,8 +106,10 @@ void fragment() {
 	// A janela apaga antes da beira, a janela também manda na cor e o resto descarta.
 	vec2 beira = min(UV, vec2(1.0) - UV);
 	float janela = smoothstep(0.0, 0.09, min(beira.x, beira.y));
-	float a = clamp(corpo+halo*0.58+luz+ouro,0.0,1.0) * f * janela;
-	if (a < 0.004) { discard; }
+	// Nome diferente do angulo "a" acima: redeclarar quebra a compilacao do
+	// shader e o Godot desenha a placa branca no lugar do desenho.
+	float alfa_final = clamp(corpo+halo*0.58+luz+ouro,0.0,1.0) * f * janela;
+	if (alfa_final < 0.004) { discard; }
 	ALBEDO = (tinta*(corpo + halo*0.55) + aco*luz + vec3(1.0,0.66,0.24)*ouro) * f * janela;
-	ALPHA = a;
+	ALPHA = alfa_final;
 }
