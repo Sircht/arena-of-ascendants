@@ -24,23 +24,24 @@ static func rosto(caminho: String, padrao := Vector2(-1, -1)) -> Vector2:
 	return Vector2(uv[0], uv[1]) if uv.size() >= 2 and uv[0] > 0 and uv[0] < 1 else padrao
 
 
-## Terceiro valor do foco, quando existe: zoom minimo deste retrato. Arte com o
-## rosto longe precisa aproximar mais que o padrao da fileira.
-static func zoom_minimo(caminho: String) -> float:
+## Terceiro e quarto valores do foco, quando existem: zoom exato deste retrato
+## e onde o centro do rosto fica na altura do cartão. Retrato com coroa alta
+## precisa do rosto mais abaixo para a coroa não cortar.
+static func _foco_extra(caminho: String, indice: int, padrao: float) -> float:
 	rosto(caminho)
 	var chave := caminho.get_file()
 	var com_pasta := caminho.get_base_dir().get_file() + "/" + chave
 	var uv: Array = _rostos.get(com_pasta, _rostos.get(chave, []))
-	return float(uv[2]) if uv.size() >= 3 else 0.0
+	return float(uv[indice]) if uv.size() > indice else padrao
 
 
 # Centraliza o rosto horizontalmente e mantém espaço acima da cabeça.
 # Só amplia quando a borda da imagem impediria o alinhamento.
-static func enquadrar(orig: Vector2, alvo: Vector2, uv: Vector2, centro := 0.5, zoom := 1.0) -> Rect2:
+static func enquadrar(orig: Vector2, alvo: Vector2, uv: Vector2, centro := 0.5, zoom := 1.0, centro_y := 0.26) -> Rect2:
 	var largura := minf(uv.x / centro, (1.0 - uv.x) / (1.0 - centro)) * orig.x
 	var escala := minf(minf(orig.x / alvo.x, orig.y / alvo.y) / zoom, largura / alvo.x)
 	var recorte := alvo * escala
-	var canto := (orig * uv - recorte * Vector2(centro, 0.26)).clamp(Vector2.ZERO, orig - recorte)
+	var canto := (orig * uv - recorte * Vector2(centro, centro_y)).clamp(Vector2.ZERO, orig - recorte)
 	return Rect2(canto, recorte)
 
 
@@ -115,7 +116,7 @@ static func _reduzir(tex: Texture2D, item: Dictionary) -> Texture2D:
 	var canto := ((orig - rec) * foco).floor()
 	var uv := rosto(item["caminho"])
 	if uv.x > 0.0:
-		var quadro := enquadrar(orig, alvo, uv, 0.5, maxf(float(item["zoom"]), zoom_minimo(item["caminho"])))
+		var quadro := enquadrar(orig, alvo, uv, 0.5, _foco_extra(item["caminho"], 2, float(item["zoom"])), _foco_extra(item["caminho"], 3, 0.26))
 		canto = quadro.position.floor()
 		rec = quadro.size
 	var corte := img.get_region(Rect2i(Vector2i(canto), Vector2i(rec)))
