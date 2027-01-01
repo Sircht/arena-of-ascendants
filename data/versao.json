@@ -2,9 +2,10 @@
   "explicacao": "Fonte unica da versao e do nome da release. Avancar versao a cada release publica. Atualizar codinome e destaques a cada frente que entrar na main, para a release nao anunciar destaque velho.",
   "versao": "0.1.86-alpha",
   "build": "",
-  "codinome": "Boreas: AA espectral final, Invisibilidade fantasma, Ult da Ember com ritmo legivel, Tiros da Ember com impacto, Impacto contido, retrato do Sirius e Boreas Coveiro inteiro, Magnus V5, Launcher que atualiza, Aurelia prisma, Midas, Ember V8, Boreas Coveiro e Anthares",
+  "codinome": "Eclipse e Pirâmide, Invisibilidade fantasma, Ult da Ember com ritmo legivel, Tiros da Ember com impacto, Impacto contido, retrato do Sirius e Boreas Coveiro inteiro, Magnus V5, Launcher que atualiza, Aurelia prisma, Midas, Ember V8, Boreas Coveiro e Anthares",
   "destaques": [
-    "Boreas Coveiro Espectral: alma procedural cai no ponto do AA com cauda dissolvida, clarão de impacto e onda de ectoplasma sincronizados com o Ritmo Glacial",
+    "Tekton: o tiro fica dourado ao dobrar no obelisco. As faces da pirâmide ficam mais transparentes e só avisam o desabamento com os três cantos intactos.",
+    "Nocthar: a corrente acompanha o alvo fisgado e o Eclipse anuncia a explosão no chão, sem escurecer a tela no fim.",
     "Invisibilidade para voce e aliados mantem o modelo normal opaco com contorno fantasma azul palido, veu leve e fumaca suave. Inimigo continua sem ver o corpo",
     "Ember: Piao de Fogo mais lento e legivel, mesmo alcance, dano cerca de 12 por cento menor",
     "Ember: atira mais rapido com menos dano por tiro, DPS cerca de 12 por cento menor",
@@ -18,6 +19,7 @@
     "Pocao de Midas petrifica em ouro por 2,5 s",
     "Ember V8: Mare de Fogo e Piao de Fogo com efeitos novos",
     "Anthares com Lamina Acesa viva e fitas de plasma",
+    "Boreas Coveiro Espectral: basico usa a alma cadente original",
     "Correcao de rede no snapshot da Pocao de Midas",
     "Efeitos de status novos no personagem, Dojo atualizado e melhorias de desempenho em partida"
   ]
