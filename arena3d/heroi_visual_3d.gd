@@ -63,6 +63,7 @@ var _camada_status: Material
 var _brilho: StandardMaterial3D  # camada branca do "piscar ao levar dano"
 var _midas_mat: ShaderMaterial  # pocao de Midas: ouro sobre o modelo, frame congelado
 var _midas_vestido := false
+var _invis_mat: ShaderMaterial  # invisibilidade: overlay fantasma sobre modelo opaco
 var clipe := ""                  # animação tocando agora
 var estado := ""                 # nome lógico (idle, run, golpe:atk1...) — usado nos testes
 var velocidade := 1.0            # velocidade do clipe atual
@@ -1005,6 +1006,28 @@ func _aura_cheia() -> ShaderMaterial:
 	return _mat_energia
 
 
+
+## Invisibilidade vista pelo dono e aliados: modelo normal 100% opaco com
+## overlay fantasma (contorno azul palido, veu leve e fumaca suave).
+## Numeros em data/invisibilidade_fantasma_overlay.json, shader proprio.
+## Inimigo continua sem desenhar o corpo (seen_by em jogo_base).
+func _material_invis() -> ShaderMaterial:
+	if _invis_mat == null:
+		_invis_mat = ShaderMaterial.new()
+		_invis_mat.shader = preload("res://shaders/invis_fantasma_overlay.gdshader")
+		var cfg_inv: Dictionary = {}
+		if FileAccess.file_exists("res://data/invisibilidade_fantasma_overlay.json"):
+			var d = JSON.parse_string(FileAccess.get_file_as_string("res://data/invisibilidade_fantasma_overlay.json"))
+			cfg_inv = d if d is Dictionary else {}
+		for chave in ["alfa_contorno", "alfa_veu", "brilho", "expansao_contorno", "forca_fresnel", "forca_fumaca", "velocidade_fumaca"]:
+			if cfg_inv.has(chave):
+				_invis_mat.set_shader_parameter(chave, float(cfg_inv[chave]))
+		for chave in ["cor_contorno", "cor_fantasma"]:
+			var c: Array = cfg_inv.get(chave, [])
+			if c.size() >= 3:
+				_invis_mat.set_shader_parameter(chave, Color(float(c[0]), float(c[1]), float(c[2])))
+	return _invis_mat
+
 func _sinais(m, sim) -> void:
 	if holograma:
 		return
@@ -1018,6 +1041,10 @@ func _sinais(m, sim) -> void:
 			camada = _contornos[1 if m.armor > 0 else 0]
 	if camada == _brilho and cls == "sirius" and sim != null and m.flash <= 0 and m.hp > 0.0 and m.sirius_energia >= SkSirius.energia_max(sim):
 		camada = _aura_cheia()
+	# invisivel para dono e aliado: overlay fantasma, sem transparencia do corpo.
+	# Flash de dano, congelado, status forte e Midas continuam mandando na camada.
+	if camada == _brilho and m.invis_t > 0.0 and m.hp > 0.0 and m.flash <= 0.0 and m.frz <= 0.0 and m.midas_t <= 0.0:
+		camada = _material_invis()
 	if camada != _camada_status:
 		_camada_status = camada
 		for mi: MeshInstance3D in malhas:
@@ -1261,11 +1288,11 @@ func sincronizar(m, sim, dt: float) -> void:
 	var transp := 0.45 if m.inv > 0.0 else 0.0
 	if m.midas_t > 0.0:
 		transp = 0.0   # estatua de ouro e solida, nao pisca de invulneravel
-	if m.invis_t > 0.0:
-		# invisível: inimigo nem desenha o corpo (seen_by). Você e aliados veem
-		# silhueta translúcida tingida de ciano, leitura imediata do estado.
-		transp = 0.62
-		_brilho.albedo_color = Color(0.32, 0.94, 1.0, 0.30)
+	# invisivel: inimigo nem desenha o corpo (seen_by). Voce e aliados veem o
+	# modelo normal opaco com overlay fantasma aplicado em _sinais, sem
+	# transparencia do corpo e sem tinta ciano por cima.
+	if m.invis_t > 0.0 and m.hp > 0.0:
+		transp = 0.0   # nem o piscar de invulneravel abre o corpo invisivel
 	# escondido na moita: você e seus aliados se veem meio transparentes (o inimigo nem vê o corpo).
 	# Quanto: data/balance.json geral.moita_transparencia_aliado
 	if sim != null and not sim.P.is_empty() and m.team == sim.visao_time() and sim.escondido_na_moita(m):
@@ -1347,7 +1374,7 @@ func sincronizar(m, sim, dt: float) -> void:
 	elif _midas_vestido:
 		_midas_vestido = false
 		for mi in malhas:
-			(mi as MeshInstance3D).material_overlay = _brilho
+			(mi as MeshInstance3D).material_overlay = _camada_status if _camada_status != null else _brilho
 
 
 # Gravion: cada lâmina cravada no chão some do leque nas costas e volta a crescer quando ele a recebe.

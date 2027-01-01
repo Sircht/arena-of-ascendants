@@ -1,0 +1,20 @@
+{
+  "alfa_contorno": 0.95,
+  "alfa_veu": 0.04,
+  "brilho": 1.05,
+  "cor_contorno": [
+    0.85,
+    0.96,
+    1.0
+  ],
+  "cor_fantasma": [
+    0.62,
+    0.82,
+    1.0
+  ],
+  "descricao": "Overlay fantasma sobre modelo normal 100% opaco, sem transparencia do corpo. So contorno luminoso, veu leve e fumaca. Shader shaders/invis_fantasma_overlay.gdshader como material_overlay.",
+  "expansao_contorno": 0.012,
+  "forca_fresnel": 1.9,
+  "forca_fumaca": 0.45,
+  "velocidade_fumaca": 0.35
+}
