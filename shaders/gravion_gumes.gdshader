@@ -100,6 +100,14 @@ void fragment() {
 		corpo += fio(risco,.014)*cauda*.7;
 	}
 	float f = dados.z;
-	ALBEDO = (tinta*(corpo + halo*0.55) + aco*luz + vec3(1.0,0.66,0.24)*ouro)*f;
-	ALPHA = clamp(corpo+halo*0.58+luz+ouro,0.0,1.0)*f;
+	// Sem janela nas beiras e sem premultiplicar, o halo chegava na borda da
+	// placa e o blend_premul_alpha somava a cor mesmo onde o alfa era quase
+	// zero: aparecia o quadrado branco translúcido em todas as skills.
+	// A janela apaga antes da beira, a janela também manda na cor e o resto descarta.
+	vec2 beira = min(UV, vec2(1.0) - UV);
+	float janela = smoothstep(0.0, 0.09, min(beira.x, beira.y));
+	float a = clamp(corpo+halo*0.58+luz+ouro,0.0,1.0) * f * janela;
+	if (a < 0.004) { discard; }
+	ALBEDO = (tinta*(corpo + halo*0.55) + aco*luz + vec3(1.0,0.66,0.24)*ouro) * f * janela;
+	ALPHA = a;
 }
