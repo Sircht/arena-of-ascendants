@@ -1,28 +1,110 @@
 {
   "_LEIA": "Centro do rosto [x, y] em frações da imagem. Para cena.webp use o id do herói. Para skins use o nome do arquivo. Compartilhado por cartões, palco e seleção.",
-  "aion": [0.397, 0.185],
-  "anthares": [0.48, 0.175],
-  "arc": [0.452, 0.167],
-  "atlas": [0.636, 0.195],
-  "splash-atlas-alpha-dinamica-perfeita.webp": [0.666, 0.265],
-  "splash-atlas-beta-dinamica-perfeita.webp": [0.584, 0.228],
-  "arte_aurelia_lunar.webp": [0.5, 0.13],
-  "aurelia": [0.392, 0.17],
-  "brom": [0.455, 0.164],
-  "daiken": [0.354, 0.205],
-  "dk": [0.356, 0.146],
-  "gravion": [0.432, 0.29],
-  "arte_boreas_espectral.webp": [0.5, 0.104],
-  "mag": [0.49, 0.196],
-  "mori": [0.421, 0.168],
-  "sirius": [0.445, 0.41],
-  "sirius/retrato_padronizado.png": [0.70, 0.34, 2.1],
-  "arte_solenne_fenix.webp": [0.492, 0.197],
-  "solenne": [0.445, 0.18],
-  "tekton": [0.5, 0.15],
-  "arte_vesper_arlequim.webp": [0.577, 0.239],
-  "ves": [0.413, 0.222],
-  "vorana": [0.448, 0.21],
-  "arte_valeron_alpha.webp": [0.527, 0.12],
-  "war": [0.405, 0.179]
+  "aion": [
+    0.397,
+    0.185
+  ],
+  "anthares": [
+    0.48,
+    0.175
+  ],
+  "arc": [
+    0.452,
+    0.167
+  ],
+  "atlas": [
+    0.636,
+    0.195
+  ],
+  "splash-atlas-alpha-dinamica-perfeita.webp": [
+    0.666,
+    0.265
+  ],
+  "splash-atlas-beta-dinamica-perfeita.webp": [
+    0.584,
+    0.228
+  ],
+  "arte_aurelia_lunar.webp": [
+    0.5,
+    0.13
+  ],
+  "aurelia": [
+    0.392,
+    0.17
+  ],
+  "brom": [
+    0.455,
+    0.164
+  ],
+  "daiken": [
+    0.354,
+    0.205
+  ],
+  "dk": [
+    0.356,
+    0.146
+  ],
+  "gravion": [
+    0.432,
+    0.29
+  ],
+  "arte_boreas_espectral.webp": [
+    0.5,
+    0.104
+  ],
+  "mag": [
+    0.49,
+    0.196
+  ],
+  "mori": [
+    0.421,
+    0.168
+  ],
+  "sirius": [
+    0.445,
+    0.41
+  ],
+  "sirius/retrato_padronizado.png": [
+    0.7,
+    0.34,
+    2.1
+  ],
+  "arte_solenne_fenix.webp": [
+    0.492,
+    0.197
+  ],
+  "solenne": [
+    0.445,
+    0.18
+  ],
+  "tekton": [
+    0.5,
+    0.15
+  ],
+  "arte_vesper_arlequim.webp": [
+    0.577,
+    0.239
+  ],
+  "ves": [
+    0.413,
+    0.222
+  ],
+  "vorana": [
+    0.448,
+    0.21
+  ],
+  "arte_valeron_alpha.webp": [
+    0.527,
+    0.12
+  ],
+  "war": [
+    0.405,
+    0.179
+  ],
+  "sirius/retrato_frente.svg": [
+    0.5,
+    0.46,
+    1.15,
+    0.65
+  ]
 }
