@@ -13,6 +13,7 @@ const EFEITOS := preload("res://nucleo/efeitos_skill.gd")
 const LAPIDES := preload("res://assets/mag/efeitos/muralha_lapides.gd")
 const COVA := preload("res://assets/mag/efeitos/cova_das_almas.tscn")
 const VULTOS := preload("res://arena3d/boreas_espectral_3d.gd")
+const AA_VFX := preload("res://ferramentas/testes/teste_boreas_aa_vfx.gd")
 const ITEM := "skin_boreas_espectral"
 
 
@@ -32,6 +33,8 @@ static func rodar(sim) -> Array:
 	_colecao(falha)
 	_corpo(sim, falha)
 	_efeitos(falha)
+	var basico: Dictionary = sim.BAL["mag"]["skills"]["b"]
+	problemas.append_array(AA_VFX.rodar(sim, float(basico["atraso"]), 1.0 - float(basico["ritmo_max"]) * float(basico["ritmo_bonus"])))
 	_luta(sim, falha)
 	if VAL.limpar_skins({"mag": "espectral", "war": "espectral"}) != {"mag": "espectral"}:
 		falha.call("a sala em rede não reconhece a skin")
@@ -159,7 +162,7 @@ static func _efeitos(falha: Callable) -> void:
 	for cor in receitas["paleta"]:
 		if str(receitas["variantes"]["espectral"]["paleta"].get(cor, "")) in ["", str(receitas["paleta"][cor])]:
 			falha.call("a cor '%s' continua a do Boreas normal" % cor)
-	for par in [["basico", "", "estilhaco_gelo"], ["basico", "espectral", "estilhaco_alma"], ["r", "", "zero_absoluto"], ["r", "espectral", "cova_das_almas"]]:
+	for par in [["basico", "", "estilhaco_gelo"], ["basico", "espectral", "boreas_aa_queda"], ["r", "", "zero_absoluto"], ["r", "espectral", "cova_das_almas"]]:
 		var cenas: Array = (EFEITOS.receita("mag/" + par[0], par[1])["preparo"] as Array).filter(func(c): return c.has("cena"))
 		if cenas.size() != 1 or not str(cenas[0]["cena"]).ends_with(par[2] + ".tscn"):
 			falha.call("%s da skin '%s' não usa a cena %s" % par)
@@ -167,16 +170,19 @@ static func _efeitos(falha: Callable) -> void:
 	var basico_pele: Array = EFEITOS.receita("mag/basico", "espectral")["impacto"]
 	if not basico_normal.any(func(c): return c.get("quantidade", 0) == 12):
 		falha.call("impacto do Boreas normal mudou")
-	if basico_pele.any(func(c): return c.get("quantidade", 0) == 12) or not basico_pele.any(func(c): return str(c.get("cena", "")).ends_with("estilhaco_impacto_alma.tscn")):
+	var preparo_pele: Array = EFEITOS.receita("mag/basico", "espectral")["preparo"]
+	var queda: Array = preparo_pele.filter(func(c): return str(c.get("cena", "")).ends_with("boreas_aa_queda.tscn"))
+	var impactos: Array = basico_pele.filter(func(c): return str(c.get("cena", "")).ends_with("boreas_aa_impacto.tscn"))
+	if queda.size() != 1 or not bool(queda[0].get("ate_impacto", false)) or not is_equal_approx(float(queda[0].get("tamanho_raios", 0.0)), .5):
+		falha.call("queda espectral não acompanha o raio e o tempo de conjuração")
+	if basico_pele.any(func(c): return c.get("quantidade", 0) == 12) or impactos.size() != 1:
 		falha.call("impacto da skin não substituiu as lascas do Boreas normal")
-	var imp = load("res://assets/mag/efeitos/estilhaco_impacto_alma.tscn").instantiate()
-	imp.andar(.2, .46, 0.)
-	# Impacto atual e o shader original da V1 num quad so, sem lascas de cristal.
-	var quad = imp.get_child(0) if imp.get_child_count() == 1 else null
-	var mat_imp = quad.material_override if quad is MeshInstance3D else null
-	if mat_imp == null or not mat_imp.shader.resource_path.ends_with("boreas_impacto_alma.gdshader"):
-		falha.call("impacto deveria ser o quad unico com o shader original da V1")
-	imp.free()
+	elif not is_equal_approx(float(impactos[0].get("vida", 0.0)), .48) or not is_equal_approx(float(impactos[0].get("tamanho_raios", 0.0)), .5):
+		falha.call("impacto não acompanha o raio real ou perdeu sua duração")
+	if basico_pele.any(func(c): return str(c.get("tipo", "")) == "anel"):
+		falha.call("onda externa duplicada: o shader do impacto já contém a onda")
+	if not preparo_pele.any(func(c): return c.get("som", "") == "mag_estilhaco") or not basico_pele.any(func(c): return c.get("som", "") == "gelo_estala"):
+		falha.call("o VFX não deve remover os sons anteriores")
 	var cova = COVA.instantiate()
 	cova.andar(0.1, 5.5, 0.5)
 	if cova.cristais_em_pe() > 0:

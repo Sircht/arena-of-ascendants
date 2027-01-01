@@ -81,17 +81,15 @@
             },
             {
               "tipo": "cena",
-              "cena": "res://assets/mag/efeitos/estilhaco_alma.tscn",
+              "cena": "res://assets/mag/efeitos/boreas_aa_queda.tscn",
               "ancora": "ponto",
               "ate_impacto": true,
-              "altura_m": 5.0,
-              "sobe_m": -5.0,
-              "tamanho_m": 1.0,
+              "importancia": "essencial",
+              "tamanho_raios": 0.5,
               "escala": [
-                0.95,
-                1.6
-              ],
-              "importancia": "essencial"
+                1,
+                1
+              ]
             },
             {
               "tipo": "som",
@@ -102,18 +100,16 @@
           ],
           "impacto": [
             {
-              "usa": "onda_chao",
-              "ancora": "ponto",
-              "vida": 0.3,
-              "espessura": 0.14
-            },
-            {
               "tipo": "cena",
-              "cena": "res://assets/mag/efeitos/estilhaco_impacto_alma.tscn",
+              "cena": "res://assets/mag/efeitos/boreas_aa_impacto.tscn",
               "ancora": "ponto",
-              "tamanho_m": 1.0,
-              "vida": 0.46,
-              "importancia": "essencial"
+              "vida": 0.48,
+              "importancia": "essencial",
+              "tamanho_raios": 0.5,
+              "escala": [
+                1,
+                1
+              ]
             },
             {
               "tipo": "som",
