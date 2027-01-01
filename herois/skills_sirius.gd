@@ -1,11 +1,11 @@
 extends RefCounted
-# SIRIUS, o Trovão Ancestral. Mago de longe nas duas formas: humano, com o cajado, e Raijin, o lobo espectral.
+# SIRIUS, o Trovão Ancestral. Humano com cajado à distância, Raijin com garras de perto.
 # Os números vêm de data/balance.json -> "sirius". Os do lobo ficam em "raijin", e g.sk() já devolve os da forma atual.
 #
 # Passiva Despertar da Tempestade: acertar herói inimigo na forma humana dá Energia Arcana. Muito tempo sem acertar, ela cai.
 # C  Manifestação de Raijin: com energia suficiente vira o lobo, que gasta energia sem parar e volta a humano no zero.
 # Humano  M1 Centelha Arcana, Q Lança do Trovão (segura e solta), E Julgamento Celestial, SHIFT Transposição Voltaica.
-# Raijin  M1 Presas Voltaicas, Q Rugido Trovejante (Q de novo detona), E Caçada Celestial, SHIFT Salto Fulminante,
+# Raijin  M1 Garras de Raijin, Q Rugido Trovejante (Q de novo detona), E Caçada Celestial, SHIFT Salto Fulminante,
 #         R Ira de Raijin (feixe que gira devagar; R de novo encerra).
 # Cada forma tem as recargas dela em Q, E e SHIFT: as da forma guardada continuam andando em "si_cd".
 #
@@ -158,6 +158,7 @@ static func virar(g, m, sozinho := false) -> void:
 	_soltar_carga(m)
 	m.sirius_feixe = []
 	m.set_meta("si_salto", {})
+	m.set_meta("si_preparo", {})
 	_trocar_recargas(m)
 	m.sirius_forma = 0 if lobo(m) else 1
 	if not sozinho:
@@ -175,7 +176,8 @@ static func zerar(m) -> void:
 	m.sirius_feixe = []
 	m.sirius_feixe_comp = 0.0
 	_soltar_carga(m)
-	for k in ["si_usos", "si_cd", "si_salto", "si_foco"]:
+	m.set_meta("si_pata", false)
+	for k in ["si_preparo", "si_usos", "si_cd", "si_salto", "si_foco"]:
 		m.set_meta(k, {})
 	m.set_meta("si_seco", 0.0)
 
@@ -203,7 +205,7 @@ static func tecla(m, k: String) -> void:
 
 
 static func act(g, m) -> void:
-	if na_ult(m):
+	if na_ult(m) or not meta(m, "si_preparo", {}).is_empty():
 		return
 	if lobo(m):
 		if m.pr and g.ult_ready(m) and pode(g, m, "r") and m.root <= 0.0:
@@ -216,7 +218,7 @@ static func act(g, m) -> void:
 		elif m.pe and m.cd["e"] <= 0.0 and pode(g, m, "e"):
 			e_cacada(g, m)
 		elif m.fire and m.cd["b"] <= 0.0 and pode(g, m, "b"):
-			presas(g, m)
+			garras(g, m)
 		return
 	if m.ch > 0.0:
 		return   # carregando a Lança: quem solta é o passo
@@ -241,9 +243,10 @@ static func passo(g, m, dt: float) -> void:
 	_passo_energia(g, m, dt)
 	_passo_feixe(g, m, dt, preso)
 	_passo_salto(g, m)
+	_passo_preparo(g, m, preso)
 	if m.pf and not preso and m.cd["f"] <= 0.0 and m.dash <= 0.0 and not na_ult(m) and pode(g, m, "f"):
 		virar(g, m)
-	if lobo(m) and m.sirius_energia <= 0.0 and m.dash <= 0.0 and meta(m, "si_salto", {}).is_empty():
+	if lobo(m) and m.sirius_energia <= 0.0 and m.dash <= 0.0 and meta(m, "si_salto", {}).is_empty() and meta(m, "si_preparo", {}).is_empty():
 		virar(g, m, true)   # acabou a energia: a skill que gastou o resto já saiu
 	if na_ult(m) or (lobo(m) and not pode(g, m, "s")):
 		m.ps = false
@@ -277,7 +280,6 @@ static func _tiro(g, m, S: Dictionary, de: Vector2, a: float, src: String, id: i
 		float(S.get("raio", 6.0)) * float(e["tam_carta"]), float(extra.get("dano", S.get("dano", 0.0))), e)
 
 
-## O tiro anda em arco (presas e lobos se encontram na mira). main.gd step_proj, antes de mover.
 static func curvar(g, p: Dictionary) -> void:
 	var resta := float(p.get("si_arco", 0.0))
 	if resta <= 0.0:
@@ -290,17 +292,6 @@ static func curvar(g, p: Dictionary) -> void:
 	p["si_arco"] = resta - anda
 
 
-# arco simétrico: sai aberto em `abre`, chega ao ponto com o ângulo oposto
-static func _arco(de: Vector2, ate: Vector2, abre: float) -> Dictionary:
-	var corda := de.distance_to(ate)
-	var a := (ate - de).angle()
-	if absf(abre) < 0.001 or corda < 2.0:
-		return {"ang": a, "si_arco": 0.0, "si_giro": 0.0}
-	var comp := corda * absf(abre) / sin(absf(abre))
-	return {"ang": a + abre, "si_arco": comp, "si_giro": -2.0 * abre / comp}
-
-
-## Dano deste projétil neste alvo (main.gd step_proj, antes de ferir).
 static func dano_do_tiro(_g, p: Dictionary, t, dm: float) -> float:
 	if str(p["sirius"]) != "lobo":
 		return dm
@@ -310,15 +301,12 @@ static func dano_do_tiro(_g, p: Dictionary, t, dm: float) -> float:
 
 static func acertou(g, p: Dictionary, t, golpe: Dictionary) -> void:
 	var m = p["o"]
-	var antes := _contar(g, m, int(p["si_id"]), t, golpe)
+	_contar(g, m, int(p["si_id"]), t, golpe)
 	if bool(golpe.get("esquiva", false)):
 		return
 	match str(p["sirius"]):
-		"presa":
-			g.fx.skill_acerto("sirius/presas", m, t)
-			if antes == 1:   # as duas presas no mesmo alvo
-				g.dmg(t, float(p["si_bonus"]), m, {"src": "b", "snd": ""})
-				g.fx.skill("sirius/presas_juntas", m, {"x": t.x, "y": t.y})
+		"garra":
+			g.fx.skill_acerto("sirius/garras", m, t)
 		"lobo":
 			g.fx.skill_acerto("sirius/cacada", m, t)
 			g.lentidao(t, float(p["si_lento_s"]), m, float(p["si_lento"]))
@@ -422,6 +410,7 @@ static func _caiu(g, a: Dictionary, id: int, S: Dictionary) -> void:
 
 # ---------------------------------------------------------------- SHIFT das duas formas
 static func shift(g, m, a: float) -> void:
+	m.set_meta("si_preparo", {})
 	var S: Dictionary = g.sk(m, "s")
 	var extra: float = float(m.cd["s"]) - float(g.CLS["sirius"]["s"])   # main.gd soma quando o dash corta outra ação
 	m.cd["s"] = float(S.get("recarga", 12.0)) + maxf(0.0, extra)
@@ -480,22 +469,55 @@ static func _rastro_estoura(g, a: Dictionary, id: int, feridos: Array) -> void:
 
 
 # ---------------------------------------------------------------- Raijin
-# ---- M1: Presas Voltaicas
-static func presas(g, m) -> void:
-	var S: Dictionary = g.sk(m, "b")
-	var id := _novo_uso(g, m, "b")
-	_pagar(g, m, "b")
-	m.cd["b"] = S.get("recarga", 0.65)
-	m.lock = S.get("trava_movimento_s", 0.15)
-	m.lmv = S.get("velocidade_atirando", 0.8)
-	g.set_sp(m, ["presas"], 0.45)
-	var de := origem(m, m.f)
-	var ate := _mira(g, m, de, 72.0, float(S.get("alcance", 336.0)))
-	for lado in [-1.0, 1.0]:
-		var c := _arco(de, ate, deg_to_rad(float(S.get("curva_graus", 26.0))) * lado)
-		_tiro(g, m, S, de, c["ang"], "b", id, {"tipo": "presa", "quantidade": 2, "si_arco": c["si_arco"], "si_giro": c["si_giro"],
-			"si_bonus": float(S.get("dano_extra", 12.0))})
-	g.fx.skill("sirius/presas", m, {"x": de.x, "y": de.y, "angulo": m.f})
+# O custo e a recarga começam no comando. A soltura só ocorre uma vez, no contato.
+static func _preparar(g, m, k: String, clipe: String, duracao: float) -> void:
+	var S: Dictionary = g.sk(m, k)
+	var tempo := float(S["preparo_s"] if k == "b" else S["canalizacao"])
+	_pagar(g, m, k)
+	m.cd[k] = float(S["recarga"])
+	m.lock = maxf(tempo, float(S.get("trava_movimento_s", 0.0)))
+	m.lmv = float(S["velocidade_atirando"])
+	g.set_sp(m, [clipe], duracao)
+	m.seq_hit = tempo
+	m.set_meta("si_preparo", {"fim": g.gtime + tempo, "k": k, "clipe": clipe, "angulo": m.f,
+		"dist": Vector2(m.ax - m.x, m.ay - m.y).length()})
+
+
+static func _passo_preparo(g, m, preso: bool) -> void:
+	var a: Dictionary = meta(m, "si_preparo", {})
+	if a.is_empty():
+		return
+	if preso or not lobo(m) or m.dash > 0.0 or m.hp <= 0.0 or na_ult(m):
+		m.set_meta("si_preparo", {})
+		if not m.seq.is_empty() and m.seq[0] == a.clipe:
+			m.seq_left = 0.0
+			m.lock = 0.0
+		return
+	if g.gtime + .00001 < float(a.fim):
+		return
+	m.set_meta("si_preparo", {})
+	var k := str(a.k)
+	var S: Dictionary = g.sk(m, k)
+	var id := _novo_uso(g, m, k)
+	var ang := float(a.angulo)
+	var de := origem(m, ang)
+	match k:
+		"b":
+			de = Vector2(m.x, m.y) + Vector2.from_angle(ang) * 20.0
+			_tiro(g, m, S, de, ang, k, id, {"tipo": "garra", "si_direita": a.clipe == "garra_d"})
+			g.fx.skill("sirius/garras", m, {"x": de.x, "y": de.y, "angulo": ang})
+		"q":
+			_tiro(g, m, S, de, ang, k, id, {"tipo": "orbe", "pierce": 0, "dano": 0.0, "si_S": S})
+			g.fx.skill("sirius/rugido", m, {"x": de.x, "y": de.y, "angulo": ang})
+		"e":
+			var ate := de + Vector2.from_angle(ang) * clampf(float(a.dist) - BOCA, 96., float(S["alcance"]))
+			_soltar_matilha(g, m, S, id, de, ate)
+
+
+static func garras(g, m) -> void:
+	var direita := not bool(meta(m, "si_pata", false))
+	m.set_meta("si_pata", direita)
+	_preparar(g, m, "b", "garra_d" if direita else "garra_e", .5)
 
 
 # ---- Q: Rugido Trovejante
@@ -507,16 +529,7 @@ static func orbe(g, m):
 
 
 static func q_rugido(g, m) -> void:
-	var S: Dictionary = g.sk(m, "q")
-	var id := _novo_uso(g, m, "q")
-	_pagar(g, m, "q")
-	m.cd["q"] = S.get("recarga", 5.0)
-	m.lock = 0.25
-	m.lmv = 0.4
-	g.set_sp(m, ["rugido"], 0.55)
-	var de := origem(m, m.f)
-	_tiro(g, m, S, de, (_mira(g, m, de, 40.0, 9999.0) - de).angle(), "q", id, {"tipo": "orbe", "pierce": 0, "dano": 0.0, "si_S": S})
-	g.fx.skill("sirius/rugido", m, {"x": de.x, "y": de.y, "angulo": m.f})
+	_preparar(g, m, "q", "rugido", .55)
 
 
 static func _estourar(g, p: Dictionary) -> void:
@@ -547,15 +560,10 @@ static func _pulso(g, a: Dictionary, id: int, dano: float, receita: String) -> v
 
 # ---- E: Caçada Celestial
 static func e_cacada(g, m) -> void:
-	var S: Dictionary = g.sk(m, "e")
-	var id := _novo_uso(g, m, "e")
-	_pagar(g, m, "e")
-	m.cd["e"] = S.get("recarga", 8.0)
-	m.lock = 0.28
-	m.lmv = 0.4
-	g.set_sp(m, ["uivo"], 0.6)
-	var de := origem(m, m.f)
-	var ate := _mira(g, m, de, 96.0, float(S.get("alcance", 384.0)))
+	_preparar(g, m, "e", "uivo", .6)
+
+
+static func _soltar_matilha(g, m, S: Dictionary, id: int, de: Vector2, ate: Vector2) -> void:
 	var lado := (ate - de).normalized().orthogonal()
 	for n in [0, -1, 1]:
 		var sai: Vector2 = de + lado * float(S.get("espacamento", 34.0)) * n
