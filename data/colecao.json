@@ -371,6 +371,15 @@
         "skin": "lunar"
       },
       {
+        "id": "skin_brom_corsario",
+        "tipo": "skin",
+        "nome": "Capitão Corsário",
+        "raridade": "lendario",
+        "arte": "res://assets/brom/arte_corsario.webp",
+        "heroi": "brom",
+        "skin": "corsario"
+      },
+      {
         "id": "skin_boreas_espectral",
         "tipo": "skin",
         "nome": "Coveiro Espectral",

@@ -1,0 +1,12 @@
+{
+  "skins": {
+    "corsario": {
+      "nome": "Capitão Corsário",
+      "item": "skin_brom_corsario",
+      "efeito": "31D5DC",
+      "splash": "res://assets/brom/arte_corsario.webp",
+      "modelo": "res://assets/brom/3d/brom_corsario.glb",
+      "brilhos": []
+    }
+  }
+}
