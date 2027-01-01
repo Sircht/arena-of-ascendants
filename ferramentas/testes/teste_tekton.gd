@@ -2,6 +2,7 @@ extends RefCounted
 # Tekton: obeliscos com limite, linhas que atrasam e prendem, tiro que dobra, obelisco que só quebra no básico,
 # viagem até o obelisco e a pirâmide que segura, dói, desaba e abre quando um canto quebra.
 
+const VIS := preload("res://arena3d/tekton_obeliscos_3d.gd")
 const TK := preload("res://herois/skills_tekton.gd")
 const LUTA := preload("res://ferramentas/testes/teste_gravion.gd")
 
@@ -43,6 +44,14 @@ static func rodar(sim) -> Array:
 	var ok := func(c: bool, txt: String) -> void:
 		if not c:
 			p.append("Tekton: " + txt)
+	var pir := [0, 0, 10, 0, 5, 10, 1.0, 4.5, 0]
+	ok.call(VIS.aviso_desabamento(pir, 3.8) == 0.0 and VIS.aviso_desabamento(pir, 4.4) > 0.9, "aviso fora da janela final")
+	ok.call(VIS._mesma_beira(pir, [Vector2(10, 0), Vector2.ZERO]), "duplicou aresta invertida")
+	for bit in [1, 2, 4]:
+		pir[8] = bit
+		ok.call(VIS.aviso_desabamento(pir, 4.4) == 0.0, "avisou desabamento cancelado")
+	for cor in [VIS.ALIADO, VIS.INIMIGO]:
+		ok.call(VIS.cor_prisma(cor, false) == cor and VIS.cor_prisma(cor, true) == VIS.OURO, "cor do prisma fora da dobra")
 	var salvo := [sim.P, sim.mode, sim.gtime, sim.obstacles, sim.obstacles_tiro]
 	sim.mode = "ffa"
 	sim.obstacles = []

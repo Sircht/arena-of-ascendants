@@ -41,7 +41,6 @@ static func q_chain(g, m) -> void:
 	g.shoot(m, S, m.f, {"pull": true, "kb": S.get("forca_puxao", 1100.0), "col": COL,
 		"hitsnd": "dk_corrente_puxa"}, "q")
 	g.sfx.play("dk_corrente")
-	g.fx.add_shake(2.5)
 
 
 # ---- E: Passo Sombrio. 1º uso marca um ponto; apertar E de novo (em até 4s) teleporta
@@ -101,9 +100,7 @@ static func r_eclipse(g, m) -> void:
 	g.sfx.play("blackhole")
 	g.sfx.play("ultcast")
 	g.sfx.play_voice("dk", "ult")
-	g.fx.vfx3d("explosao", t.x, t.y, m.f, S.get("raio", 120.0), Color(0.62, 0.28, 1.0), S.get("atraso", 0.6) + S.get("duracao", 2.6), true)
 	g.fx.ring(m.x, m.y + 14.0, 80.0, COL, 0.5, 5.0)
-	g.fx.screen(DARK, 0.3)
 
 
 # ---- Shift: Névoa Sombria (dash com i-frames que deixa um rastro que machuca e lentifica)

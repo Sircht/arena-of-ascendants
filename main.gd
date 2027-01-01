@@ -4576,6 +4576,10 @@ func area_impact(a: Dictionary) -> void:
 		sfx.play(a["snd"], dist_db(a["x"], a["y"]))
 
 func _area_end_generico(a: Dictionary) -> void:
+	# O disco e a coroa do Eclipse já fecham no instante do dano.
+	if render3d and a.get("src") == "r" and a.get("o") != null and a["o"].cls == "dk":
+		sfx.play("bhend", dist_db(a["x"], a["y"]))
+		return
 	var col: Color = a["col"]
 	col.a = 1.0
 	fx.ring(a["x"], a["y"] + 8.0, a["r"] * 1.1, col, 0.5, 8.0)
@@ -4684,6 +4688,9 @@ func _passo_lutador(m: Fighter, dt: float) -> void:
 		SK["sirius"].passo(self, m, dt)   # energia, forma, carga da Lança, rastro e feixe andam mesmo com ele atordoado
 	if m.cls == "solenne":
 		SK["solenne"].passo(self, m, dt)   # canos, frasco e a carga da ult andam mesmo com ela atordoada
+	if m.chg_t.has("dk_fisgou") and gtime - float(m.chg_t["dk_fisgou"]) > 0.4:
+		m.chg_t.erase("dk_fisgou")
+		m.chg_t.erase("dk_alvo")
 	if m.chg_t.has("fx_regen") and m.chg_t["fx_regen"] <= gtime:
 		m.chg_t.erase("fx_regen")
 	if m.chg_t.has("fx_cura") and m.chg_t["fx_cura"] <= gtime:
@@ -7564,6 +7571,10 @@ func step_proj() -> void:
 				dm = SK["sirius"].dano_do_tiro(self, p, pt, dm)   # o segundo e o terceiro lobo no mesmo alvo ferem menos
 			var golpe := dmg(pt, dm, p["o"], {"cold": p["cold"], "kb": p["kb"], "ka": atan2(p["vy"], p["vx"]) + (PI if p["pull"] else 0.0),
 				"stun": p["stun"], "slow": p["slow"], "snd": p["hitsnd"], "src": p["src"], "ric": p.get("ric", false), "conjuro": p.get("conjuro", 0), "escala_mult": p.get("tk_mult", 1.0)})
+			# O evento vai no snapshot mesmo se o projétil nasceu e acertou no mesmo passo.
+			if p["pull"] and p["o"].cls == "dk" and p["src"] == "q" and pt.hp > 0.0 and pt.stun > 0.0 and not (golpe["bloqueado"] or golpe["esquiva"] or golpe["parry"]) and pt.armor <= 0.0 and pt.inabalavel_t <= 0.0:
+				p["o"].chg_t["dk_fisgou"] = gtime
+				p["o"].chg_t["dk_alvo"] = P.find(pt)
 			CARTAS.trocar_de_lugar(self, p, pt, golpe)   # Troca de Destino
 			if p.get("marca_lyra", false) and pt.hp > 0.0:
 				pt.lyra_marca_t = FEEDBACK.num("q_marca_s", 4.0)

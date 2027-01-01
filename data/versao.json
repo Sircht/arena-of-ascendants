@@ -2,8 +2,10 @@
   "explicacao": "Fonte unica da versao e do nome da release. Avancar versao a cada release publica. Atualizar codinome e destaques a cada frente que entrar na main, para a release nao anunciar destaque velho.",
   "versao": "0.1.86-alpha",
   "build": "",
-  "codinome": "Invisibilidade fantasma, Ult da Ember com ritmo legivel, Tiros da Ember com impacto, Impacto contido, retrato do Sirius e Boreas Coveiro inteiro, Magnus V5, Launcher que atualiza, Aurelia prisma, Midas, Ember V8, Boreas Coveiro e Anthares",
+  "codinome": "Eclipse e Pirâmide, Invisibilidade fantasma, Ult da Ember com ritmo legivel, Tiros da Ember com impacto, Impacto contido, retrato do Sirius e Boreas Coveiro inteiro, Magnus V5, Launcher que atualiza, Aurelia prisma, Midas, Ember V8, Boreas Coveiro e Anthares",
   "destaques": [
+    "Tekton: o tiro fica dourado ao dobrar no obelisco. As faces da pirâmide ficam mais transparentes e só avisam o desabamento com os três cantos intactos.",
+    "Nocthar: a corrente acompanha o alvo fisgado e o Eclipse anuncia a explosão no chão, sem escurecer a tela no fim.",
     "Invisibilidade para voce e aliados mantem o modelo normal opaco com contorno fantasma azul palido, veu leve e fumaca suave. Inimigo continua sem ver o corpo",
     "Ember: Piao de Fogo mais lento e legivel, mesmo alcance, dano cerca de 12 por cento menor",
     "Ember: atira mais rapido com menos dano por tiro, DPS cerca de 12 por cento menor",

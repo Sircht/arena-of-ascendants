@@ -12,16 +12,15 @@
     "anel_alvo_m": 0.46,
     "cor": "8f5be8",
     "brilho": 0.9,
-    "acerto_janela_s": 0.15,
-    "acerto_distancia_px": 90.0
+    "acerto_janela_s": 0.25
   },
   "eclipse": {
     "altura_m": 4.2,
-    "esfera_raio_m": 1.25,
+    "esfera_raio_m": 1.05,
     "coroa_m": 5.4,
     "giro_graus_s": 40.0,
     "fechar_s": 0.22,
-    "chao_alfa": 0.62,
+    "chao_alfa": 0.44,
     "cor": "a657ff",
     "ouro": "ffcf73"
   }
