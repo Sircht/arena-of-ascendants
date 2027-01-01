@@ -107,11 +107,14 @@ static func rodar(sim) -> Array:
 		corpo = maxf(corpo, float(sim.BAL[h]["skills"]["b"].get("raio_final", sim.BAL[h]["skills"]["b"].get("raio", 0.0))))
 	for par in [["arc", "b"], ["mag", "b"], ["dk", "b"]]:
 		var a := float(sim.BAL[par[0]]["skills"][par[1]].get("alcance", 0.0))
+		# Lyra sem carga é curta de propósito (190 px); quem tem que ficar acima
+		# do corpo a corpo é o tiro carregado dela (alcance_carregado).
+		var a_max := float(sim.BAL[par[0]]["skills"][par[1]].get("alcance_carregado", a))
 		print("MOVIMENTO alcance básico %s: %.0f px (%.1f m), visão %.0f px, corpo a corpo até %.0f px" % [par[0], a, a / 24.0, visao, corpo])
 		if a > visao:
 			falha.call("básico de %s (%.0f px) passa da visão (%.0f px)" % [par[0], a, visao])
-		if a < corpo * 3.0:
-			falha.call("básico de %s (%.0f px) ficou curto demais perto do corpo a corpo" % [par[0], a])
+		if a_max < corpo * 3.0:
+			falha.call("básico de %s (%.0f px) ficou curto demais perto do corpo a corpo" % [par[0], a_max])
 	for par in [["arc", "q"], ["arc", "r"], ["mag", "q"], ["mag", "r"]]:
 		var a := float(sim.BAL[par[0]]["skills"][par[1]].get("alcance", 0.0))
 		if a > visao * 1.4:
