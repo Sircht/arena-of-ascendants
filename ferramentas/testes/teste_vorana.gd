@@ -3,6 +3,7 @@ extends RefCounted
 # trilha do dash e os clipes do modelo.
 
 const SV := preload("res://herois/skills_vorana.gd")
+const HV := preload("res://arena3d/heroi_visual_3d.gd")
 
 
 static func _limpa(sim) -> void:
@@ -51,6 +52,62 @@ static func _ult(sim, dx: float) -> Dictionary:
 		sim.step_areas()
 	a.pr = false
 	return {"dashes": dashes, "dano": b.maxhp - b.hp, "resta": float(a.chg_t.get("vult", 0.0))}
+
+
+# Regressão da pose do R: o clipe não fica rodando depois do dash e cada R reinicia.
+static func _animacao_ult(sim) -> Array:
+	var erros: Array = []
+	var v = HV.new()
+	sim.add_child(v)
+	if not v.configurar("vorana"):
+		erros.append("Ember: não carregou o modelo para testar o Pião")
+		v.free()
+		return erros
+	var m = _dupla(sim, 120.0)[0]
+	m.ax = m.x + 120.0
+	m.ay = m.y
+	m.vx = 150.0
+	var dt := 1.0 / 60.0
+	for i in 8:
+		v.sincronizar(m, null, dt)
+	var hitstop: float = sim.fx.hitstop
+	sim.fx.hitstop = 0.0
+	m.ult = 100.0
+	SV.r_piao(sim, m)
+	var dura: float = float(sim.sk(m, "r")["tempo_dash"])
+	var an: Animation = v.ap.get_animation("ult_giro")
+	var raiz: int = v.esqueleto.find_bone("Root")
+	var meio := false
+	for i in range(roundi(dura / dt)):
+		v.sincronizar(m, null, dt)
+		m.dash = maxf(0.0, m.dash - dt)
+		m.seq_left = maxf(0.0, m.seq_left - dt)
+		if i == roundi(dura / dt / 2.0) - 1:
+			meio = v.esqueleto.get_bone_pose_rotation(raiz).angle_to(Quaternion.IDENTITY) > 2.2
+	if v.estado != "golpe:giro" or an.loop_mode != Animation.LOOP_NONE or absf(v.velocidade - 1.0) > 0.01:
+		erros.append("Ember: Pião precisa tocar uma vez a velocidade normal")
+	if not meio or v.esqueleto.get_bone_pose_rotation(raiz).angle_to(Quaternion.IDENTITY) > 0.2:
+		erros.append("Ember: o giro do corpo não completou a volta durante o dash")
+	if v.pernas_vivas._peso > 0.001:
+		erros.append("Ember: corrida sobrepôs as pernas do Pião")
+	if v.ap.current_animation_position < dura - 0.04:
+		erros.append("Ember: clipe do Pião atrasou em relação ao dash")
+	# Recast antes de acabar os 0,14 s de recuperação, mesmo nome de clipe.
+	m.dash = 0.0
+	SV._dash_piao(sim, m)
+	v.sincronizar(m, null, dt)
+	if v.ap.current_animation_position > 0.07:
+		erros.append("Ember: segundo R não reiniciou o clipe")
+	m.vx = 0.0
+	for i in 40:
+		m.dash = maxf(0.0, m.dash - dt)
+		m.seq_left = maxf(0.0, m.seq_left - dt)
+		v.sincronizar(m, null, dt)
+	if v.estado != "idle":
+		erros.append("Ember: não retornou ao idle depois da recuperação")
+	sim.fx.hitstop = hitstop
+	v.free()
+	return erros
 
 
 static func rodar(sim) -> Array:
@@ -137,6 +194,7 @@ static func rodar(sim) -> Array:
 		if not ap.has_animation(c):
 			problemas.append("Vorana: falta o clipe " + c)
 	no.free()
+	problemas.append_array(_animacao_ult(sim))
 
 	sim.P = salvo_p
 	sim.mode = salvo_mode

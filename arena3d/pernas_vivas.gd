@@ -10,6 +10,7 @@ extends RefCounted
 ##   vel_min_m_s     abaixo disso o golpe usa as pernas dele mesmo
 ##   troca_s         tempo para as pernas entrarem e saírem
 ##   torcao_graus    quanto o quadril pode torcer em relação ao peito
+##   golpes_corpo_inteiro  estados visuais que usam as pernas do próprio clipe
 ##   golpe_ate       correndo, a saída do golpe toca até esta fração do clipe
 ##   virada_graus_s  parado, giro mais rápido que isto pede o clipe "virar"
 ##   raiz, quadril, tronco, ossos   nomes no esqueleto (ossos = pernas, pés e saiote)
@@ -83,6 +84,10 @@ func passo(dt: float, estado: String, velocidade: Vector2, yaw: float) -> void:
 	var giro := rad_to_deg(angle_difference(_yaw_ant, yaw)) / dt
 	_yaw_ant = yaw
 	_giro = lerpf(_giro, giro, minf(1.0, dt * 25.0))
+	# A rotação e os apoios do pião são autorais: não misturar corrida por baixo.
+	if estado in cfg.get("golpes_corpo_inteiro", []):
+		_peso = 0.0
+		return
 	var v := velocidade.length()
 	var correndo := estado == "run"
 	var anda := v > float(cfg.get("vel_min_m_s", 1.2)) and (correndo or estado.begins_with("golpe:"))

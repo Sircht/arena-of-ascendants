@@ -136,6 +136,9 @@ func desenhar(canvas: CanvasItem, p: Dictionary, pos: Vector2, dir: Vector2, esc
 		frame = 4 + clampi(int(float(p["idade"]) / float(visual.get("dissipacao_s", 0.18)) * 4.0), 0, 3)
 	var cel := Vector2(tex.get_width() / 8.0, tex.get_height())
 	var tam := Vector2(largura, largura * cel.y / cel.x)
+	# O tiro da Ember nasce pequeno na ponta do dedo para não cobrir o rosto.
+	if p["pele"] == "vorana":
+		tam *= lerpf(0.25, 1.0, smoothstep(0.0, 12.0, float(p["dist"])))
 	# Pivô da arte: corpo, não centro do rastro.
 	canvas.draw_set_transform_matrix(base * Transform2D(dir.angle() if dir.length_squared() > 0.001 else 0.0, pos))
 	canvas.draw_texture_rect_region(tex, Rect2(-tam * Vector2(0.72, 0.5), tam), Rect2(Vector2(cel.x * frame, 0), cel))

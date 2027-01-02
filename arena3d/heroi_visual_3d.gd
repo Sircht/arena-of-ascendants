@@ -1645,7 +1645,13 @@ func _golpe(m) -> void:
 				plano = plano_golpe(n, float(m.seq_t), float(m.seq_hit), info)
 	# o convidado pode receber a sequência já andando (snapshot chega ~33 ms depois): compensa
 	var ja := maxf(0.0, float(m.seq_t) - float(m.seq_left))
-	_tocar("golpe:" + str(m.seq[0]), n, true, plano[0], MISTURA_GOLPE, float(plano[1]) + ja * float(plano[0]))
+	# R da Ember pode ser reativado antes da recuperação do mesmo clipe acabar.
+	# AnimationPlayer.play no clipe corrente não reinicia sozinho.
+	var reinicia_piao := cls == "vorana" and str(m.seq[0]) == "giro" and clipe == n
+	var inicio := float(plano[1]) + ja * float(plano[0])
+	_tocar("golpe:" + str(m.seq[0]), n, true, plano[0], MISTURA_GOLPE, inicio)
+	if reinicia_piao and inicio <= 0.0:
+		ap.seek(0.0, true)
 
 
 func _virar(m, golpe: bool, correndo: bool, dt: float) -> void:

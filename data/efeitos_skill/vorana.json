@@ -122,7 +122,36 @@
       "cor": "@principal",
       "nucleo": "@nucleo",
       "importancia": "essencial"
-    }
+    },
+    "impacto_m1": [
+      {
+        "tipo": "sprite",
+        "textura": "vorana/impacto_m1",
+        "grade": [
+          4,
+          3
+        ],
+        "colorido": true,
+        "plano": "camera",
+        "pela_mira": true,
+        "ancora": "alvo",
+        "frente_m": -0.48,
+        "altura_m": 1.0,
+        "perto_m": 1.1,
+        "tamanho_m": 2.35,
+        "vida": 0.21,
+        "entra": 0.0,
+        "sai": 0.8,
+        "ordem": 3,
+        "importancia": "essencial"
+      },
+      {
+        "usa": "faisca_fogo",
+        "quantidade": 4,
+        "frente_m": -0.48,
+        "vida": 0.19
+      }
+    ]
   },
   "skills": {
     "tiro_d": {
@@ -141,13 +170,7 @@
       ],
       "acerto": [
         {
-          "usa": "estouro_2d",
-          "tamanho_m": 1.25,
-          "vida": 0.16
-        },
-        {
-          "usa": "faisca_fogo",
-          "quantidade": 7
+          "usa": "impacto_m1"
         },
         {
           "tipo": "som",
@@ -174,13 +197,7 @@
       ],
       "acerto": [
         {
-          "usa": "estouro_2d",
-          "tamanho_m": 1.25,
-          "vida": 0.16
-        },
-        {
-          "usa": "faisca_fogo",
-          "quantidade": 7
+          "usa": "impacto_m1"
         },
         {
           "tipo": "som",
