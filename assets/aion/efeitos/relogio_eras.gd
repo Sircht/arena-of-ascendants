@@ -33,8 +33,8 @@ func inimigo(sim_ou_nao: bool) -> void:
 	_parede = ShaderMaterial.new()
 	_parede.shader = preload("res://shaders/parede_tempo.gdshader")
 	_parede.set_shader_parameter("ruido", preload("res://assets/vfx/ue_fonte/T_VFX_Ruido_Perlin_Tile.png"))
-	_parede.set_shader_parameter("cor", PECAS.PERIGO if sim_ou_nao else Color("3f9dff"))
-	_parede.set_shader_parameter("brilho", PECAS.BRASA if sim_ou_nao else Color("c9f7ff"))
+	_parede.set_shader_parameter("cor", PECAS.PERIGO if sim_ou_nao else Color("5447bd"))
+	_parede.set_shader_parameter("brilho", PECAS.BRASA if sim_ou_nao else Color("ffdc94"))
 	_parede.render_priority = 4
 	var tubo := CylinderMesh.new()
 	tubo.bottom_radius = 0.98

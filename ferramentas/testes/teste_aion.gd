@@ -561,6 +561,20 @@ static func rodar(sim) -> Array:
 		visual._aion_arma(1, 0.016)
 		if visual._aion_espada == null or not visual._aion_espada.visible:
 			falha.call("Ponteiro não mostra a espada da mão do modelo")
+		else:
+			# Na pose de repouso, Y mede a envergadura da guarda, Z o comprimento da arma.
+			var caixa: AABB = visual._aion_espada.mesh.get_aabb()
+			if caixa.size.y < 0.47 or caixa.size.z < 1.45 or caixa.size.z > 1.52:
+				falha.call("espada sem a guarda alada ou fora da escala do arremesso")
+			if visual._aion_espada.mesh.get_surface_count() != 2:
+				falha.call("espada perdeu a separação entre mostradores e metal")
+		var corpo_eras := false
+		for parte in visual.malhas:
+			if parte.name == "Aion_Corpo":
+				var limites: AABB = parte.mesh.get_aabb()
+				corpo_eras = limites.position.z < -0.48 and limites.end.x > 0.49
+		if not corpo_eras:
+			falha.call("faltam o manto longo ou a ombreira do Aion no corpo animado")
 		var espadas := 0
 		var pilha: Array = [visual]
 		while not pilha.is_empty():
@@ -590,13 +604,36 @@ static func rodar(sim) -> Array:
 			falha.call("Ponteiro sem ponteiros lanças nas costas")
 		if visual._aion_aura_costas != null and visual._aion_aura_costas.visible:
 			falha.call("aura do Tecelão continuou visível no Ponteiro")
-		var lancas := 0
-		if visual._aion_lancas_costas != null:
-			for filho in visual._aion_lancas_costas.get_children():
-				if filho is MeshInstance3D and (filho as MeshInstance3D).mesh is CylinderMesh:
-					lancas += 1
-		if lancas < 5:
-			falha.call("leque de lanças das costas com %d lâminas, esperado 5 ou mais" % lancas)
+		var leque: Node3D = visual._aion_lancas_costas
+		if leque == null or leque.get_child_count() != 1 or not (leque.get_child(0) is MeshInstance3D):
+			falha.call("leque do Ponteiro deve usar uma malha única")
+		else:
+			var mesh: Mesh = leque.get_child(0).mesh
+			var qtd := int(visual.cfg["arma_forma"]["costas"]["lancas_quantidade"])
+			# Oito faces por losango, dois losangos por lâmina.
+			if qtd < 5 or mesh.get_surface_count() != 1 or mesh.surface_get_array_len(0) != qtd * 2 * 8 * 3:
+				falha.call("faltam facetas ou lâminas no leque do Ponteiro")
+		for mao in visual._aion_circulos:
+			if mao.visible or mao.get_child_count() != 1 or not (mao.get_child(0) is MeshInstance3D):
+				falha.call("órbitas devem estar agrupadas e ocultas no Ponteiro")
+		if visual._aion_aura_costas.get_child_count() != 3:
+			falha.call("relógio requer um mostrador e dois ponteiros")
+		else:
+			var hora: Node3D = visual._aion_aura_costas.get_child(1)
+			var minuto: Node3D = visual._aion_aura_costas.get_child(2)
+			visual._aion_arma(0, 0.04)
+			if is_equal_approx(hora.rotation.z, minuto.rotation.z) or is_zero_approx(minuto.rotation.z):
+				falha.call("os dois ponteiros devem girar em velocidades diferentes")
+	var selo: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/selo_arcano.json"))
+	var cores: Dictionary = selo["cores"]
+	if cores["inimigo"][0] <= cores["inimigo"][2] or cores["aliado_2"][2] <= cores["aliado_2"][1]:
+		falha.call("selo perdeu a distinção entre perigo vermelho e ametista aliada")
+	var receita: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/efeitos_skill/aion.json"))
+	if not receita["paleta"].has("ametista") or "@ciano" in JSON.stringify(receita):
+		falha.call("receita do Aion com paleta desatualizada")
+	var holo: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/holograma_aion.json"))
+	if holo["cor_borda"][0] <= holo["cor_borda"][2] or holo["opacidade"] > 0.35:
+		falha.call("clone sem transparência ou sem o recorte dourado")
 	visual.free()
 
 	sim.areas.clear()

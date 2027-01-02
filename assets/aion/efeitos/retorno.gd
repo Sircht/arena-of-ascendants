@@ -4,7 +4,7 @@ var material := ShaderMaterial.new()
 func inimigo(hostil: bool) -> void:
 	material.shader = preload("res://shaders/aion_retorno.gdshader")
 	material.set_shader_parameter("volta",chegada)
-	material.set_shader_parameter("tom",Color("ff462a") if hostil else Color("ffbc39" if chegada else "35daff"))
+	material.set_shader_parameter("tom",Color("ff462a") if hostil else Color("ffbc39" if chegada else "9475f2"))
 	var n := MeshInstance3D.new()
 	n.mesh = PlaneMesh.new()
 	n.material_override = material

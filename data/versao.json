@@ -2,8 +2,10 @@
   "explicacao": "Fonte unica da versao e do nome da release. Avancar versao a cada release publica. Atualizar codinome e destaques a cada frente que entrar na main, para a release nao anunciar destaque velho.",
   "versao": "0.1.88-alpha",
   "build": "",
-  "codinome": "Gravithar com texturas de volta, Lyra de alcance curto sem carga e Ember mais leve",
+  "codinome": "Aion, Espada das Eras, Gravithar com texturas de volta, Lyra de alcance curto sem carga e Ember mais leve",
   "destaques": [
+    "Aion: nova splash, armadura azul, manto violeta e espada dourada com relógios na guarda e no pomo.",
+    "Aion ganha órbitas douradas nas mãos, lâminas facetadas no Ponteiro e um relógio mais transparente no Fim das Eras.",
     "Gravithar: texturas das skills restauradas, sem placa branca em nenhuma skill nem na ult",
     "Ember: dano um pouco menor no basico e na ult, matando menos rapido",
     "Lyra: tiro basico sem carregar com alcance bem menor, carregado continua longo",

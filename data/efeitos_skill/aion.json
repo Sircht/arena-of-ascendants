@@ -1,12 +1,12 @@
 {
- "_leia": "AION: tempo, areia e ponteiros. Tecelão é azul e ciano, Ponteiro é ouro. Guia: docs/EFEITOS_SKILL.md. As cenas 3D (cúpula, relógio, lança) ficam em assets/aion/efeitos/ e o chão do E e do R em arena3d/selo_arcano.gd. Os sons de disparo continuam em herois/skills_aion.gd; aqui só entram os que faltavam.",
+ "_leia": "AION: tempo, areia e ponteiros. Tecelão é azul-real e violeta, Ponteiro é ouro. Guia: docs/EFEITOS_SKILL.md. As cenas 3D (cúpula, relógio, lança) ficam em assets/aion/efeitos/ e o chão do E e do R em arena3d/selo_arcano.gd. Os sons de disparo continuam em herois/skills_aion.gd; aqui só entram os que faltavam.",
  "paleta": {
-  "principal": "3fb4ff",
-  "nucleo": "effcff",
-  "ciano": "5fe9ff",
-  "azul": "2f5be8",
-  "ouro": "ffc23a",
-  "ouro_claro": "fff3c4",
+  "principal": "6550cf",
+  "nucleo": "fff2ce",
+  "ametista": "bba0ff",
+  "azul": "3845a1",
+  "ouro": "f3b345",
+  "ouro_claro": "fff0cd",
   "areia": "e6bf78",
   "poeira": "cdb48a"
  },
@@ -88,7 +88,7 @@
      "tamanho_m": 1.1,
      "frente_m": 0.9,
      "altura_m": 1.2,
-     "cor": "@ciano"
+     "cor": "@ametista"
     },
     {
      "usa": "faiscas",
@@ -183,14 +183,14 @@
      "tamanho_m": 2.0,
      "frente_m": 1.0,
      "altura_m": 1.2,
-     "cor": "@ciano"
+     "cor": "@ametista"
     },
     {
      "usa": "faiscas",
      "quantidade": 12,
      "frente_m": 1.0,
      "altura_m": 1.2,
-     "cor": "@ciano"
+     "cor": "@ametista"
     },
     {
      "usa": "luz_golpe",
@@ -205,7 +205,7 @@
     {
      "usa": "estouro_2d",
      "tamanho_m": 2.3,
-     "cor": "@ciano"
+     "cor": "@ametista"
     },
     {
      "usa": "riscos_2d",
@@ -334,7 +334,7 @@
      "segue": false,
      "espalha_m": 0.3,
      "quantidade": 10,
-     "cor": "@ciano",
+     "cor": "@ametista",
      "nucleo": "@nucleo"
     }
    ],
@@ -342,7 +342,7 @@
     {
      "usa": "onda_chao",
      "tamanho_raios": 1.05,
-     "cor": "@ciano:0.9",
+     "cor": "@ametista:0.9",
      "ancora": "ponto"
     },
     {
@@ -525,7 +525,7 @@
     {
      "usa": "carga_no_osso",
      "osso": "runa.L",
-     "cor": "@ciano"
+     "cor": "@ametista"
     },
     {
      "usa": "helice",
@@ -574,7 +574,7 @@
      "usa": "onda_chao",
      "tamanho_raios": 1.15,
      "vida": 0.45,
-     "cor": "@ciano",
+     "cor": "@ametista",
      "atraso": 0.08,
      "ancora": "ponto"
     },
@@ -669,7 +669,7 @@
     {
      "usa": "riscos_2d",
      "tamanho_m": 4.0,
-     "cor": "@ciano"
+     "cor": "@ametista"
     },
     {
      "usa": "faiscas",
@@ -824,7 +824,7 @@
    "preparo": [
     {
      "usa": "helice",
-     "cor": "@ciano",
+     "cor": "@ametista",
      "nucleo": "@nucleo",
      "ancora": "ponto"
     },
@@ -854,7 +854,7 @@
     {
      "usa": "clarao",
      "tamanho_m": 2.2,
-     "cor": "@ciano"
+     "cor": "@ametista"
     },
     {
      "usa": "luz_golpe"
@@ -931,7 +931,7 @@
     {
      "usa": "helice",
      "quantidade": 26,
-     "cor": "@ciano",
+     "cor": "@ametista",
      "segue": true
     },
     {
@@ -949,7 +949,7 @@
       0.5
      ],
      "vida": 0.38,
-     "cor": "@ciano"
+     "cor": "@ametista"
     },
     {
      "usa": "luz_golpe",

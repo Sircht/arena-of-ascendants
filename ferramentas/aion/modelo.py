@@ -181,7 +181,7 @@ def montar():
 
     # capelete: cobre o ombro em bico, com beirada grossa de ouro
     def cap(nome, t0, t1, h, esp, mats, nv):
-        us, G, W = np.linspace(24, 336, 33), [], []
+        us, G, W = np.linspace(106, 336, 27), [], []
         for a in us:
             r = np.radians(a)
             s, c = np.sin(r), np.cos(r)
@@ -197,8 +197,50 @@ def montar():
             G.append(l)
             W.append(wl)
         return pano_em_volta(nome, np.array(G), esp, mats, lambda i, j: W[i][j])
-    add(cap("capelete", 0, .86, 0, .014, ("casaco", "forro"), 6))
-    add(cap("capelete_fio", .83, 1.0, .007, .024, ("ouro", "ouro"), 3))
+    add(cap("capelete", 0, .91, 0, .014, ("roxo", "forro"), 6))
+    add(cap("capelete_fio", .90, 1.0, .007, .024, ("ouro", "ouro"), 3))
+
+    # Placas sobrepostas no lado da espada, com arestas de ouro e quina externa.
+    for i in range(3):
+        cx, cy = .257 + .037*i, 1.608 - .073*i
+        peso = {"ombreira.R": 1.0 - i*.18, "upper_arm.R": i*.18}
+        def placa(h, l, g):
+            return (v3(cx,cy+h,-.009), X*l, Z*g, 3.0)
+        add(loft("dragonas", [placa(-.054,.159-.011*i,.159), placa(-.038,.166-.011*i,.163),
+                  placa(.022,.132-.012*i,.136), placa(.059,.069,.070)], n_seg=8,
+                  mats=["ouro","aco","aco"], pesos=peso, fase=np.pi/8))
+        add(pena("dragona_quilha",v3(cx-.067,cy-.018,.159),v3(cx+.075,cy-.029,.162),
+                 .009,Z,mats="ouro",pesos=peso))
+        add(pena("dragona_bico",v3(cx+.074,cy-.015,-.024),v3(cx+.207-.013*i,cy+.025,-.056),
+                 .043,Y,mats="ouro",pesos=peso))
+
+    # Faixa de marfim presa ao tronco, passando ao lado do broche.
+    def faixa(u,t):
+        a = 48 - 95*t + u*13
+        y = 1.565 - .454*t + .033*u
+        return corpo(a,y,.059 + .012*np.cos(u*3.14) + .014*np.sin(t*3.14))
+    us, ts = np.linspace(-1,1,6), np.linspace(0,1,12)
+    add(pano_em_volta("faixa",np.array([[faixa(u,t) for t in ts] for u in us]),.012,
+                      ("creme","roxo"),lambda i,j: pt(faixa(us[i],ts[j])[1])))
+    for u in (-1,1):
+        borda = [faixa(u,t) for t in ts]
+        add(tubo("faixa_vivo",borda,[.006]*len(ts),n_seg=5,mats="ouro",pesos=[pt(p[1]) for p in borda]))
+
+    # Manto com pregas e pontas independentes. A barra acompanha as correntes já simuladas da saia.
+    def manto(u,t):
+        h = 1.565 - t*(1.31 - .13*abs(u) + .105*np.cos(3*np.pi*u) + .05*u)
+        z = -.17 - .32*t - .084*np.sin(np.pi*t) + .033*np.sin(5*np.pi*u)*(.25+t)
+        return v3(u*(.22+.31*t) - .058*t,h,z+.048*u*u)
+    def peso_manto(u,t):
+        if t < .38:
+            return {"chest":1-t/.38, "hips":t/.38}
+        return peso_saia((176-33*abs(u))*(-1 if u>0 else 1), (t-.38)/.62)
+    us, ts = np.linspace(-1,1,25), np.linspace(0,1,12)
+    add(pano_em_volta("manto",np.array([[manto(u,t) for t in ts] for u in us]),.01,
+                      ("forro","roxo"),lambda i,j:peso_manto(us[i],ts[j])))
+    for u in (-1,1):
+        add(tubo("manto_vivo",[manto(u,t) for t in ts],[.007]*len(ts),n_seg=5,
+                 mats="ouro",pesos=[peso_manto(u,t) for t in ts]))
 
     # ------------------------------------------------------------ relógio do peito, colar aceso
     c, n = corpo(0, 1.468, .040), unit(v3(0, .10, 1))
@@ -244,19 +286,19 @@ def montar():
     # ------------------------------------------------------------ saia do casaco: painéis azuis e creme com barra de ouro
     def folha(nome, a0, a1, dr, mats, bico=0.0, comp=1.0, nu=7):
         us, vs = np.linspace(0, 1, nu), np.linspace(0, 1, 9)
-        for parte, r0, r1, e, h, mt in (("", 0, .90, .010, 0, mats), ("_barra", .885, 1.0, .020, .006, ("ouro", "ouro"))):
+        for parte, r0, r1, e, h, mt in (("", 0, .954, .010, 0, mats), ("_barra", .939, 1.0, .016, .006, ("ouro", "ouro"))):
             nv = 8 if not parte else 3
             q = np.linspace(r0, r1, nv)
             Tt = np.array([[t * comp * (1 + bico * (abs(u - .5) * 2 - .5) * t ** 3) for t in q] for u in us])
             A = np.array([a0 + (a1 - a0) * u for u in us])
             G = np.array([[saia_ponto(A[i], Tt[i, j], dr + h + .012 * np.sin(np.pi * us[i]) * Tt[i, j]) for j in range(nv)] for i in range(nu)])
             add(pano_em_volta(nome + parte, G, e, mt, lambda i, j, Tt=Tt, A=A: peso_saia(A[i], Tt[i, j])))
-    folha("saia_frente", -30, 30, -.006, ("roxo", "forro"), .10, .90, 9)
+    folha("saia_frente", -30, 30, -.006, ("creme", "forro"), -.34, .68, 9)
     for s in (1, -1):
         f = lambda n_, a, b, *r, **k: folha(n_, *((a, b) if s > 0 else (-b, -a)), *r, **k)
-        f("saia_creme", 21, 50, .014, ("creme", "forro"), .10)
-        f("saia_azul", 48, 92, .006, ("saia", "forro"), -.08, nu=8)
-        f("saia_creme", 88, 120, .014, ("creme", "forro"), .08)
+        f("saia_creme", 21, 50, .014, ("saia" if s > 0 else "roxo", "forro"), -.37, .53 if s > 0 else .76)
+        f("saia_azul", 48, 92, .006, ("saia", "forro"), -.34, .76 if s > 0 else .94, nu=8)
+        f("saia_creme", 88, 120, .014, ("roxo", "forro"), -.22, .93)
         f("saia_azul", 117, 175, .006, ("saia", "forro"), .10, 1.03, nu=9)
 
     # ------------------------------------------------------------ pernas e botas
@@ -267,6 +309,15 @@ def montar():
     add(membro("canela", k + (0, .03, 0), ft, [(0, .074, .080), (.18, .080, .090, 0, -.004), (.38, .080, .092, 0, -.010), (.68, .068, .076, 0, -.004), (1, .064, .070)], n_seg=10, mats="bota",
                pesos=[{"thigh.R": .35, "shin.R": .65}] + [sh] * 4), True)
     add(tubo("canela_fio", [k + (ft - k) * t + v3(0, 0, r) for t, r in ((.12, .092), (.35, .096), (.60, .086), (.80, .080))], (.007, .010, .010, .010), n_seg=5, achata=(1.5, .7), mats="ouro", pesos=sh), True)
+
+    # Joelheira em escudo sobre a canela. O lado espelhado segue o osso oposto.
+    escudo = [(0, -.16), (.076, -.019), (.078, .065), (0, .126), (-.078, .065), (-.076, -.019)]
+    base = k + v3(.008, -.032, .096)
+    add(chapa("greva_fio", np.array(escudo)*8, base, X*.125, Y*.125, .018, pesos=sh, chanfro=.22), True)
+    add(chapa("greva_aco", np.array(escudo)*8, base + Z*.016, X*.1075, Y*.1075, .026,
+              pesos=sh, mats="aco", chanfro=.82), True)
+    add(pena("greva_luz", base+Z*.045+Y*.061,base+Z*.045-Y*.055,.012,Z,
+             mats="ouro",pesos=sh), True)
 
     def torn(u, v_, h):
         a = np.radians(u * 180)
@@ -286,8 +337,8 @@ def montar():
     add(membro("manga_barra", ua, fa, [(.625, .088, .094), (.63, .107, .113), (.76, .112, .118), (.77, .092, .098)], n_seg=12, mats="ouro", pesos=up_, tampa=(False, False)), True)
     add(membro("manga_fio", ua, fa, [(.36, .090, .096), (.365, .102, .108), (.43, .102, .108), (.435, .090, .096)], n_seg=12, mats="ouro", pesos=up_, tampa=(False, False)), True)
     add(membro("braco", ua + (fa - ua) * .55, fa + unit(ha - fa) * .05, [(0, .066, .072), (.45, .064, .070), (.8, .060, .066), (1, .058, .064)], n_seg=10, mats="pele", pesos=[up_, up_, {"upper_arm.R": .5, "forearm.R": .5}, fo]), True)
-    add(membro("antebraco", fa, ha, [(.02, .058, .064), (.22, .068, .074), (.55, .064, .068), (1, .042, .048)], n_seg=10, mats="luva", pesos=fo), True)
-    add(membro("bracadeira", fa, ha, [(.08, .062, .068), (.09, .088, .094), (.13, .094, .100), (.30, .088, .094), (.34, .080, .086), (.35, .062, .068)], n_seg=12, mats="ouro", pesos=fo, tampa=(False, False), expo=2.6), True)
+    add(membro("antebraco", fa, ha, [(.02, .058, .064), (.22, .068, .074), (.55, .064, .068), (1, .042, .048)], n_seg=10, mats="aco", pesos=fo), True)
+    add(membro("bracadeira", fa, ha, [(.08, .062, .068), (.09, .088, .094), (.13, .094, .100), (.30, .088, .094), (.34, .080, .086), (.35, .062, .068)], n_seg=12, mats=["ouro","aco","aco","ouro","ouro"], pesos=fo, tampa=(False, False), expo=2.6), True)
     add(membro("bracadeira_baixa", fa, ha, [(.74, .052, .058), (.75, .070, .076), (.90, .068, .074), (.91, .046, .052)], n_seg=12, mats="ouro", pesos=fo, tampa=(False, False), expo=2.6), True)
     lado = unit(X - unit(ha - fa) * unit(ha - fa)[0])
     add(pena("bracadeira_ponta", fa + (ha - fa) * .30 + lado * .076, fa + (ha - fa) * .74 + lado * .062, .024, lado, mats="ouro", pesos=fo), True)
@@ -349,13 +400,13 @@ def montar():
             ((-.070, 1.930, .068), (-.125, 1.955, .050), (-.152, 1.890, .024), (-.176, 1.815, .034), .034, "cabelo"), ((.074, 1.905, .060), (.124, 1.900, .070), (.134, 1.830, .064), (.150, 1.755, .072), .028, "cabelo"),
             ((.030, 1.955, .088), (.060, 1.985, .110), (.092, 1.940, .118), (.106, 1.865, .110), .026, "cabelo"), ((-.078, 1.900, .058), (-.126, 1.890, .064), (-.136, 1.820, .056), (-.150, 1.745, .064), .028, "cabelo"),
             # mecha branca: nasce no meio da testa e varre para o lado -X
-            ((-.004, 1.955, .092), (-.030, 2.018, .106), (-.078, 1.990, .110), (-.116, 1.905, .098), .036, "mecha"), ((-.016, 1.950, .094), (-.034, 1.985, .126), (-.068, 1.945, .132), (-.092, 1.862, .118), .027, "mecha"),
+            ((-.004, 1.955, .092), (-.030, 2.018, .106), (-.078, 1.990, .110), (-.17, 1.655, .126), .036, "mecha"), ((-.016, 1.950, .094), (-.034, 1.985, .126), (-.086, 1.945, .132), (-.141, 1.705, .14), .027, "mecha"),
             ((-.020, 1.965, .070), (-.052, 2.036, .062), (-.100, 2.020, .040), (-.150, 1.950, .010), .030, "mecha")]
     for i, (*pts, l, m) in enumerate(topo):
         add(mecha("cabelo_topo%d" % i, [v3(*q) for q in pts], l, .021, fora, n=10, mats=m, pesos=head, perfil=((0, .6), (.3, 1), (.7, .85), (1, .04))))
 
     # ------------------------------------------------------------ emblema das costas: estrela com aro e ponta comprida
-    c = corpo(180, 1.350, .046)
+    c = corpo(180, 1.350, .15)
     n = -Z
     e = np.cross(Y, n)
     add(chapa("anel_estrela", estrela(8, .20, (1.0, .74)), c, e * .118, Y * .118, .012, pesos=chest, chanfro=.45))
@@ -368,18 +419,40 @@ def montar():
 
 
 def espada(add):
-    """Cabo em Z no centro do punho; guarda de engrenagem; lâmina de ponteiro com furo e fio claro."""
-    M, w = PUNHO, {"espada.R": 1}
-    add(loft("espada_cabo", [(M + Z * z, X * r, Y * r, 2) for z, r in ((-.115, .019), (-.08, .023), (0, .024), (.08, .023), (.112, .021))], n_seg=8, mats="luva", pesos=w))
-    add(loft("espada_pomo", [(M + Z * z, X * r, Y * r, 2) for z, r in ((-.200, .002), (-.160, .034), (-.140, .036), (-.128, .022), (-.112, .027))], n_seg=6, mats="ouro", pesos=w))
-    c = M + Z * .205
-    add(chapa("espada_dentes", dentes(12, .82), c, Z * .098, Y * .098, .018, pesos=w, furo=circulo(48, .62)))
-    add(chapa("espada_fundo", circulo(20, 1), c, Z * .062, Y * .062, .008, mats="bronze", pesos=w, chanfro=.05))
-    add(chapa("espada_estrela", estrela(8, .20), c, Y * .060, Z * .060, .016, mats="luz", pesos=w, chanfro=.5))
-    for s in (1, -1):
-        add(pena("espada_farpa", M + v3(0, .010 * s, .290), M + v3(0, .066 * s, .400), .020, X, mats="ouro", pesos=w))
-    # lâmina em dois gomos com o furo do ponteiro no meio
-    f = lambda z, h, g: (M + Z * z, Y * h, X * g, 2.0)
-    add(loft("espada_lamina", [f(.285, .026, .015), f(.33, .046, .018), f(.40, .034, .017), f(.52, .024, .015)], n_seg=8, mats="lamina", pesos=w))
-    add(aro("espada_furo", M + Z * .562, Z * .036, Y * .036, .013, mats="lamina", pesos=w, n=18, achata=(1, 1.1)))
-    add(loft("espada_ponta", [f(.598, .026, .014), f(.66, .040, .016), f(.82, .032, .013), f(1.00, .020, .010), f(1.20, .001, .001)], n_seg=8, mats="lamina", pesos=w, tampa=(True, False)))
+    """Guarda alada e dois mostradores. Uma única arma, toda no osso do arremesso."""
+    m, w = PUNHO, {"espada.R": 1}
+
+    def haste(nome, secoes, mat, n=8):
+        add(loft("espada_" + nome, [(m + Z*z, Y*l, X*g, 2.) for z,l,g in secoes],
+                 n_seg=n, mats=mat, pesos=w))
+
+    haste("cabo", [(-.19,.022,.022),(-.13,.027,.027),(.08,.025,.025),(.135,.031,.031)], "luva")
+    for z in (-.158, .104):
+        haste("virola", [(z-.015,.026,.026),(z,.036,.036),(z+.015,.029,.029)], "ouro")
+    # Seção em diamante, nervura central e biséis afiados. A ponta mantém o alcance visual antigo.
+    haste("lamina", [(.25,.054,.026),(.352,.107,.044),(.404,.089,.036),
+                     (.887,.076,.033),(1.038,.072,.027),(1.2,.001,.001)], "lamina", 4)
+    haste("nervura", [(.28,.008,.04),(.326,.033,.054),(.46,.014,.043),(.945,.001,.029)], "ouro", 4)
+    for s in (-1, 1):
+        def aba(nome, secoes, mat):
+            add(loft("espada_" + nome, [(m+Y*y*s+Z*z, Z*larg, X*esp, 2.)
+                     for y,z,larg,esp in secoes], n_seg=4, mats=mat, pesos=w))
+        aba("asa", [(.052,.20,.068,.036),(.116,.193,.052,.045),
+                    (.165,.216,.043,.028),(.252,.261,.002,.002)], "ouro")
+        aba("pena", [(.081,.217,.032,.028),(.138,.252,.029,.026),
+                     (.212,.256,.001,.001)], "lamina")
+        aba("espora", [(.05,.30,.065,.033),(.095,.33,.028,.02),(.12,.38,.002,.002)], "ouro")
+    for z,r in ((.205,.105),(-.206,.055)):
+        c = m + Z*z
+        add(chapa("espada_aro", circulo(24,1), c, Y*r, Z*r, r*.56,
+                  pesos=w, furo=circulo(24,.72)))
+        add(chapa("espada_face", circulo(24,1), c, Y*r*.746, Z*r*.746, r*.47,
+                  pesos=w, mats="mostrador", chanfro=.06))
+        for lado in (-1,1):
+            centro = c+X*lado*r*.5
+            for ang,comp in ((.49,.65),(2.2,.39)):
+                d = Y*np.cos(ang)+Z*np.sin(ang)
+                add(pena("espada_hora", centro, centro+d*comp*r, .065*r, X*lado,
+                         mats="bronze", pesos=w))
+            add(bulbo("espada_eixo", centro,(.065*r,.092*r,.092*r),n_seg=6,n_an=3,mats="ouro",pesos=w))
+    haste("pomo", [(-.29,.002,.002),(-.257,.031,.027),(-.238,.021,.018)], "ouro",4)
