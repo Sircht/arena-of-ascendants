@@ -112,6 +112,8 @@ No chão não há círculo em volta. `aviso_chao` e `onda_chao` racham a pedra q
 
 Área que dura (`dur` maior que zero) ganha o chão sozinha em `arena3d/chao_vivo_3d.gd`: beira na cor do herói, vermelha se for do inimigo. Com receita (`efx`) ela desenha só a beira. Rastro de dash: dê às áreas o mesmo texto em `"trilha"` e a posição em `"ordem"`, e elas viram uma faixa única com labaredas (`"trilha_alto"` muda a altura do fogo). O aviso vermelho do golpe inimigo continua em `interface/indicadores.gd`.
 
+`confete` solta papel picado e estrelas de ouro, para toda skin da linha Grand Circus (`arena3d/confete_3d.gd`): `quantidade`, `estrelas` (fração que vira estrela), `espalha_m`, `forca`, `altura_m`. Todos os papéis da tela são uma chamada de desenho só.
+
 `penas` (campo `quantidade`) solta as penas em chamas da skin Arauto da Fênix, desenhadas em `arena3d/solenne_fenix_3d.gd`. `a_mais`, dentro da variante, acrescenta camadas a uma skill só naquela skin de herói.
 
 ## Juicy sem poluir

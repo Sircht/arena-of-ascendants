@@ -1,3 +1,11 @@
+## Próxima versão: skin Tekton Grand Circus
+- Primeira skin da linha Grand Circus: globo de cristal roxo no lugar da cabeça, casaca vermelha e azul com dragonas de ouro, calça listrada, sapatos de bico enrolado e três malabares no lugar dos obeliscos.
+- As skills partem dos efeitos de sempre e mudam de cara: os malabares caem dando cambalhota num foco de luz em estrela, as linhas viram cordões de lâmpadas, o E desce uma cortina listrada e a ult ergue uma lona de circo com bandeirinhas. Acertos e quedas soltam confete.
+- A cor do time continua valendo: lona e cortina azuis no seu time, vermelhas no inimigo.
+- Só visual: dano, alcance, tempo e vida dos obeliscos são os mesmos.
+- Vem com splash, recorte e um avatar. Aparece na Coleção como "Em breve". Para liberar numa conta: `item dar skin_tekton_circo` no console de admin.
+- Onde mexer: `data/skins_tekton.json`, `variantes` em `data/efeitos_skill/tekton.json`, `arena3d/tekton_obeliscos_3d.gd`, `arena3d/confete_3d.gd`, `ferramentas/tekton/circo.py` (modelo) e `ferramentas/grand_circus/linha.py` (cores e estampas da linha).
+
 ## Próxima versão: skin Coveiro Espectral do Boreas
 - Skin lendária do Boreas: chapéu de aba larga, casaco rasgado com gola de pele, braço de osso aceso e uma lanterna de almas no lugar do cajado.
 - As skills mudam de cara, em verde de alma: a Lança deixa fios de espírito, a Muralha vira uma fileira de lápides de gelo, o Shift deixa o vulto dele para trás e a ult abre uma cova de onde sobem almas, com lápides na borda da área.

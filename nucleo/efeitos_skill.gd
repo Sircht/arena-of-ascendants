@@ -18,7 +18,7 @@ extends RefCounted
 
 const PASTA := "res://data/efeitos_skill/"
 const FASES := ["preparo", "impacto", "saida", "acerto", "continuo"]
-const TIPOS := ["sprite", "corte", "anel", "muro", "particulas", "rastro", "luz", "cena", "som", "tremor", "penas"]
+const TIPOS := ["sprite", "corte", "anel", "muro", "particulas", "rastro", "luz", "cena", "som", "tremor", "penas", "confete"]
 const CORES := ["cor", "nucleo", "cor_fim"]
 const NIVEL_VALE_S := 0.3      # sem novo skill_nivel por este tempo, a camada contínua apaga
 const FILA_MAX := 400          # sem cena 3D ninguém esvazia a fila: não deixa crescer
