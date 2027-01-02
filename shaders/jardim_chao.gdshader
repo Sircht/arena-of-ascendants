@@ -8,6 +8,7 @@ uniform vec3 borda : source_color = vec3(1.0, 0.8, 0.48);
 uniform float tempo = 0.0;
 uniform float abre = 1.0;
 uniform float forca = 1.0;
+uniform float circo = 0.0;      // 1 = skin Grand Circus: raios de lona e beira em bandeirinhas
 
 void fragment() {
 	vec2 p = (UV - 0.5) * 2.2;
@@ -26,4 +27,18 @@ void fragment() {
 	vec3 morno = vec3(1.0, 0.86, 0.62);
 	ALBEDO = mix(mix(morno, borda, veu * 0.8), mix(borda, vec3(1.0), 0.35), linha);
 	ALPHA = clamp(linha * 0.62 + veu * 0.34 + luz * 0.20 + manchas * 0.10, 0.0, 0.9) * forca;
+	if (circo > 0.5) {
+		float g = atan(p.y, p.x) / 6.28318;
+		float ponta = abs(fract(g * 28.0) - 0.5) * 2.0;
+		float falta2 = raio - r;                                 // bandeirinhas apontam para dentro, na cor de quem lançou
+		float band = smoothstep(0.0, 0.012, falta2) * (1.0 - smoothstep(0.0, 0.014, falta2 - 0.15 * ponta));
+		float raios = smoothstep(-0.15, 0.15, sin(g * 6.28318 * 14.0));
+		float pano = dentro * smoothstep(0.30, 0.95, r / max(raio, 0.01));
+		float estrela = 0.20 + 0.24 * pow(abs(fract(g * 8.0) - 0.5) * 2.0, 1.6);
+		float astro = (1.0 - smoothstep(estrela - 0.012, estrela, r / max(raio, 0.01))) * dentro;
+		vec3 creme = vec3(1.0, 0.93, 0.80);
+		vec3 tira = mix(borda, creme, step(0.5, fract(g * 14.0)));
+		ALBEDO = mix(mix(mix(vec3(0.80, 0.10, 0.12), creme, raios), vec3(1.0, 0.76, 0.30), astro), tira, band);
+		ALPHA = clamp(max(pano * 0.34, astro * 0.42) + band * 0.62, 0.0, 0.9) * forca;
+	}
 }

@@ -15,6 +15,7 @@ const SH_CHAMA := preload("res://shaders/vfx_chama.gdshader")        # fogo no d
 const SH_MURO := preload("res://shaders/vfx_chama_muro.gdshader")
 const SH_ARCO := preload("res://shaders/vfx_chama_arco.gdshader")
 const SH_CHAO := preload("res://shaders/vfx_chao.gdshader")          # chão rachado em brasa ou energia rasteira
+const CONFETE := preload("res://arena3d/confete_3d.gd")         # papel picado da linha Grand Circus
 const ARCO_PADRAO := {"bracos": 1.0, "largura_faixa": 0.3, "r0": 0.7, "r1": 0.74, "varre": 0.45}
 const FORMAS := {"textura": 0.0, "disco": 2.0}
 
@@ -56,6 +57,7 @@ var _ensaio: Array = []       # peças que só existem durante o carregamento
 var _materiais_gota := {}
 var _processos := {}
 var _cena                     # jogo_base.gd
+var _confete: Node3D = null   # só existe depois do primeiro estouro
 
 
 func vivos() -> int:
@@ -82,6 +84,8 @@ func atualizar(cena, dt: float) -> void:
 				_nascer(p)
 	if not _continuos.is_empty() or not sim.fx.skills.niveis.is_empty():
 		_continuar(sim, passo)
+	if _confete != null:
+		_confete.passo(passo)
 	# Compactação estável: só desloca elementos após a primeira expiração.
 	var destino := 0
 	for i in range(_vivos.size()):
@@ -97,6 +101,8 @@ func atualizar(cena, dt: float) -> void:
 
 
 func limpar() -> void:
+	if _confete != null:
+		_confete.limpar()
 	for no in _ensaio:
 		no.queue_free()
 	_ensaio.clear()
@@ -161,6 +167,12 @@ func _nascer(p: Dictionary) -> void:
 	if c["tipo"] == "penas":              # skin Arauto da Fênix: as penas têm um desenho só para todas
 		if _cena._solenne != null:
 			_cena._solenne.penas(_cena._mundo(float(p["x"]), float(p["y"])), int(c.get("quantidade", 4)))
+		return
+	if c["tipo"] == "confete":
+		if _confete == null:
+			_confete = CONFETE.new()
+			add_child(_confete)
+		_confete.estourar(_cena._mundo(float(p["x"]), float(p["y"])), c, 1.0 if meu else GRAFICOS.efeitos("particulas"))
 		return
 	var e := _criar(c, p, meu)
 	if e.is_empty():

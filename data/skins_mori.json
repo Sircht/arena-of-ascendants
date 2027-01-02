@@ -1,0 +1,51 @@
+{
+  "_LEIA": "Skins do Mori (nucleo/skins_heroi.gd). modelo = mesmos ossos e mesmos clipes do normal, com outra roupa, bengala no lugar da pá e escudo de alvo no lugar do caixão (ferramentas/mori/gerar.py --circo, peças em circo.py). brilhos = estrelas dos olhos (papel chama: apagam enquanto a Chama Teimosa recarrega, como a vela do Mori normal) e lanterna. Cores, desenhos e confete das skills: data/efeitos_skill/mori.json, variantes. Picadeiro do Q e lona da ult: assets/mori/efeitos (jardim_circo, vigilia_circo, fantasmas). Cordão do Elo: shaders/mori_elo.gdshader. Cores da linha Grand Circus: ferramentas/grand_circus/linha.py. item = id em data/colecao.json. splash = cena inteira (hub e carregamento), recorte = boneco sem fundo (seleção e versus).",
+  "skins": {
+    "circo": {
+      "nome": "Mori Grand Circus",
+      "item": "skin_mori_circo",
+      "efeito": "FFC24A",
+      "splash": "res://assets/mori/arte_mori_circo.webp",
+      "recorte": "res://assets/mori/splash_mori_circo.webp",
+      "modelo": "res://assets/mori/3d/mori_circo.glb",
+      "brilhos": [
+        {
+          "osso": "head",
+          "pos_m": [
+            0.088,
+            2.09,
+            0.36
+          ],
+          "raio_m": 0.2,
+          "cor": "ffcf70c0",
+          "pulso": 0.1,
+          "papel": "chama"
+        },
+        {
+          "osso": "head",
+          "pos_m": [
+            -0.088,
+            2.09,
+            0.36
+          ],
+          "raio_m": 0.2,
+          "cor": "ffcf70c0",
+          "pulso": 0.1,
+          "papel": "chama"
+        },
+        {
+          "osso": "lanterna_1",
+          "pos_m": [
+            -0.235,
+            0.745,
+            0.47
+          ],
+          "raio_m": 0.6,
+          "cor": "ffa63cd0",
+          "pulso": 0.1,
+          "papel": "lanterna"
+        }
+      ]
+    }
+  }
+}

@@ -1,6 +1,27 @@
 {
   "_leia": "MORI: luz de vela, pétala de lírio e madeira de caixão. Guia: docs/EFEITOS_SKILL.md. Desenhos próprios em assets/vfx/mori (ferramentas/mori/pecas_2d.py), sons mori_* (ferramentas/mori/sons.py). O jardim do Q e as velas e a cúpula da ult são cenas 3D (assets/mori/efeitos/jardim.gd). O fio do Elo e a lanterna no chão ficam em arena3d/mori_lanterna_3d.gd; o brilho das velas do corpo, em arena3d/brilho_heroi.gd.",
   "paleta": {"principal": "e8b45c", "nucleo": "fff6dc", "sombra": "3a2c22", "lirio": "efe6cf", "folha": "8fae72", "brasa": "ff9a3c", "poeira": "b3a58c", "madeira": "8a6a48", "pedra": "7d7468"},
+  "variantes": {"circo": {"_leia": "Skin Grand Circus: ouro e vermelho no lugar de vela e madeira, estrelas no lugar das pétalas, escudo de alvo no lugar da tampa, picadeiro no lugar do jardim, lona e acrobatas fantasmas na ult, confete (arena3d/confete_3d.gd).",
+    "paleta": {"principal": "ffb83a", "nucleo": "fff8e4", "sombra": "4a0a14", "lirio": "ffd873", "folha": "d8242c", "brasa": "ffa83c", "poeira": "f0d8b4", "madeira": "c4161c", "pedra": "c4202a"},
+    "cenas": [{"de": "res://assets/mori/efeitos/jardim.tscn", "cena": "res://assets/mori/efeitos/jardim_circo.tscn"}, {"de": "res://assets/mori/efeitos/vigilia.tscn", "cena": "res://assets/mori/efeitos/vigilia_circo.tscn"}],
+    "texturas": [{"de": "mori/corte", "textura": "mori/corte_circo"}, {"de": "mori/petalas", "textura": "mori/estrelas"}, {"de": "mori/tampa", "textura": "mori/alvo"}],
+    "a_mais": {
+      "pa1": {"acerto": [{"tipo": "confete", "ancora": "alvo", "quantidade": 5, "importancia": "enfeite", "estrelas": 0.6, "forca": 0.8}]},
+      "pa2": {"impacto": [{"tipo": "confete", "ancora": "dono", "quantidade": 5, "importancia": "enfeite", "estrelas": 0.4, "forca": 0.8}], "acerto": [{"tipo": "confete", "ancora": "alvo", "quantidade": 12, "importancia": "enfeite", "estrelas": 0.5, "forca": 1.1}]},
+      "shift": {"preparo": [{"tipo": "confete", "ancora": "dono", "quantidade": 10, "importancia": "enfeite", "estrelas": 0.4}]},
+      "s": {"acerto": [{"tipo": "confete", "ancora": "alvo", "quantidade": 10, "importancia": "enfeite", "estrelas": 0.4}]},
+      "puxa": {"preparo": [{"tipo": "confete", "ancora": "dono", "quantidade": 10, "importancia": "enfeite", "estrelas": 0.7}]},
+      "guarda_segura": {"preparo": [{"tipo": "confete", "ancora": "dono", "quantidade": 4, "importancia": "enfeite", "estrelas": 1.0, "forca": 0.7}]},
+      "q": {"impacto": [{"tipo": "confete", "ancora": "ponto", "quantidade": 22, "importancia": "enfeite", "espalha_m": 2.4, "altura_m": 0.6, "forca": 1.1}]},
+      "raiz": {"acerto": [{"tipo": "confete", "ancora": "alvo", "quantidade": 8, "importancia": "enfeite", "estrelas": 0.3, "altura_m": 0.5}]},
+      "elo": {"preparo": [{"tipo": "confete", "ancora": "dono", "quantidade": 6, "importancia": "enfeite", "estrelas": 1.0, "forca": 0.7}]},
+      "lanterna": {"preparo": [{"tipo": "confete", "ancora": "ponto", "quantidade": 10, "importancia": "enfeite", "estrelas": 0.7, "altura_m": 0.5}]},
+      "lanterna_quebra": {"preparo": [{"tipo": "confete", "ancora": "ponto", "quantidade": 14, "importancia": "enfeite", "estrelas": 0.4, "altura_m": 0.6}]},
+      "teima": {"preparo": [{"tipo": "cena", "cena": "res://assets/mori/efeitos/fantasmas.tscn", "tamanho_m": 1.0, "segue": true, "importancia": "normal", "vida": 1.1}, {"tipo": "confete", "ancora": "dono", "quantidade": 18, "importancia": "enfeite", "estrelas": 0.7, "forca": 1.2}]},
+      "salvo": {"preparo": [{"tipo": "cena", "cena": "res://assets/mori/efeitos/fantasmas.tscn", "tamanho_m": 1.0, "segue": true, "importancia": "normal", "vida": 0.9}, {"tipo": "confete", "ancora": "dono", "quantidade": 8, "importancia": "enfeite", "estrelas": 0.8}]},
+      "r": {"impacto": [{"tipo": "confete", "ancora": "ponto", "quantidade": 36, "importancia": "enfeite", "espalha_m": 4.5, "altura_m": 2.0, "forca": 1.2}]},
+      "r_fim": {"preparo": [{"tipo": "confete", "ancora": "ponto", "quantidade": 36, "importancia": "enfeite", "espalha_m": 4.0, "altura_m": 2.4, "forca": 1.0, "estrelas": 0.5}]}
+    }}},
   "modelos": {
     "pa_corte": {"tipo": "sprite", "textura": "mori/corte", "grade": [4, 2], "desenho": true, "plano": "chao", "tamanho_raios": 0.98, "altura_m": 0.85, "vida": 0.30, "entra": 0.0, "sai": 0.9, "cor": "@principal", "nucleo": "@nucleo", "importancia": "essencial"},
     "petalas_2d": {"tipo": "sprite", "textura": "mori/petalas", "grade": [4, 2], "desenho": true, "tamanho_m": 2.0, "altura_m": 1.2, "vida": 0.45, "giro_sorteado": true, "entra": 0.0, "sai": 0.85, "ordem": 2, "cor": "@lirio", "nucleo": "ffffff"},

@@ -9,6 +9,21 @@
     "poeira": "b89a80",
     "fumaca": "5a4048"
   },
+  "variantes": {"circo": {"_leia": "Skin Grand Circus: as chamas da Ember continuam e viram truque de mágica. Coelhos de fogo e cartola são cenas de assets/vorana/efeitos (coelhos.gd); o coelho do Q é a folha vorana_circo_q (tiro_folha em data/skins_vorana.json); confete em arena3d/confete_3d.gd.",
+    "paleta": {"principal": "ff6a14", "nucleo": "ffe98a", "sombra": "3f1a3a", "vermelho": "d01c2a", "poeira": "b48ab0", "fumaca": "5c2f62"},
+    "a_mais": {
+      "tiro_d": {"acerto": [{"tipo": "confete", "ancora": "alvo", "quantidade": 4, "importancia": "enfeite", "estrelas": 0.7, "forca": 0.8}]},
+      "tiro_e": {"acerto": [{"tipo": "confete", "ancora": "alvo", "quantidade": 4, "importancia": "enfeite", "estrelas": 0.7, "forca": 0.8}]},
+      "q": {"impacto": [{"tipo": "confete", "ancora": "dono", "quantidade": 8, "importancia": "enfeite", "estrelas": 0.5, "forca": 0.9}], "acerto": [{"usa": "estrela_impacto", "tamanho_m": 2.2, "vida": 0.2, "cor": "ffd873", "nucleo": "ffffff"}, {"tipo": "confete", "ancora": "alvo", "quantidade": 12, "importancia": "enfeite", "estrelas": 0.5}]},
+      "brasa": {"acerto": [{"tipo": "sprite", "textura": "vorana/coelhos", "grade": [2, 1], "quadro_fixo": 1, "colorido": true, "mistura": "normal", "plano": "camera", "tamanho_m": 1.15, "altura_m": 2.75, "vida": 0.5, "entra": 0.0, "sai": 0.8, "segue": true, "ordem": 4, "importancia": "essencial"}]},
+      "brasa_explode": {"impacto": [{"tipo": "cena", "cena": "res://assets/vorana/efeitos/cartola.tscn", "ancora": "ponto", "segue": false, "vida": 0.85, "tamanho_m": 1.0, "importancia": "normal"}, {"tipo": "confete", "ancora": "ponto", "quantidade": 16, "importancia": "enfeite", "estrelas": 0.5, "forca": 1.1, "altura_m": 0.8}]},
+      "e": {"impacto": [{"tipo": "cena", "cena": "res://assets/vorana/efeitos/coelhos_roda.tscn", "ancora": "ponto", "segue": false, "vida": 0.62, "tamanho_raios": 0.5, "importancia": "normal"}, {"tipo": "confete", "ancora": "ponto", "quantidade": 20, "importancia": "enfeite", "estrelas": 0.4, "espalha_m": 2.2, "altura_m": 0.6}], "acerto": [{"tipo": "confete", "ancora": "alvo", "quantidade": 6, "importancia": "enfeite", "estrelas": 0.6}]},
+      "r": {"preparo": [{"tipo": "confete", "ancora": "dono", "quantidade": 12, "importancia": "enfeite", "estrelas": 0.4, "espalha_m": 1.2}]},
+      "r_rajada": {"acerto": [{"tipo": "confete", "ancora": "alvo", "quantidade": 3, "importancia": "enfeite", "estrelas": 0.7, "forca": 0.8}]},
+      "r_fim": {"impacto": [{"tipo": "cena", "cena": "res://assets/vorana/efeitos/cartola_gigante.tscn", "ancora": "ponto", "segue": false, "vida": 1.0, "tamanho_m": 1.0, "importancia": "essencial"}, {"tipo": "confete", "ancora": "ponto", "quantidade": 40, "importancia": "enfeite", "estrelas": 0.45, "espalha_m": 2.6, "altura_m": 1.4, "forca": 1.3}]},
+      "shift": {"preparo": [{"tipo": "cena", "cena": "res://assets/vorana/efeitos/cartola.tscn", "ancora": "dono", "segue": false, "vida": 0.95, "tamanho_m": 1.05, "importancia": "normal"}, {"tipo": "confete", "ancora": "dono", "quantidade": 12, "importancia": "enfeite", "estrelas": 0.3}]},
+      "trilha": {"acerto": [{"tipo": "confete", "ancora": "alvo", "quantidade": 3, "importancia": "enfeite", "estrelas": 0.6, "forca": 0.7}]}
+    }}},
   "modelos": {
     "faisca_indicador": {
       "usa": "estrela_impacto",

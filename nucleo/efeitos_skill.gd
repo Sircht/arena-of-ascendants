@@ -18,7 +18,7 @@ extends RefCounted
 
 const PASTA := "res://data/efeitos_skill/"
 const FASES := ["preparo", "impacto", "saida", "acerto", "continuo"]
-const TIPOS := ["sprite", "corte", "anel", "muro", "particulas", "rastro", "luz", "cena", "som", "tremor", "penas"]
+const TIPOS := ["sprite", "corte", "anel", "muro", "particulas", "rastro", "luz", "cena", "som", "tremor", "penas", "confete"]
 const CORES := ["cor", "nucleo", "cor_fim"]
 const NIVEL_VALE_S := 0.3      # sem novo skill_nivel por este tempo, a camada contínua apaga
 const FILA_MAX := 400          # sem cena 3D ninguém esvazia a fila: não deixa crescer
@@ -93,6 +93,9 @@ static func receita(chave: String, variante := "") -> Dictionary:
 					for troca in v.get("cenas", []):   # a skin troca a cena inteira: {"de": a do herói, "cena": a da skin}
 						if str(pronta.get("cena", "")) == str(troca["de"]):
 							pronta["cena"] = troca["cena"]
+					for troca in v.get("texturas", []):   # o mesmo para o desenho de uma camada: {"de": o do herói, "textura": o da skin}
+						if str(pronta.get("textura", "")) == str(troca["de"]):
+							pronta["textura"] = troca["textura"]
 					camadas.append(_colorir(pronta, paleta))
 			r[fase] = camadas
 	_prontas[id] = r
