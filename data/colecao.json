@@ -351,6 +351,15 @@
         "preco": 0,
         "arte": "res://assets/colecao/avatares/mestre.webp",
         "descricao": "Respeitável público, aqui ninguém sai de cena."
+      },
+      {
+        "id": "ico_avatar_ilusionista",
+        "tipo": "icone",
+        "nome": "Ember Grand Circus",
+        "raridade": "lendario",
+        "preco": 0,
+        "arte": "res://assets/colecao/avatares/ilusionista.webp",
+        "descricao": "Nada na manga. Só fogo."
       }
     ]
   },
@@ -425,6 +434,16 @@
         "arte": "res://assets/mori/arte_mori_circo.webp",
         "avatar": "ico_avatar_mestre",
         "heroi": "mori",
+        "skin": "circo"
+      },
+      {
+        "id": "skin_vorana_circo",
+        "tipo": "skin",
+        "nome": "Ember Grand Circus",
+        "raridade": "lendario",
+        "arte": "res://assets/vorana/arte_vorana_circo.webp",
+        "avatar": "ico_avatar_ilusionista",
+        "heroi": "vorana",
         "skin": "circo"
       }
     ]

@@ -1,0 +1,30 @@
+{
+  "_LEIA": "Skins da Ember (nucleo/skins_heroi.gd). modelo = mesmos clipes da normal, com cartola, casaca de cauda e calça listrada; a casaca tem uma cauda de cada lado, então ganha os ossos skirt_l (ferramentas/vorana/gerar.py --circo, peças em circo.py). tiro_folha = folha de tiro por skill em assets/vfx/projeteis: no Q sai o coelho de fogo; o básico usa a folha de sempre (largura e de_pe em data/projeteis.json). Cartola, coelhos e confete das skills: data/efeitos_skill/vorana.json, variantes, e assets/vorana/efeitos/coelhos.gd. brilhos = frascos da corrente. Cores da linha Grand Circus: ferramentas/grand_circus/linha.py. item = id em data/colecao.json. splash = cena inteira (hub e carregamento), recorte = boneco sem fundo (seleção e versus).",
+  "skins": {
+    "circo": {
+      "nome": "Ember Grand Circus",
+      "item": "skin_vorana_circo",
+      "efeito": "FF8A2A",
+      "splash": "res://assets/vorana/arte_vorana_circo.webp",
+      "recorte": "res://assets/vorana/splash_vorana_circo.webp",
+      "modelo": "res://assets/vorana/3d/vorana_circo.glb",
+      "tiro_folha": {
+        "q": "vorana_circo_q"
+      },
+      "brilhos": [
+        {
+          "osso": "hips",
+          "pos_m": [
+            0.13,
+            0.9,
+            0.17
+          ],
+          "raio_m": 0.3,
+          "cor": "ff8a2490",
+          "pulso": 0.12,
+          "papel": ""
+        }
+      ]
+    }
+  }
+}

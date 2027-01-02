@@ -23,8 +23,9 @@
    "war": 48,
    "ves": 46,
    "aion": 58, "aion_q": 84, "aion_e": 92,
-   "atlas": 49, "vorana": 76, "vorana_q": 118
+   "atlas": 49, "vorana": 76, "vorana_q": 118, "vorana_circo_q": 112
   },
+  "de_pe": ["vorana_circo_q"],
   "dissipacao_s": 0.18
  },
  "paleta_modular": {

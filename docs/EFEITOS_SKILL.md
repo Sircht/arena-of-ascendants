@@ -116,6 +116,8 @@ No chão não há círculo em volta. `aviso_chao` e `onda_chao` racham a pedra q
 
 Uma variante também troca peças inteiras: `cenas` (`{"de": cena do herói, "cena": a da skin}`) e `texturas` (`{"de": desenho do herói, "textura": o da skin}`). Exemplo: `circo` em `data/efeitos_skill/mori.json`.
 
+O tiro 2D de uma skin vem de `tiro_folha`, em `data/skins_<heroi>.json`: um nome vale para todos os tiros, e `{"q": "vorana_circo_q"}` troca só o daquela skill. A largura fica em `larguras_px` de `data/projeteis.json`. Figura que tem pé e cabeça entra também em `de_pe`, para não voar de ponta-cabeça quando o tiro vai para a esquerda.
+
 `penas` (campo `quantidade`) solta as penas em chamas da skin Arauto da Fênix, desenhadas em `arena3d/solenne_fenix_3d.gd`. `a_mais`, dentro da variante, acrescenta camadas a uma skill só naquela skin de herói.
 
 ## Juicy sem poluir

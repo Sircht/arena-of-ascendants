@@ -1,3 +1,10 @@
+## Próxima versão: skin Ember Grand Circus
+- Terceira skin da linha Grand Circus: a Ember vira a ilusionista do Teatro em Chamas, de cartola com coroa de ouro, laço vermelho, casaca de duas caudas que terminam em chamas, mangas de sino, calça listrada e frascos de fogo na corrente.
+- As skills partem das chamas de sempre e viram truque de mágica: o Q dispara um coelho de fogo, quem está com a Brasa fica com um coelho em cima e, quando ela explode, sai uma cartola do chão, o E solta seis coelhos correndo para fora, o Shift deixa a cartola para trás numa nuvem de fumaça e a ult termina numa cartola gigante. Golpes e explosões soltam confete.
+- Os coelhos do time inimigo puxam para o vermelho. Só visual: dano, área, alcance e tempo são os mesmos.
+- Vem com splash, recorte e um avatar. Aparece na Coleção como "Em breve". Para liberar numa conta: `item dar skin_vorana_circo` no console de admin.
+- Onde mexer: `data/skins_vorana.json`, `variantes` em `data/efeitos_skill/vorana.json`, `assets/vorana/efeitos/coelhos.gd` (coelhos e cartola), `ferramentas/vorana/coelho_circo.py` (desenho do coelho) e `ferramentas/vorana/circo.py` (modelo).
+
 ## Próxima versão: skin Mori Grand Circus
 - Segunda skin da linha Grand Circus: cartola com estrelas, bigodão branco, casaca vermelha de cauda com bordado de ouro, colete creme, bengala de bola de ouro no lugar da pá, escudo de alvo no lugar do caixão e lanterna de estrelas.
 - As skills partem dos efeitos de sempre e mudam de cara: o Q abre um picadeiro com cataventos no lugar dos lírios, o Elo vira um cordão de lâmpadas com bandeirinhas e estrelas, o escudo acende como um alvo, e a ult ergue uma lona de circo com pedestais acesos e acrobatas fantasmas voando em volta. Eles também sobem quando a Chama Teimosa salva alguém. Golpes e quedas soltam confete.

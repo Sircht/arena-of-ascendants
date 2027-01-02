@@ -137,6 +137,9 @@ func desenhar(canvas: CanvasItem, p: Dictionary, pos: Vector2, dir: Vector2, esc
 	var cel := Vector2(tex.get_width() / 8.0, tex.get_height())
 	var tam := Vector2(largura, largura * cel.y / cel.x)
 	# Pivô da arte: corpo, não centro do rastro.
-	canvas.draw_set_transform_matrix(base * Transform2D(dir.angle() if dir.length_squared() > 0.001 else 0.0, pos))
+	var giro := Transform2D(dir.angle() if dir.length_squared() > 0.001 else 0.0, pos)
+	if dir.x < 0.0 and p["pele"] in visual.get("de_pe", []):
+		giro = giro * Transform2D.FLIP_Y   # bicho não voa de cabeça para baixo quando o tiro vai para a esquerda
+	canvas.draw_set_transform_matrix(base * giro)
 	canvas.draw_texture_rect_region(tex, Rect2(-tam * Vector2(0.72, 0.5), tam), Rect2(Vector2(cel.x * frame, 0), cel))
 	canvas.draw_set_transform_matrix(base)
