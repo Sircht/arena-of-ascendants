@@ -121,6 +121,13 @@ static func escala_do_raio(p: Dictionary) -> float:
 	return clampf(sqrt(maxf(0.01, float(p["r"]) / carta / 8.0)), 0.85, 1.18) * carta
 
 
+# O rastro da Ember nasce no dedo. Mesmo à queima-roupa, a erosão conserva
+# a extensão alcançada pelo disparo, sem esticar a cauda sobre a heroína.
+static func escala_rastro_ember(dist: float, largura_px: float) -> Vector2:
+	var t := clampf(dist / maxf(1.0, largura_px * 0.65), 0.0, 1.0)
+	return Vector2(lerpf(0.2, 1.0, t), lerpf(0.5, 1.0, smoothstep(0.0, 0.45, t)))
+
+
 # Atlas horizontal: 4 estágios de voo e 4 de erosão. Uma chamada de desenho
 # (núcleo + rastro + contorno de equipe na mesma imagem). Sem fade de alpha global.
 func desenhar(canvas: CanvasItem, p: Dictionary, pos: Vector2, dir: Vector2, escala: float, aliado: bool, cfg: Dictionary, base := Transform2D.IDENTITY) -> void:
@@ -136,6 +143,8 @@ func desenhar(canvas: CanvasItem, p: Dictionary, pos: Vector2, dir: Vector2, esc
 		frame = 4 + clampi(int(float(p["idade"]) / float(visual.get("dissipacao_s", 0.18)) * 4.0), 0, 3)
 	var cel := Vector2(tex.get_width() / 8.0, tex.get_height())
 	var tam := Vector2(largura, largura * cel.y / cel.x)
+	if p["pele"] == "vorana":
+		tam *= escala_rastro_ember(float(p["dist"]), largura / maxf(escala, 0.001))
 	# Pivô da arte: corpo, não centro do rastro.
 	canvas.draw_set_transform_matrix(base * Transform2D(dir.angle() if dir.length_squared() > 0.001 else 0.0, pos))
 	canvas.draw_texture_rect_region(tex, Rect2(-tam * Vector2(0.72, 0.5), tam), Rect2(Vector2(cel.x * frame, 0), cel))

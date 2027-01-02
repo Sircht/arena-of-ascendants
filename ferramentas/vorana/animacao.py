@@ -169,6 +169,53 @@ def giro_ult(voltas=1, T=.6):
     return ps
 
 
+# ---- R: uma volta completa no dash (0,34 s), seguida de recuperação (0,14 s).
+# A raiz só gira; o deslocamento horizontal é exclusivamente o da simulação.
+# O giro da raiz é C1, separado das poses para que o corpo não pare em cada chave.
+def giro_dash():
+    ps = serie(GIRO_DASH)
+    dur, entrada, saida = .34, .045, .065
+    integral = dur - (entrada + saida) / 2
+    for i, p in enumerate(ps):
+        t = min(i / FPS, dur)
+        if t < entrada:
+            d = t*t / (2*entrada)
+        elif t <= dur - saida:
+            d = t - entrada/2
+        else:
+            d = integral - (dur-t)**2 / (2*saida)
+        p["gy"] = -360 * d / integral
+    return ps
+
+
+# Antecipação baixa, pistolas abrem em diagonais opostas, perna livre recolhe,
+# depois pisa e absorve a parada. Os braços e a cabeça chegam em tempos distintos.
+GIRO_DASH = [
+    (0, "s", dict(BASE, hy=-.13, hw=30, sw=7, cw=12, kw=-35, hp=12, sp=7, cp=6, kp=-15,
+        rx=.23, ry=1.36, rz=.29, raz=18, rel=20, rc=1.1, lx=-.36, ly=1.26, lz=.32,
+        laz=-90, lel=0, lg=1, lr=0, dx=.05, dz=-.16, ex=-.06, ez=.18)),
+    (.067, "d", dict(hy=-.08, hw=14, sw=4, cw=-17, kw=-12, hp=6, sp=-3, cp=-5, kp=-5, hr=-8, cr=8,
+        rx=.56, ry=1.44, rz=.29, raz=52, rel=8, lx=-.58, ly=1.34, lz=-.23, laz=-116, lel=-6,
+        dx=-.05, dz=-.12, dp=24, ex=-.03, ez=.17, ey=.12, ep=28)),
+    (.133, "s", dict(hy=-.025, hw=-8, sw=8, cw=19, kw=-18, hp=-3, sp=-5, cp=-8, kp=-3, hr=-11, cr=6,
+        rx=.61, ry=1.37, rz=.19, raz=70, rel=0, lx=-.55, ly=1.50, lz=-.13, laz=-100, lel=19,
+        dx=-.055, dz=-.10, dp=36, ex=.015, ez=.04, ey=.26, ep=43)),
+    (.20, "s", dict(hy=-.05, hw=-15, sw=-4, cw=10, kw=12, hp=4, sp=0, cp=-6, kp=-5, hr=9, cr=-8,
+        rx=.55, ry=1.51, rz=-.15, raz=105, rel=22, lx=-.58, ly=1.35, lz=.25, laz=-63, lel=0,
+        dx=-.02, dz=-.05, dy=.13, dp=35, ex=-.02, ez=.13, ey=0, ep=20)),
+    (.267, "s", dict(hy=-.085, hw=8, sw=5, cw=-15, kw=-9, hp=8, sp=4, cp=4, kp=-10, hr=5, cr=-4,
+        rx=.57, ry=1.43, rz=.23, raz=65, rel=3, lx=-.56, ly=1.25, lz=-.19, laz=-110, lel=-10,
+        dx=.04, dz=-.14, dy=.04, dp=21, ex=-.04, ez=.19, ep=0)),
+    (.333, "d", dict(hy=-.17, hw=-8, sw=-5, cw=-8, kw=16, hp=15, sp=7, cp=9, kp=-18, hr=0, cr=0,
+        rx=.33, ry=1.30, rz=.32, raz=30, rel=-6, lx=-.36, ly=1.25, lz=.34, laz=-20, lel=5,
+        dx=.06, dz=-.19, dy=0, dp=0, ex=-.06, ez=.22, ep=0)),
+    (.40, "s", dict(hy=-.095, hw=8, sw=-3, cw=-8, kw=-3, hp=6, sp=3, cp=1, kp=-9,
+        rx=.30, ry=1.42, rz=.25, raz=7, rel=32, lx=-.29, ly=1.13, lz=.11, laz=35, lel=-18, lg=.45,
+        dx=.035, dz=-.14, ex=-.045, ez=.15)),
+    (.50, "s", None),
+]
+
+
 # ================================================================ GOLPES
 # ---- M1: tiros alternados. A mão estala à frente (.067), o coice joga o cano para cima, volta à mira
 def tiro(m, o, s):
@@ -253,15 +300,15 @@ def selecao():
     return out
 
 
-CONTINUOS = {"idle": (parada, 0.0), "run": (corrida, 6.0), "andar_mirando": (mirando, 5.0), "stun": (tonta, 0.0), "selecao": (selecao, 0.4), "ult_giro": (giro_ult, 0.0)}
+CONTINUOS = {"idle": (parada, 0.0), "run": (corrida, 6.0), "andar_mirando": (mirando, 5.0), "stun": (tonta, 0.0), "selecao": (selecao, 0.4)}
 GOLPES = {"tiro_d": TIRO_D, "tiro_e": TIRO_E, "q_engatilha": ENGATILHA, "e_aro": ARO, "ult_liga": LIGA, "risca": RISCA, "freada": FREIA, "virada": VIRA, "hurt": DANO, "die": MORTE}
 
 
 def todos():
     C = {}
-    for nome in list(CONTINUOS) + list(GOLPES):
+    for nome in list(CONTINUOS) + list(GOLPES) + ["ult_giro"]:
         ciclo = nome in CONTINUOS
-        ps = CONTINUOS[nome][0]() if ciclo else serie(GOLPES[nome])
+        ps = giro_dash() if nome == "ult_giro" else (CONTINUOS[nome][0]() if ciclo else serie(GOLPES[nome]))
         t, o, er = assar(ps, ciclo, CONTINUOS[nome][1] if ciclo else (3.0 if nome in ("freada", "risca") else 0.0))
         ruim = {k: round(float(x), 3) for k, x in er.items() if (k == "pulso" and x > 25) or (k in ("pe", "mao") and x > .02) or (k == "recuo" and x > .06)}
         print("%-14s %.2fs %s" % (nome, t[-1], ruim or "mãos e pés certos"))

@@ -2,8 +2,10 @@
   "explicacao": "Fonte unica da versao e do nome da release. Avancar versao a cada release publica. Atualizar codinome e destaques a cada frente que entrar na main, para a release nao anunciar destaque velho.",
   "versao": "0.1.88-alpha",
   "build": "",
-  "codinome": "Gravithar com texturas de volta, Lyra de alcance curto sem carga e Ember mais leve",
+  "codinome": "Ember com impacto direcional e novo giro no Pião de Fogo",
   "destaques": [
+    "Ember: uma volta completa por dash do Pião de Fogo, com apoio dos pés e recuperação da pose",
+    "Ember: o ataque básico ganhou um rastro de fogo e um clarão com faíscas na direção do acerto",
     "Gravithar: texturas das skills restauradas, sem placa branca em nenhuma skill nem na ult",
     "Ember: dano um pouco menor no basico e na ult, matando menos rapido",
     "Lyra: tiro basico sem carregar com alcance bem menor, carregado continua longo",

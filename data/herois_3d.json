@@ -1188,7 +1188,7 @@
     "tecido_fluidez_porcentagem": 110
   },
   "vorana": {
-    "_nota": "GLB gerado por ferramentas/vorana/gerar.py (malha, pintura, rig, clipes e panos simulados). O nome do quadro da skill escolhe o clipe: tiro1 e tiro2 alternam as mãos, giro é o pião da ult (uma volta por dash). andar_mirando = corre com os braços na mira enquanto segura o tiro.",
+    "_nota": "GLB gerado por ferramentas/vorana/gerar.py (malha, pintura, rig, clipes e panos simulados). O nome do quadro da skill escolhe o clipe: tiro1 e tiro2 alternam as mãos, giro é o pião da ult (volta única com recuperação). andar_mirando = corre com os braços na mira enquanto segura o tiro.",
     "vel_ref": 138,
     "modelo": "res://assets/vorana/3d/vorana.glb",
     "altura_m": 2.05,
@@ -1243,9 +1243,9 @@
       },
       "giro": {
         "clipe": "ult_giro",
-        "velocidade": 1.15,
-        "impacto": 0.0,
-        "loop": true
+        "velocidade": 1.0,
+        "impacto": 0.03,
+        "loop": false
       }
     },
     "impacto": {
@@ -1254,7 +1254,7 @@
       "q_engatilha": 0.27,
       "e_aro": 0.2,
       "ult_liga": 0.33,
-      "ult_giro": 0.0,
+      "ult_giro": 0.03,
       "risca": 0.0
     },
     "loop": [
@@ -1262,8 +1262,7 @@
       "run",
       "andar_mirando",
       "stun",
-      "selecao",
-      "ult_giro"
+      "selecao"
     ],
     "locomocao": {
       "_nota": "Peso leve e quicado (arena3d/peso_corpo.gd).",
@@ -1281,8 +1280,9 @@
       "pe_baixo_m": 0.18
     },
     "pernas_vivas": {
-      "_nota": "As pernas correm por baixo do tiro e do pião da ult (arena3d/pernas_vivas.gd).",
+      "_nota": "As pernas correm por baixo do tiro. No pião, a pose integral do clipe manda.",
       "clipe": "run",
+      "golpes_corpo_inteiro": ["golpe:giro"],
       "vel_ref_m_s": 5.75,
       "vel_min_m_s": 1.0,
       "troca_s": 0.1,
