@@ -3,9 +3,10 @@ import numpy as np
 from boneco.pintura import Tela, mistura, HEX
 
 PALETA = {
+    "aco": ("172862", "0c102e", "495cad"),
     "pele": ("d39b74", "8a5246", "f6cda4"), "cabelo": ("3c2729", "1a1015", "6c483f"), "cabelo_claro": ("493030", "22151a", "7e564a"), "mecha": ("dcd8de", "8f8a9c", "ffffff"), "barba": ("42292a", "1e1318", "6f4a42"),
-    "casaco": ("20255a", "0d0f29", "3f4b92"), "saia": ("20255a", "0d0f29", "3f4b92"), "roxo": ("43295e", "1d1230", "74509a"), "forro": ("2a1b42", "130c21", "4a3370"), "creme": ("e2c39c", "977458", "fff0d2"),
-    "camisa": ("3a2736", "1a111b", "5f4458"), "calca": ("342838", "17111a", "594761"), "bota": ("3a2b38", "1a121b", "66505f"), "luva": ("3a2742", "190f1f", "684b74"), "couro": ("5b3d32", "2a1a18", "926753"),
+    "casaco": ("20255a", "0d0f29", "3f4b92"), "saia": ("20255a", "0d0f29", "3f4b92"), "roxo": ("5b30a3", "230e4d", "9460e2"), "forro": ("2a1b42", "130c21", "4a3370"), "creme": ("f4ecdf", "b3a4af", "fff9ee"),
+    "camisa": ("3a2736", "1a111b", "5f4458"), "calca": ("342838", "17111a", "594761"), "bota": ("263568", "0e1335", "4966ac"), "luva": ("3a2742", "190f1f", "684b74"), "couro": ("5b3d32", "2a1a18", "926753"),
     "ouro": ("d6962c", "713d18", "ffdf80"), "bronze": ("6b4226", "2f1a13", "a87440"), "mostrador": ("ffd76e", "c98a30", "fff7cc"), "luz": ("ffd466", "e29a2c", "fffbe0"), "lamina": ("f0bd4c", "9a5c22", "fff8c8"),
 }
 OLHO = (.041, 1.802)
@@ -88,6 +89,37 @@ def pintar(G):
     t.tinge(s, "966450", np.exp(-((P[s][:, 1] - 1.985 - larga[s] * .06) / .022) ** 2) * .45 * ~br)
     s = t.mat("mecha")
     t.acende(s, "e8e4ea", .14)
+    # Filete marfim que atravessa a capa em diagonal, com vivo de ouro.
+    s = t.peca("manto") & t.mat("roxo", "forro")
+    x,y = P[s][:,0],P[s][:,1]
+    d = np.abs(x - .143 + (1.55-y)*.33)
+    t.tinge(s, "f6ecff", np.clip((.060-d)*170,0,1)*(.82+.15*N[s][:,1]))
+    t.tinge(s, "efb651", np.clip(1.0-np.abs(d-.068)*125,0,1))
+    # Metais pintados na própria geometria, sem luz adicional.
+    t.metal(t.mat("aco"), frio="152855", brilho="7094ff", f=.21)
+    s = t.peca("espada_face")
+    x,y = P[s][:,1]-.9544, P[s][:,2]-.016
+    z = np.where(y>0,.205,-.206)
+    ang = np.arctan2(y-z,x)
+    r = np.hypot(x,y-z)/np.where(y>0,.105,.055)
+    t.tinge(s,"713816",np.clip((np.cos(ang*12)-.75)*5,0,1)*(r>.54))
+    s = t.peca("espada_lamina")
+    # Reflexos quebrados nas faces da lâmina, com fio claro e canal de bronze.
+    u = P[s][:,1]-.9544
+    v = P[s][:,2]-.016
+    r = np.interp(v,[.25,.352,.404,.887,1.038,1.2],[.054,.107,.089,.076,.072,.001])
+    k = np.abs(u)/r
+    luz = (u > 0) ^ (v < .52 + .92*u) ^ (v > 1.01 + u)
+    t.tinge(s,"b26111",np.where(luz,.23,.82))
+    t.tinge(s,"ffcb45",np.where(luz,.56,.12))
+    t.tinge(s,"fff2ab",np.clip((k-.80)*7,0,1))
+    t.tinge(s,"8c4312",np.clip((.095-k)*13,0,1))
+    s = t.peca("espada_nervura")
+    t.tinge(s,"995012",.78)
+    s = t.peca("dragona", "greva_aco") & t.mat("aco")
+    t.tinge(s,"172e69",.52)
+    s = t.mat("barba")
+    t.tinge(s,"b3a8a1",np.clip((1.74-P[s][:,1])*10,0,.74))
     rosto(t)
     return t.imagem()
 

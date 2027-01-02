@@ -21,7 +21,7 @@ func inimigo(sim_ou_nao: bool) -> void:
 	_vidro = ShaderMaterial.new()
 	_vidro.shader = preload("res://shaders/cupula_tempo.gdshader")
 	_vidro.set_shader_parameter("ruido", preload("res://assets/vfx/ue_fonte/T_VFX_Ruido_Perlin_Tile.png"))
-	_vidro.set_shader_parameter("vidro", PECAS.PERIGO if sim_ou_nao else Color("38a8ff"))
+	_vidro.set_shader_parameter("vidro", PECAS.PERIGO if sim_ou_nao else Color("5441bc"))
 	_vidro.set_shader_parameter("ouro", PECAS.BRASA if sim_ou_nao else PECAS.OURO)
 	_vidro.render_priority = 4   # por cima do selo do chão
 	var esfera := SphereMesh.new()

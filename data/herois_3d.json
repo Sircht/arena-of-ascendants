@@ -685,17 +685,17 @@
         "runa.R"
       ],
       "cores_circulos": [
-        "ffd76a",
-        "5fe3f5"
+        "ffd27a",
+        "9271eb"
       ],
       "raios_circulos": [
         [
-          0.118,
-          0.145
+          0.176,
+          0.19
         ],
         [
-          0.06,
-          0.08
+          0.124,
+          0.137
         ]
       ],
       "costas": {
@@ -706,20 +706,20 @@
           1.45,
           -0.4
         ],
-        "cor_aura": "5fe3f5",
-        "cor_ouro": "ffd76a",
+        "cor_aura": "9271eb",
+        "cor_ouro": "ffd27a",
         "raios_aura": [
           [
-            0.365,
-            0.41
+            0.47,
+            0.492
           ],
           [
-            0.27,
-            0.3
+            0.355,
+            0.37
           ]
         ],
         "marcas_horas": 12,
-        "raio_marcas": 0.39,
+        "raio_marcas": 0.476,
         "ponteiros_aura": [
           [
             0.3,
@@ -733,8 +733,8 @@
         "aura_giro": 0.35,
         "lancas_quantidade": 7,
         "lancas_abertura_graus": 132.0,
-        "lancas_comprimento": 0.58,
-        "lancas_largura": 0.046,
+        "lancas_comprimento": 0.74,
+        "lancas_largura": 0.063,
         "troca_velocidade": 3.2,
         "centro_anel_m": 1.35
       },
@@ -742,9 +742,9 @@
         "_nota": "Runas das mãos do Tecelão. O osso runa.L/R já olha para fora da palma: altura_mao_m afasta o círculo da mão, afastamento_mao_m desliza para o lado.",
         "marcas": 12,
         "quantidade": 6,
-        "raio_marcas_m": 0.235,
-        "brilho": 2.4,
-        "sem_profundidade": true,
+        "raio_marcas_m": 0.18,
+        "brilho": 0.32,
+        "sem_profundidade": false,
         "altura_mao_m": 0.09,
         "afastamento_mao_m": 0.0
       }

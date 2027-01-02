@@ -1823,6 +1823,9 @@ func _rework_materiais() -> void:
 # (malha nomeada em data/herois_3d.json, bloco aion.arma_forma). Nunca criar
 # uma segunda espada solta no corpo: era isso que duplicava a arma no print.
 # Tecelão esconde essa malha e mostra círculos presos aos ossos das mãos.
+const PECAS_AION := preload("res://assets/aion/efeitos/pecas_tempo.gd")
+
+
 func _aion_arma(forma: int, dt: float) -> void:
 	_aion_t += dt
 	var arma: Dictionary = cfg.get("arma_forma", {})
@@ -1842,7 +1845,7 @@ func _aion_arma(forma: int, dt: float) -> void:
 				break
 	if _aion_circulos.is_empty():
 		var ossos: Array = arma.get("ossos_circulos", ["hand.L", "hand.R"])
-		var cores: Array = arma.get("cores_circulos", ["ffd76a", "5fe3f5"])
+		var cores: Array = arma.get("cores_circulos", ["ffd27a", "9271eb"])
 		for i in range(ossos.size()):
 			var ancora := Node3D.new()
 			ancora.name = "CirculoConjuracao" + str(ossos[i]).replace(".", "")
@@ -1857,65 +1860,12 @@ func _aion_arma(forma: int, dt: float) -> void:
 			if not preso:
 				ancora.position = Vector3(-0.52 if i == 0 else 0.52, 1.08, 0.22)
 				add_child(ancora)
-			# Runas do mago legiveis na camera do jogo: anel maior, marcas de
-			# hora, losangos arcanos e brilho sem teste de profundidade, para
-			# a mao nao esconder o circulo. Numeros em arma_forma.runas.
 			var runas: Dictionary = arma.get("runas", {})
 			if preso:
 				ancora.position = Vector3(0.0, float(runas.get("altura_mao_m", 0.04)), float(runas.get("afastamento_mao_m", 0.10)))
 			else:
 				ancora.position += Vector3(0.0, float(runas.get("altura_mao_m", 0.04)), float(runas.get("afastamento_mao_m", 0.10)))
-			var mats: Array = []
-			for cor_txt in cores:
-				var mat := StandardMaterial3D.new()
-				mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-				mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-				mat.albedo_color = Color(str(cor_txt), 0.96)
-				mat.emission_enabled = true
-				mat.emission = Color(str(cor_txt))
-				mat.emission_energy_multiplier = float(runas.get("brilho", 2.4))
-				mat.no_depth_test = bool(runas.get("sem_profundidade", true))
-				mat.render_priority = 20
-				mats.append(mat)
-			var raios_lista: Array = arma.get("raios_circulos", [[0.20, 0.27], [0.11, 0.15]])
-			for ri in range(raios_lista.size()):
-				var raios: Array = raios_lista[ri]
-				var anel := MeshInstance3D.new()
-				var tm := TorusMesh.new()
-				tm.inner_radius = float(raios[0])
-				tm.outer_radius = float(raios[1])
-				tm.rings = 36
-				tm.ring_segments = 8
-				anel.mesh = tm
-				anel.rotation.x = PI * 0.5  # anel no mesmo plano XY das marcas e runas
-				anel.material_override = mats[(i + ri) % mats.size()]
-				anel.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-				ancora.add_child(anel)
-			var marcas := int(runas.get("marcas", 12))
-			var raio_marca := float(runas.get("raio_marcas_m", 0.235))
-			for mi2 in range(marcas):
-				var ang := TAU * float(mi2) / float(maxi(marcas, 1))
-				var marca := MeshInstance3D.new()
-				var caixa := BoxMesh.new()
-				caixa.size = Vector3(0.018, 0.07 if mi2 % 3 == 0 else 0.042, 0.012)
-				marca.mesh = caixa
-				marca.position = Vector3(cos(ang) * raio_marca, sin(ang) * raio_marca, 0.012)
-				marca.rotation.z = ang + PI * 0.5
-				marca.material_override = mats[(mi2 + i) % mats.size()]
-				marca.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-				ancora.add_child(marca)
-			var qtd_runas := int(runas.get("quantidade", 6))
-			for ri2 in range(qtd_runas):
-				var ang2 := TAU * float(ri2) / float(maxi(qtd_runas, 1)) + 0.26
-				var runa := MeshInstance3D.new()
-				var prisma := PrismMesh.new()
-				prisma.size = Vector3(0.035, 0.075, 0.018)
-				runa.mesh = prisma
-				runa.position = Vector3(cos(ang2) * 0.145, sin(ang2) * 0.145, 0.025)
-				runa.rotation.z = ang2
-				runa.material_override = mats[(ri2 + 1) % mats.size()]
-				runa.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-				ancora.add_child(runa)
+			PECAS_AION.orbita(ancora, runas, arma.get("raios_circulos", [[0.17, 0.19]]), Color(cores[0]), Color(cores[1]), true)
 			_aion_circulos.append(ancora)
 	_aion_costas(forma, dt, arma)
 	if holograma and _holo_mat != null:
@@ -1932,7 +1882,7 @@ func _aion_arma(forma: int, dt: float) -> void:
 		ancora.rotation.x = PI * 0.5 + sin(_aion_t * 2.2 + float(i)) * 0.22
 		ancora.rotation.z = _aion_t * (2.6 if i % 2 == 0 else -3.4)
 		var pulso := 1.0 + sin(_aion_t * 3.2 + float(i) * 1.7) * 0.07
-		ancora.scale = Vector3.ONE * pulso
+		ancora.scale = Vector3.ONE * pulso * (1.22 if i == 0 else 0.74)
 
 
 # Movimento secundario que acompanha o corpo, sem teleporte:
@@ -2118,7 +2068,7 @@ func _achar_tecido() -> Array:
 # Costas do Aion, leitura da forma de cima e de trás, sem nome nenhum:
 # Tecelão (distância) ganha AURA CELESTIAL DE RELÓGIO, anel grande flutuando
 # atrás dos ombros com marcas de horas e ponteiros curtos girando devagar,
-# ciano e dourado. Ponteiro (corpo a corpo) troca a aura por PONTEIROS COMO
+# violeta e dourado. Ponteiro (corpo a corpo) troca a aura por PONTEIROS COMO
 # LANÇAS douradas irradiando das costas, leque de lâminas apontando para fora.
 # A malha Aion_anel_costas do GLB (emblema estrela da sheet oficial, vista de
 # costas) fica como base e encolhe no Ponteiro para as lanças mandarem.
@@ -2152,32 +2102,9 @@ func _aion_costas(forma: int, dt: float, arma: Dictionary) -> void:
 		_aion_aura_costas = Node3D.new()
 		_aion_aura_costas.name = "AuraRelogioCostas"
 		ancora.add_child(_aion_aura_costas)
-		var mat_aura := _mat_costas(str(costas.get("cor_aura", "5fe3f5")), 1.5)
-		var mat_ouro := _mat_costas(str(costas.get("cor_ouro", "ffd76a")), 1.7)
-		for raios in costas.get("raios_aura", [[0.46, 0.52], [0.34, 0.375]]):
-			var anel := MeshInstance3D.new()
-			var tm := TorusMesh.new()
-			tm.inner_radius = float(raios[0])
-			tm.outer_radius = float(raios[1])
-			tm.rings = 40
-			tm.ring_segments = 8
-			anel.mesh = tm
-			anel.rotation.x = PI * 0.5
-			anel.material_override = mat_aura if raios == costas.get("raios_aura", [[0.46, 0.52]])[0] else mat_ouro
-			_aion_aura_costas.add_child(anel)
-		var marcas := int(costas.get("marcas_horas", 12))
-		var raio_marca := float(costas.get("raio_marcas", 0.49))
-		for i in range(marcas):
-			var ang := TAU * float(i) / float(maxi(marcas, 1))
-			var marca := MeshInstance3D.new()
-			var caixa := BoxMesh.new()
-			var grande := i % 3 == 0
-			caixa.size = Vector3(0.035, 0.13 if grande else 0.075, 0.035)
-			marca.mesh = caixa
-			marca.position = Vector3(sin(ang) * raio_marca, cos(ang) * raio_marca, 0.0)
-			marca.rotation.z = -ang
-			marca.material_override = mat_ouro if grande else mat_aura
-			_aion_aura_costas.add_child(marca)
+		var ouro := str(costas.get("cor_ouro", "ffd27a"))
+		var mat_ouro := _mat_costas(ouro, 0.24)
+		PECAS_AION.orbita(_aion_aura_costas, costas, costas.get("raios_aura", [[0.47, 0.49]]), Color(ouro), Color(str(costas.get("cor_aura", "9271eb"))), false)
 		for ponteiro in costas.get("ponteiros_aura", [[0.30, 0.045], [0.40, 0.032]]):
 			var mao := MeshInstance3D.new()
 			var cone := CylinderMesh.new()
@@ -2189,41 +2116,14 @@ func _aion_costas(forma: int, dt: float, arma: Dictionary) -> void:
 			mao.position.y = float(ponteiro[0]) * 0.5
 			mao.material_override = mat_ouro
 			var giro := Node3D.new()
-			giro.name = "PonteiroAura"
+			giro.name = "PonteiroAura" + str(_aion_aura_costas.get_child_count())
 			giro.add_child(mao)
 			_aion_aura_costas.add_child(giro)
 		# lanças ponteiro: leque de lâminas douradas irradiando das costas
 		_aion_lancas_costas = Node3D.new()
 		_aion_lancas_costas.name = "LancasPonteiroCostas"
 		ancora.add_child(_aion_lancas_costas)
-		var qtd := int(costas.get("lancas_quantidade", 7))
-		var abertura := deg_to_rad(float(costas.get("lancas_abertura_graus", 150.0)))
-		for i in range(qtd):
-			var frac := 0.5 if qtd == 1 else float(i) / float(qtd - 1)
-			var ang := lerpf(-abertura * 0.5, abertura * 0.5, frac)
-			var comp := float(costas.get("lancas_comprimento", 0.78)) * (1.0 - 0.34 * absf(frac - 0.5) * 2.0)
-			var lanca := MeshInstance3D.new()
-			var cone2 := CylinderMesh.new()
-			cone2.top_radius = 0.0
-			cone2.bottom_radius = float(costas.get("lancas_largura", 0.055))
-			cone2.height = comp
-			cone2.radial_segments = 6
-			lanca.mesh = cone2
-			lanca.scale.z = 0.38
-			lanca.position = Vector3(sin(ang), cos(ang), 0.0) * (comp * 0.5 + 0.10)
-			lanca.rotation.z = -ang
-			lanca.material_override = mat_ouro
-			_aion_lancas_costas.add_child(lanca)
-			var gema := MeshInstance3D.new()
-			var esfera := SphereMesh.new()
-			esfera.radius = 0.045
-			esfera.height = 0.09
-			esfera.radial_segments = 10
-			esfera.rings = 6
-			gema.mesh = esfera
-			gema.position = Vector3(sin(ang), cos(ang), 0.02) * 0.16
-			gema.material_override = mat_aura
-			_aion_lancas_costas.add_child(gema)
+		PECAS_AION.leque(_aion_lancas_costas, costas, Color(ouro))
 	if _aion_aura_costas == null:
 		return
 	var alvo := 1.0 if forma == int(arma.get("forma_com_espada", 1)) else 0.0
@@ -2233,7 +2133,7 @@ func _aion_costas(forma: int, dt: float, arma: Dictionary) -> void:
 	_aion_aura_costas.visible = t < 0.98
 	_aion_aura_costas.scale = Vector3.ONE * lerpf(1.0, 0.55, suave)
 	_aion_aura_costas.rotation.z = _aion_t * float(costas.get("aura_giro", 0.35))
-	var ponteiros := _aion_aura_costas.get_children().filter(func(n): return str(n.name) == "PonteiroAura")
+	var ponteiros := _aion_aura_costas.get_children().filter(func(n): return str(n.name).begins_with("PonteiroAura"))
 	for i in range(ponteiros.size()):
 		(ponteiros[i] as Node3D).rotation.z = -_aion_t * (0.5 if i == 0 else 2.4)
 	_aion_lancas_costas.visible = t > 0.02
@@ -2246,7 +2146,7 @@ func _aion_costas(forma: int, dt: float, arma: Dictionary) -> void:
 		_aion_anel_costas.position.y = float(costas.get("centro_anel_m", 1.27)) * (1.0 - esc.y)
 
 # Clone do Passo Anterior: ESTE MESMO modelo animado, transformado em projeção
-# translúcida ciano com scanlines (shaders/holograma_aion.gdshader). Nada de cone
+# translúcida violeta com ondas (shaders/holograma_aion.gdshader). Nada de cone
 # nem polígono desenhado por cima. Números em data/holograma_aion.json.
 func virar_holograma(cfg_holo: Dictionary) -> void:
 	holograma = true

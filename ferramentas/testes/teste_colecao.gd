@@ -21,13 +21,15 @@ static func rodar(_sim) -> Array:
 	COL.recarregar()
 	# O mesmo rosto deve ficar no centro em cards verticais e faixas largas.
 	var origem := Vector2(1920, 1080)
-	for cls in ["dk", "solenne", "atlas"]:
+	for cls in ["dk", "solenne", "atlas", "aion"]:
 		var uv := MINI.rosto("res://assets/%s/cena.webp" % cls)
 		if uv.x <= 0:
 			falha.call("sem foco para " + cls)
 			continue
 		for tamanho in [Vector2(186, 204), Vector2(118, 76), Vector2(244, 104)]:
 			var corte := MINI.enquadrar(origem, tamanho, uv)
+			if cls == "aion" and (not corte.has_point(Vector2(982, 141)) or absf(corte.get_center().x - 970.0) > 20.0):
+				falha.call("o recorte da splash do Aion deslocou o rosto ou cortou o olho dourado")
 			if not is_equal_approx(corte.get_center().x, origem.x * uv.x) or not corte.has_point(origem * uv):
 				falha.call("rosto fora do centro em " + cls)
 
