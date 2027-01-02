@@ -333,6 +333,24 @@
         "preco": 0,
         "arte": "res://assets/colecao/avatares/coveiro.webp",
         "descricao": "Toda cova dele tem quem responda."
+      },
+      {
+        "id": "ico_avatar_circo",
+        "tipo": "icone",
+        "nome": "Tekton Grand Circus",
+        "raridade": "lendario",
+        "preco": 0,
+        "arte": "res://assets/colecao/avatares/circo.webp",
+        "descricao": "O espetáculo começa quando você entra na lona."
+      },
+      {
+        "id": "ico_avatar_mestre",
+        "tipo": "icone",
+        "nome": "Mori Grand Circus",
+        "raridade": "lendario",
+        "preco": 0,
+        "arte": "res://assets/colecao/avatares/mestre.webp",
+        "descricao": "Respeitável público, aqui ninguém sai de cena."
       }
     ]
   },
@@ -388,6 +406,26 @@
         "avatar": "ico_avatar_coveiro",
         "heroi": "mag",
         "skin": "espectral"
+      },
+      {
+        "id": "skin_tekton_circo",
+        "tipo": "skin",
+        "nome": "Tekton Grand Circus",
+        "raridade": "lendario",
+        "arte": "res://assets/tekton/arte_tekton_circo.webp",
+        "avatar": "ico_avatar_circo",
+        "heroi": "tekton",
+        "skin": "circo"
+      },
+      {
+        "id": "skin_mori_circo",
+        "tipo": "skin",
+        "nome": "Mori Grand Circus",
+        "raridade": "lendario",
+        "arte": "res://assets/mori/arte_mori_circo.webp",
+        "avatar": "ico_avatar_mestre",
+        "heroi": "mori",
+        "skin": "circo"
       }
     ]
   },

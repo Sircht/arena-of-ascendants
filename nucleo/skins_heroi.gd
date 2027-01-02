@@ -5,7 +5,8 @@ extends RefCounted
 
 const ARQUIVOS := {"war": "res://data/skins_valeron.json", "ves": "res://data/skins_vesper.json", "aurelia": "res://data/skins_aurelia.json",
 	"solenne": "res://data/skins_solenne.json", "sirius": "res://data/skins_sirius.json",
-	"mag": "res://data/skins_boreas.json", "brom": "res://data/skins_brom.json"}
+	"mag": "res://data/skins_boreas.json", "brom": "res://data/skins_brom.json",
+	"tekton": "res://data/skins_tekton.json", "mori": "res://data/skins_mori.json"}
 const Atlas := preload("res://nucleo/skins_atlas.gd")
 
 static var _cfg: Dictionary = {}      # herói -> conteúdo do JSON

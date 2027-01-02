@@ -4,6 +4,9 @@ extends Node3D
 # arena3d/vfx_camadas_3d.gd chama andar() a cada quadro com o tempo da luta, então pausa e câmera lenta valem
 # aqui, e a duração vem sempre do balance.json.
 
+# Skin Grand Circus (jardim_circo.tscn e vigilia_circo.tscn, circo = true): cataventos no lugar dos lírios, pedestais de
+# picadeiro com lâmpada no lugar das velas, lona listrada no lugar da redoma e acrobatas fantasmas voando em volta.
+
 const PECAS := preload("res://assets/mori/efeitos/pecas_jardim.gd")
 
 # --- mude na cena (jardim.tscn e vigilia.tscn) ---
@@ -14,13 +17,19 @@ const PECAS := preload("res://assets/mori/efeitos/pecas_jardim.gd")
 @export var cupula := false
 @export var nasce_s := 0.35        # a borda inteira abre neste tempo, em volta
 
+@export var circo := false         # peças da skin Grand Circus
+@export var acrobatas := 0         # fantasmas que voam em volta (assets/mori/efeitos/fantasmas.gd)
+
 const ALIADO := Color(1.0, 0.80, 0.48)
 const INIMIGO := Color(1.0, 0.36, 0.26)
+const AZUL_LONA := Color(0.16, 0.30, 0.95)     # as mesmas cores de time da lona do Tekton
+const VERMELHO_LONA := Color(1.0, 0.16, 0.12)
 
 var _chao := ShaderMaterial.new()
 var _teto: ShaderMaterial
 var _grupos: Array = []            # {mm, itens: [{pos, giro, tam, atraso, fase}]}
 var _halos: MultiMesh
+var _voam: Node3D
 
 
 func _ready() -> void:
@@ -28,6 +37,7 @@ func _ready() -> void:
 	sorteio.seed = 11   # sempre o mesmo desenho: igual em todos os PCs
 	_chao.shader = preload("res://shaders/jardim_chao.gdshader")
 	_chao.set_shader_parameter("ruido", preload("res://assets/vfx/ue_fonte/T_VFX_Ruido_Perlin_Tile.png"))
+	_chao.set_shader_parameter("circo", 1.0 if circo else 0.0)
 	var plano := PlaneMesh.new()
 	plano.size = Vector2(2.2, 2.2)
 	_por(plano, _chao, 0.03)
@@ -37,7 +47,7 @@ func _ready() -> void:
 		flores.append(_item(sorteio, a, sorteio.randf_range(0.90, 0.985), sorteio.randf_range(0.95, 1.35), 0.0))
 	for i in no_meio:
 		flores.append(_item(sorteio, sorteio.randf() * TAU, sqrt(sorteio.randf_range(0.12, 0.70)), sorteio.randf_range(0.55, 0.85), 0.25))
-	_grupos.append(_grupo(PECAS.lirio(), flores))
+	_grupos.append(_grupo(PECAS.catavento() if circo else PECAS.lirio(), flores))
 	if velas > 0:
 		var acesas: Array = []
 		for i in velas:
@@ -47,11 +57,11 @@ func _ready() -> void:
 			par["pos"] = (it["pos"] as Vector3) + Vector3(0.30, 0, 0.12).rotated(Vector3.UP, sorteio.randf() * TAU) / raio_m
 			par["tam"] = float(it["tam"]) * 0.62
 			acesas.append(par)
-		_grupos.append(_grupo(PECAS.vela(), acesas))
+		_grupos.append(_grupo(PECAS.pedestal() if circo else PECAS.vela(), acesas))
 		_criar_halos(acesas.size())
 	if cupula:
 		_teto = ShaderMaterial.new()
-		_teto.shader = preload("res://shaders/cupula_vela.gdshader")
+		_teto.shader = preload("res://shaders/lona_circo.gdshader") if circo else preload("res://shaders/cupula_vela.gdshader")
 		var esfera := SphereMesh.new()
 		esfera.radius = 1.0
 		esfera.height = 1.0
@@ -59,12 +69,21 @@ func _ready() -> void:
 		esfera.radial_segments = 40
 		esfera.rings = 10
 		_por(esfera, _teto, 0.0).scale.y = 0.62
+	if acrobatas > 0:
+		_voam = preload("res://assets/mori/efeitos/fantasmas.gd").new()
+		_voam.quantos = acrobatas
+		_voam.raio = 0.70
+		_voam.altura = 2.5 / raio_m
+		_voam.tamanho = 3.6 / raio_m
+		add_child(_voam)
 	inimigo(false)
 
 
 func inimigo(sim: bool) -> void:
 	_chao.set_shader_parameter("borda", INIMIGO if sim else ALIADO)
-	if _teto != null:
+	if _teto != null and circo:
+		_teto.set_shader_parameter("cor", VERMELHO_LONA if sim else AZUL_LONA)
+	elif _teto != null:
 		_teto.set_shader_parameter("cor", INIMIGO.lerp(ALIADO, 0.45) if sim else ALIADO)
 
 
@@ -120,6 +139,8 @@ func andar(t: float, vida: float, ativa: float) -> void:
 	if _teto != null:
 		_teto.set_shader_parameter("tempo", t)
 		_teto.set_shader_parameter("forca", smoothstep(0.0, 0.35, t - ativa) * fim)
+	if _voam != null:
+		_voam.andar(t - ativa * 0.5, vida - ativa * 0.5, 0.0)
 	for g in _grupos:
 		var mm: MultiMesh = g["mm"]
 		var itens: Array = g["itens"]
