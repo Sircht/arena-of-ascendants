@@ -53,38 +53,18 @@ def voo(i, lado):
         rgb[:] += (cor-rgb)*peso[..., None]
         alfa[:] += (1-alfa)*peso
 
-    # Fita translúcida que dobra sobre si. A crista troca de lado na dobra.
-    u = np.maximum(-x, 0)
-    k = u/85
-    onda = 6.3*k - .28*np.sin(fase)
-    eixo = (10 + 1.4*np.cos(fase))*np.sin(onda)*suave(.12, .67, k)
-    v = y - eixo
-    dobra = np.cos(onda-.78)
-    largura = 1.3 + (6.8+2*k)*abs(dobra)
-    fita = suave(0, .16, k)*suave(1, .54, k)
-    fita *= suave(perda*.9, perda*.9+.13, k)*(1-perda*.82)
-    camada(halo, .46*fita*np.exp(-(v/11)**2))
-    camada(ouro, fita*(.11+.35*abs(v/largura))*suave(1.15, .8, abs(v/largura)))
-    crista = v - .83*dobra*largura
-    camada(ouro, .68*fita*np.exp(-(crista/3.2)**2))
-    camada((255, 251, 187), fita*np.exp(-(crista/.84)**2))
-
-    # Núcleo de ponta afilada. O halo largo e o brilho interno cabem no mesmo quad.
+    # Só o núcleo e o halo local. Depois do contato, o brilho apaga no pivô.
     if i < 4:
         r = np.hypot((x+2)/20.5, y/(6.6-1.7*suave(-7, 19, x)))
-        camada(halo, .57*np.exp(-((x+2)/26)**2-(y/15)**2))
+        camada(halo, .57*np.exp(-((x+2)/24)**2-(y/14)**2))
         camada(halo, .93*np.exp(-.57*r*r))
         camada(ouro, .95*suave(1.44, .88, r))
         boca = suave(-27, -12, x+1.7*np.sin(1.3*y+fase))
         camada(luz, suave(1.07, .88, r)*boca)
-    # A perda começa no núcleo. A fita continua por alguns instantes sem repetir o hit.
-    for j in range(3):
-        t = (j + i*.24)/3
-        dx = x + 23 + 45*t
-        dy = y + (-1)**j*(10+5*t) - .27*dx
-        camada(luz, (1-perda)*suave(1, 0, abs(dx)/3.7+abs(dy)/1.1))
+    else:
+        camada(halo, .48*(1-perda)**2*np.exp(-(x*x+y*y)/100))
 
-    borda = suave(0, 9, 36-abs(y))*suave(0, 10, 64-abs(x+128*(.72-.5)))
+    borda = suave(0, 9, 36-abs(y))*suave(36, 26, abs(x))
     cor = rgb / np.maximum(.0001, alfa)[..., None]
     rgba = np.dstack((cor, 255*alfa*borda)).clip(0, 255).astype(np.uint8)
     return Image.fromarray(rgba).resize((128, 72), Image.Resampling.LANCZOS)

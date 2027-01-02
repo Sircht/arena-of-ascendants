@@ -20,17 +20,17 @@ static func rodar(sim) -> Array:
 	arena.sim = sim
 	arena.corpos = [Node3D.new(), Node3D.new()]
 	sim.add_child(camada)
-	var largura := float(sim.projeteis_cfg().visual.larguras_px.vorana)
-	var inicio: Vector2 = sim.PROJETEIS.escala_rastro_ember(0.0, largura)
-	var meio: Vector2 = sim.PROJETEIS.escala_rastro_ember(24.0, largura)
-	if inicio.x > 0.25 or meio.x <= inicio.x or meio.x >= 1.0 or sim.PROJETEIS.escala_rastro_ember(largura, largura) != Vector2.ONE:
-		erros.append("Ember: rastro deve crescer a partir do dedo")
 	for aliado in [true, false]:
 		var tex = sim.proj_visual.textura("vorana", aliado)
 		if tex == null or tex.get_size() != Vector2(1024, 72):
 			erros.append("Ember: atlas inválido")
 			continue
 		var imagem: Image = tex.get_image()
+		# Os primeiros 52 px de cada célula devem ficar livres, inclusive na dissipação.
+		for i in 8:
+			if imagem.get_region(Rect2i(128 * i, 0, 52, 72)).get_used_rect().has_area():
+				erros.append("Ember: o projétil deixou uma cauda no quadro %d" % i)
+				break
 		for i in 4:
 			var centro := 128 * i + 92
 			if imagem.get_pixel(centro, 36).a < 0.9 or imagem.get_pixel(centro + 4 * 128, 36).a > 0.55:
