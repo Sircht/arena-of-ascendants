@@ -2,6 +2,17 @@
   "_ajuda": "Notícias do launcher. O launcher baixa este arquivo direto da main no GitHub, então editar aqui e fazer merge já muda o que os jogadores veem (sem build nova). imagem: res://arte/... (vem no launcher) ou um link https para .png/.jpg. link: abre no navegador ao clicar (pode ficar vazio). acao: 'painel:notas' abre as notas de patch. Inglês: titulo_en, texto_en e etiqueta_en (sem eles, mostra o português).",
   "noticias": [
     {
+      "titulo": "O circo chegou",
+      "data": "02/01/2027",
+      "cor": "#e23b3b",
+      "imagem": "https://raw.githubusercontent.com/Sircht/arena-of-ascendants/main/launcher/app/arte/noticia_grand_circus.jpg",
+      "texto": "A linha Grand Circus está chegando à arena, com novas skins em preparação e o Mori abrindo o picadeiro.",
+      "etiqueta": "Em breve",
+      "titulo_en": "The circus has arrived",
+      "texto_en": "The Grand Circus line is coming to the arena, with new skins in preparation and Mori opening the ring.",
+      "etiqueta_en": "Coming soon"
+    },
+    {
       "titulo": "Atlas, Dojo e Helmy",
       "data": "17/12/2026",
       "cor": "#f0b34a",
