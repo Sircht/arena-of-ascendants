@@ -1,6 +1,21 @@
 {
   "_leia": "TEKTON: índigo e ouro, luz azul. Guia: docs/EFEITOS_SKILL.md. Obeliscos, linhas, tiro e pirâmide: arena3d/tekton_obeliscos_3d.gd. Sons próprios tekton_* (ferramentas/tekton/sons.py). Nada de aro no pé dos obeliscos.",
   "paleta": {"principal": "5f8cff", "nucleo": "fff4d0", "ouro": "ffc04a", "anil": "5a48e0", "poeira": "a9a4c8", "pedra": "4a4296"},
+  "variantes": {"circo": {"_leia": "Skin Grand Circus: pó de ouro no lugar do azul, lascas vermelhas e confete (arena3d/confete_3d.gd).", "paleta": {"principal": "ffb83a", "nucleo": "fff6dc", "ouro": "ffd873", "anil": "c4161c", "poeira": "f0d8b4", "pedra": "c4202a"}, "a_mais": {
+      "prisma": {"acerto": [{"tipo": "confete", "ancora": "alvo", "quantidade": 4, "importancia": "enfeite", "estrelas": 0.6, "forca": 0.8}]},
+      "dobra": {"preparo": [{"tipo": "confete", "ancora": "ponto", "quantidade": 8, "importancia": "enfeite", "estrelas": 0.5, "altura_m": 1.4}]},
+      "q": {"impacto": [{"tipo": "confete", "ancora": "ponto", "quantidade": 16, "importancia": "enfeite", "espalha_m": 0.8, "altura_m": 0.5, "forca": 1.1}]},
+      "queda": {"impacto": [{"tipo": "confete", "ancora": "ponto", "quantidade": 8, "importancia": "enfeite", "espalha_m": 0.6, "altura_m": 0.5}]},
+      "some": {"preparo": [{"tipo": "confete", "ancora": "ponto", "quantidade": 8, "importancia": "enfeite", "estrelas": 1.0, "forca": 0.7}]},
+      "quebra": {"preparo": [{"tipo": "confete", "ancora": "ponto", "quantidade": 18, "importancia": "enfeite", "altura_m": 1.3}]},
+      "e": {"impacto": [{"tipo": "confete", "ancora": "dono", "quantidade": 12, "importancia": "enfeite", "estrelas": 0.5}], "acerto": [{"tipo": "confete", "ancora": "alvo", "quantidade": 5, "importancia": "enfeite", "estrelas": 0.6}]},
+      "shift": {"preparo": [{"tipo": "confete", "ancora": "dono", "quantidade": 14, "importancia": "enfeite", "estrelas": 0.4}, {"tipo": "particulas", "forma": "brilho", "ancora": "dono", "quantidade": 12, "vida": 0.55, "velocidade": [1, 3], "direcao": [0, 1, 0], "abertura_graus": 70, "gravidade": -1.5, "tamanhos_m": [0.08, 0.2], "espalha_m": 0.5, "altura_m": 1.0, "cor": "@principal", "nucleo": "@nucleo", "importancia": "enfeite"}]},
+      "chega": {"preparo": [{"tipo": "confete", "ancora": "ponto", "quantidade": 16, "importancia": "enfeite", "estrelas": 0.4}]},
+      "desliza": {"preparo": [{"tipo": "confete", "ancora": "dono", "quantidade": 6, "importancia": "enfeite", "estrelas": 0.5, "forca": 0.7}]},
+      "r": {"impacto": [{"tipo": "confete", "ancora": "ponto", "quantidade": 26, "importancia": "enfeite", "espalha_m": 3.0, "altura_m": 2.6, "forca": 0.8}]},
+      "parede": {"acerto": [{"tipo": "confete", "ancora": "alvo", "quantidade": 8, "importancia": "enfeite", "estrelas": 0.7}]},
+      "r_desaba": {"preparo": [{"tipo": "confete", "ancora": "ponto", "quantidade": 44, "importancia": "enfeite", "espalha_m": 2.6, "altura_m": 1.6, "forca": 1.5}]}
+    }}},
   "modelos": {
     "estilhaco": {"tipo": "particulas", "forma": "cristal", "quantidade": 10, "vida": 0.45, "velocidade": [3, 7], "direcao": [0, 1, 0], "abertura_graus": 70, "gravidade": 12, "freio": 0.6, "tamanhos_m": [0.14, 0.34], "altura_m": 1.0, "cor": "@ouro", "nucleo": "@nucleo"},
     "rastro_mao": {"tipo": "rastro", "ancora": "osso", "osso": "hand.R", "base": [0, 0.02, 0], "ponta": [0.10, -0.26, 0], "cauda_s": 0.16, "vida": 0.34, "cor": "@principal:0.8", "nucleo": "@nucleo"}

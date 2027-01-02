@@ -257,12 +257,41 @@ func configurar(c: String, caminho := "", skin_id := "") -> bool:
 		_montar_aura()
 	pernas_vivas.montar(cfg.get("pernas_vivas", {}), esqueleto, ap)
 	brilhos.montar(SkinsHeroi.dados(cls, _skin_atual).get("brilhos", cfg.get("brilhos", [])), esqueleto)
+	_montar_vidro(SkinsHeroi.dados(cls, _skin_atual).get("vidro", {}))
 	if cls == "mag" and _skin_atual == "espectral":
 		_coveiro = CoveiroVisual.new()
 		_coveiro.name = "CoveiroVisual"
 		add_child(_coveiro)
 		_coveiro.montar(esqueleto, malhas)
 	return true
+
+
+## Esfera de vidro presa ao osso (campo "vidro" em data/skins_<heroi>.json: osso, pos_m, raio_m). Só soma brilho.
+func _montar_vidro(d: Dictionary) -> void:
+	_vidro = null
+	if d.is_empty() or esqueleto == null:
+		return
+	var osso := esqueleto.find_bone(str(d["osso"]))
+	if osso < 0:
+		push_warning("vidro: osso que não existe: " + str(d["osso"]))
+		return
+	var bola := SphereMesh.new()
+	bola.radius = float(d["raio_m"])
+	bola.height = bola.radius * 2.0
+	bola.radial_segments = 24
+	bola.rings = 12
+	var mat := ShaderMaterial.new()
+	mat.shader = preload("res://shaders/globo_vidro.gdshader")
+	_vidro = MeshInstance3D.new()
+	_vidro.mesh = bola
+	_vidro.material_override = mat
+	_vidro.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var anexo := BoneAttachment3D.new()
+	anexo.bone_name = str(d["osso"])
+	esqueleto.add_child(anexo)
+	var p: Array = d["pos_m"]
+	_vidro.position = esqueleto.get_bone_global_rest(osso).affine_inverse() * Vector3(p[0], p[1], p[2])
+	anexo.add_child(_vidro)
 
 
 ## Asas e halo da skin (arena3d/pecas_atlas.gd): peças soltas no osso do tronco. Atlas Alpha e Valeron Alpha.
@@ -1354,6 +1383,11 @@ func sincronizar(m, sim, dt: float) -> void:
 		_passo_laminas(dt, m)
 	if cls == "tekton":
 		_passo_obeliscos(dt, m)
+		if is_instance_valid(_vidro):   # vidro e estrelas somem junto com o corpo
+			var visto: float = 0.0 if _vulto or dissolucao > 0.0 else 1.0 - transp
+			_vidro.visible = visto > 0.01
+			(_vidro.material_override as ShaderMaterial).set_shader_parameter("forca", visto)
+			brilhos.passo(visto, {}, dt)
 	if cls == "sirius":
 		_passo_raijin(0.0 if parado else dt, m, sim, transp)
 	_sinais(m, sim)
@@ -1447,6 +1481,7 @@ func ponto_do_osso(nome: String) -> Vector3:
 
 
 # Tekton: cada obelisco erguido no chão some das costas dele e volta a crescer quando ele o recebe.
+var _vidro: MeshInstance3D       # vidro por cima do globo da skin Grand Circus
 var _obe_k: Array = [1.0, 1.0, 1.0]
 
 func _passo_obeliscos(dt: float, m) -> void:

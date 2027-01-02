@@ -22,7 +22,7 @@ static func rodar(_sim) -> Array:
 		colecao.equipar(p, "skins", item, "")
 		var esperado := "alpha" if alvo.ends_with("alpha") else "beta"
 		if skins.equipada(p) != esperado: erros.append(alvo + " nao equipou")
-	if colecao.itens(p, "skins", "Teste", {}, "").size() != 8: erros.append("categoria skins deveria ter 8 itens")
+	if colecao.itens(p, "skins", "Teste", {}, "").size() != 9: erros.append("categoria skins deveria ter 9 itens")
 	# Regressao 21/12/2026: meta da skin tem que nascer no pilar, senao o pool
 	# recria o pilar todo frame e a indentacao errada derruba o preload do teste.
 	var fonte := FileAccess.get_file_as_string("res://arena3d/jogo_base.gd")

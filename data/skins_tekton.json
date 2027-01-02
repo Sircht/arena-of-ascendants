@@ -1,0 +1,61 @@
+{
+  "_LEIA": "Skins do Tekton (nucleo/skins_heroi.gd). modelo = mesmo esqueleto e mesmos clipes do normal, com outra roupa e malabares no lugar dos obeliscos (ferramentas/tekton/gerar.py --circo, peças em circo.py). malabares = no chão, no tiro e na ult entram o malabar, o cordão de lâmpadas, a cortina e a lona de circo (arena3d/tekton_obeliscos_3d.gd, shaders/tekton_luz.gdshader); azul continua sendo do time e vermelho do inimigo. vidro = esfera que brilha por cima do globo (shaders/globo_vidro.gdshader). brilhos = clarão do globo e dos dois olhos. Cor e confete das skills: data/efeitos_skill/tekton.json, variantes. Cores da linha Grand Circus: ferramentas/grand_circus/linha.py. item = id em data/colecao.json. splash = cena inteira (hub e carregamento), recorte = boneco sem fundo (seleção e versus).",
+  "skins": {
+    "circo": {
+      "nome": "Tekton Grand Circus",
+      "item": "skin_tekton_circo",
+      "efeito": "FFC24A",
+      "splash": "res://assets/tekton/arte_tekton_circo.webp",
+      "recorte": "res://assets/tekton/splash_tekton_circo.webp",
+      "modelo": "res://assets/tekton/3d/tekton_circo.glb",
+      "malabares": true,
+      "vidro": {
+        "osso": "head",
+        "pos_m": [
+          0,
+          1.868,
+          0.004
+        ],
+        "raio_m": 0.244
+      },
+      "brilhos": [
+        {
+          "osso": "head",
+          "pos_m": [
+            0,
+            1.868,
+            0.0
+          ],
+          "raio_m": 0.62,
+          "cor": "8a5cff58",
+          "pulso": 0.06,
+          "papel": ""
+        },
+        {
+          "osso": "head",
+          "pos_m": [
+            0.0926,
+            1.96,
+            0.2
+          ],
+          "raio_m": 0.16,
+          "cor": "ffcf70b0",
+          "pulso": 0.08,
+          "papel": ""
+        },
+        {
+          "osso": "head",
+          "pos_m": [
+            -0.0926,
+            1.96,
+            0.2
+          ],
+          "raio_m": 0.16,
+          "cor": "ffcf70b0",
+          "pulso": 0.08,
+          "papel": ""
+        }
+      ]
+    }
+  }
+}
