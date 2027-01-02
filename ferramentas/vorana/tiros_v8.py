@@ -6,10 +6,11 @@ from PIL import Image
 from scipy.ndimage import gaussian_filter
 
 VFX = Path(__file__).resolve().parents[2] / "assets/vfx"
-# Paleta por temperatura. O inimigo mantém a bainha carmim até a dissipação.
-PALETAS = {
-    "aliado": ["90152a", "ee3512", "ff8916", "ffdf57", "fffaca", "ffffff"],
-    "inimigo": ["730e35", "e90e36", "ff4842", "ff9470", "fff0c6", "ffffff"],
+PALETA_IMPACTO = ["90152a", "ee3512", "ff8916", "ffdf57", "fffaca", "ffffff"]
+# Halo, borda luminosa e núcleo. O vermelho identifica o disparo adversário.
+PALETAS_VOO = {
+    "aliado": ((255, 102, 12), (255, 181, 53), (255, 252, 124)),
+    "inimigo": ((255, 23, 42), (255, 94, 57), (255, 221, 145)),
 }
 AA = 3
 
@@ -24,11 +25,11 @@ def suave(a, b, x):
     return t*t*(3-2*t)
 
 
-def pintar(calor, lado, opacidade, raio):
+def pintar_impacto(calor, opacidade, raio):
     # O halo acompanha a silhueta e é assado no atlas, sem luz ou passe extra.
     mascara = suave(0, .10, calor)
     halo = gaussian_filter(np.clip(calor*2, 0, 1), raio*AA)
-    paleta = np.array([list(bytes.fromhex(c)) for c in PALETAS[lado]])
+    paleta = np.array([list(bytes.fromhex(c)) for c in PALETA_IMPACTO])
     t = np.where(mascara > 0, calor, .32)
     rgb = [np.interp(t, [0, .18, .38, .6, .84, 1], canal) for canal in paleta.T]
     alfa = np.maximum(mascara, .82*halo) * opacidade
@@ -38,30 +39,55 @@ def pintar(calor, lado, opacidade, raio):
 
 
 def voo(i, lado):
-    # Pivô e índices definidos em nucleo/projeteis.gd. Cauda de três línguas.
+    # Projétil em +X. O pivô (72%, 50%) coincide com o ponto da simulação.
     x, y = plano(128, 72, .72)
     fase = min(i, 3)*np.pi/2
-    u = np.maximum(0, -x)
-    v = y - .095*u*np.sin(.122*u-fase)
-    fogo = 1.25 - np.hypot(np.maximum(x, 0)/10, v/9.7) - u/43
-    for sinal, comprimento in [(-1, 51), (1, 63), (0, 80)]:
-        f = fase + sinal*2.2
-        k = u/(comprimento + 6*np.sin(f))
-        curva = sinal*(12 + 5*np.sin(7*k-fase))*np.sin(2.6*k)
-        faixa = 1-k-abs(v-curva)/(5 if sinal else 7)
-        fogo = np.maximum(fogo, .08 + .66*faixa - 2*np.maximum(k-1, 0) - np.maximum(x, 0))
-    # Pequenas lascas de plasma acompanham a ondulação, sem um segundo núcleo.
-    for j in range(7):
-        k = ((j+.25*i)/7) % 1
-        dx = x + 18 + k*64
-        dy = y + (-1)**j * (12+6*np.sin(5*k+j))
-        fogo = np.maximum(fogo, .68 - abs(dx)/7 - abs(dy-.14*dx)/1.8)
     perda = max(0, i-3)/4
-    if perda:
-        # Perde o miolo no primeiro quadro após contato ou fim de alcance.
-        cortes = np.sin(.25*x+.6*y) + .6*np.cos(.43*x-.24*y)
-        fogo -= .52 + perda*.59 + .29*cortes + .3*suave(14, 0, u)
-    return pintar(fogo, lado, 1-perda*.86, 4)
+    halo, ouro, luz = PALETAS_VOO[lado]
+    rgb = np.zeros((*x.shape, 3))
+    alfa = np.zeros(x.shape)
+
+    def camada(cor, a):
+        # Composição pré-multiplicada. O atlas volta a alfa reto ao salvar.
+        peso = np.clip(a, 0, 1)
+        rgb[:] += (cor-rgb)*peso[..., None]
+        alfa[:] += (1-alfa)*peso
+
+    # Fita translúcida que dobra sobre si. A crista troca de lado na dobra.
+    u = np.maximum(-x, 0)
+    k = u/85
+    onda = 6.3*k - .28*np.sin(fase)
+    eixo = (10 + 1.4*np.cos(fase))*np.sin(onda)*suave(.12, .67, k)
+    v = y - eixo
+    dobra = np.cos(onda-.78)
+    largura = 1.3 + (6.8+2*k)*abs(dobra)
+    fita = suave(0, .16, k)*suave(1, .54, k)
+    fita *= suave(perda*.9, perda*.9+.13, k)*(1-perda*.82)
+    camada(halo, .46*fita*np.exp(-(v/11)**2))
+    camada(ouro, fita*(.11+.35*abs(v/largura))*suave(1.15, .8, abs(v/largura)))
+    crista = v - .83*dobra*largura
+    camada(ouro, .68*fita*np.exp(-(crista/3.2)**2))
+    camada((255, 251, 187), fita*np.exp(-(crista/.84)**2))
+
+    # Núcleo de ponta afilada. O halo largo e o brilho interno cabem no mesmo quad.
+    if i < 4:
+        r = np.hypot((x+2)/20.5, y/(6.6-1.7*suave(-7, 19, x)))
+        camada(halo, .57*np.exp(-((x+2)/26)**2-(y/15)**2))
+        camada(halo, .93*np.exp(-.57*r*r))
+        camada(ouro, .95*suave(1.44, .88, r))
+        boca = suave(-27, -12, x+1.7*np.sin(1.3*y+fase))
+        camada(luz, suave(1.07, .88, r)*boca)
+    # A perda começa no núcleo. A fita continua por alguns instantes sem repetir o hit.
+    for j in range(3):
+        t = (j + i*.24)/3
+        dx = x + 23 + 45*t
+        dy = y + (-1)**j*(10+5*t) - .27*dx
+        camada(luz, (1-perda)*suave(1, 0, abs(dx)/3.7+abs(dy)/1.1))
+
+    borda = suave(0, 9, 36-abs(y))*suave(0, 10, 64-abs(x+128*(.72-.5)))
+    cor = rgb / np.maximum(.0001, alfa)[..., None]
+    rgba = np.dstack((cor, 255*alfa*borda)).clip(0, 255).astype(np.uint8)
+    return Image.fromarray(rgba).resize((128, 72), Image.Resampling.LANCZOS)
 
 
 def impacto(i):
@@ -100,11 +126,11 @@ def impacto(i):
         # Faísca destacada, com queda discreta ao esfriar.
         brasa = .82-.42*t - abs(u-ponta*(.72+.09*(j % 4)))/6 - abs(v-(-1)**j*8-6*t*t)/2.8
         fogo = np.maximum(fogo, brasa)
-    return pintar(fogo, "aliado", 1-suave(.53, 1, t), 5)
+    return pintar_impacto(fogo, 1-suave(.53, 1, t), 5)
 
 
 if __name__ == "__main__":
-    for lado in PALETAS:
+    for lado in PALETAS_VOO:
         atlas = Image.new("RGBA", (1024, 72))
         for i in range(8):
             atlas.paste(voo(i, lado), (128*i, 0))

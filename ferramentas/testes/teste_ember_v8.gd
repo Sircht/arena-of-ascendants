@@ -32,8 +32,13 @@ static func rodar(sim) -> Array:
 			continue
 		var imagem: Image = tex.get_image()
 		for i in 4:
-			if imagem.get_pixel(128 * i + 92, 36).a < 0.9 or imagem.get_pixel(128 * (i + 4) + 92, 36).a > 0.55:
+			var centro := 128 * i + 92
+			if imagem.get_pixel(centro, 36).a < 0.9 or imagem.get_pixel(centro + 4 * 128, 36).a > 0.55:
 				erros.append("Ember: núcleo fora do pivô ou persistindo após o disparo")
+				break
+			# A 14 px do centro ainda há ponta na direção do tiro, mas só halo nas laterais.
+			if imagem.get_pixel(centro + 14, 36).a < 0.85 or imagem.get_pixel(centro, 50).a > 0.55:
+				erros.append("Ember: o projétil perdeu o perfil alongado")
 				break
 	for par in [["tiro_d", "indicador_2.R"], ["tiro_e", "indicador_2.L"]]:
 		var preparo: Array = sim.fx.EFEITOS.receita("vorana/" + par[0])["preparo"]
