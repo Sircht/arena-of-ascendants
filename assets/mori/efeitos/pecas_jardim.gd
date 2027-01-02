@@ -11,6 +11,12 @@ const CERA := Color("eadcb8")
 const CERA_ESCURA := Color("a98f62")
 const FOGO := Color("ffc25a")
 
+const VERMELHO := Color("c4161c")          # skin Grand Circus: mesmas cores de ferramentas/grand_circus/linha.py
+const CREME := Color("ecd9b8")
+const OURO := Color("e0a032")
+
+static var _catavento: ArrayMesh
+static var _pedestal: ArrayMesh
 static var _lirio: ArrayMesh
 static var _vela: ArrayMesh
 static var _mat: StandardMaterial3D
@@ -126,3 +132,70 @@ static func vela() -> ArrayMesh:
 	fg.set_material(luz)
 	fg.commit(_vela)
 	return _vela
+
+
+## Catavento de papel da skin Grand Circus, da altura do lírio: haste de ouro, seis pás dobradas em vermelho e creme.
+static func catavento() -> ArrayMesh:
+	if _catavento != null:
+		return _catavento
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var topo := Vector3(0, 0.50, 0.07)
+	_tira(st, [Vector3.ZERO, Vector3(0, 0.26, 0.0), topo], [0.026, 0.022, 0.020], Vector3.RIGHT, Vector3(0, 0, -0.6), OURO.darkened(0.45), OURO)
+	var eixo := Vector3(0, 0.80, 0.60).normalized()
+	var u := Vector3.RIGHT
+	var v := eixo.cross(u)
+	for k in 6:
+		var a := TAU * k / 6.0
+		var d := u * cos(a) + v * sin(a)
+		var l := u * cos(a + 0.95) + v * sin(a + 0.95)
+		var cor := VERMELHO if k % 2 == 0 else CREME
+		var meio := topo + eixo * 0.03
+		_tri(st, meio, topo + d * 0.36, topo + l * 0.27 + eixo * 0.02, cor.darkened(0.35), cor, cor)
+		_tri(st, meio, topo + l * 0.27 + eixo * 0.02, topo + (d * 0.5 + l * 0.5) * 0.24 + eixo * 0.15, cor.darkened(0.1), cor.lightened(0.15), cor.lightened(0.25))
+	for k in 5:                                # miolo de ouro
+		var a0 := TAU * k / 5.0
+		var a1 := TAU * (k + 1) / 5.0
+		_tri(st, topo + eixo * 0.17, topo + eixo * 0.11 + (u * cos(a0) + v * sin(a0)) * 0.055, topo + eixo * 0.11 + (u * cos(a1) + v * sin(a1)) * 0.055, OURO.lightened(0.4), OURO, OURO)
+	st.generate_normals()
+	_catavento = st.commit()
+	_catavento.surface_set_material(0, material())
+	return _catavento
+
+
+## Pedestal de picadeiro da skin Grand Circus, no lugar da vela: tambor listrado com aros de ouro e uma lâmpada acesa.
+static func pedestal() -> ArrayMesh:
+	if _pedestal != null:
+		return _pedestal
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var n := 12
+	# [altura, raio, cor do trecho que sai daqui]: null = listrado
+	var perfil := [[0.0, 0.21, OURO], [0.045, 0.21, null], [0.25, 0.155, OURO], [0.25, 0.18, OURO], [0.29, 0.18, VERMELHO], [0.29, 0.06, OURO], [0.38, 0.045, OURO], [0.41, 0.07, OURO], [0.43, 0.0, OURO]]
+	for i in range(perfil.size() - 1):
+		for j in n:
+			var a0 := TAU * j / n
+			var a1 := TAU * (j + 1) / n
+			var p := func(q: int, a: float) -> Vector3: return Vector3(cos(a) * perfil[q][1], perfil[q][0], sin(a) * perfil[q][1])
+			var cor: Color = perfil[i][2] if perfil[i][2] != null else (VERMELHO if j % 2 == 0 else CREME)
+			_quad(st, p.call(i, a0), p.call(i, a1), p.call(i + 1, a1), p.call(i + 1, a0), cor.darkened(0.15), cor)
+	st.generate_normals()
+	st.set_material(material())
+	_pedestal = st.commit()
+	var fg := SurfaceTool.new()                # lâmpada: material sem luz
+	fg.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var bola := [[0.42, 0.0], [0.45, 0.055], [0.51, 0.075], [0.57, 0.055], [0.60, 0.0]]
+	for i in range(bola.size() - 1):
+		for j in 7:
+			var a0 := TAU * j / 7.0
+			var a1 := TAU * (j + 1) / 7.0
+			var q := func(g: int, a: float) -> Vector3: return Vector3(cos(a) * bola[g][1], bola[g][0], sin(a) * bola[g][1])
+			_quad(fg, q.call(i, a0), q.call(i, a1), q.call(i + 1, a1), q.call(i + 1, a0), FOGO.lerp(Color.WHITE, i / 3.0), FOGO.lerp(Color.WHITE, minf(1.0, (i + 1) / 3.0)))
+	var luz := StandardMaterial3D.new()
+	luz.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	luz.vertex_color_use_as_albedo = true
+	luz.vertex_color_is_srgb = true
+	luz.cull_mode = BaseMaterial3D.CULL_DISABLED
+	fg.set_material(luz)
+	fg.commit(_pedestal)
+	return _pedestal

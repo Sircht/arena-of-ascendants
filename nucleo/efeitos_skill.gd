@@ -93,6 +93,9 @@ static func receita(chave: String, variante := "") -> Dictionary:
 					for troca in v.get("cenas", []):   # a skin troca a cena inteira: {"de": a do herói, "cena": a da skin}
 						if str(pronta.get("cena", "")) == str(troca["de"]):
 							pronta["cena"] = troca["cena"]
+					for troca in v.get("texturas", []):   # o mesmo para o desenho de uma camada: {"de": o do herói, "textura": o da skin}
+						if str(pronta.get("textura", "")) == str(troca["de"]):
+							pronta["textura"] = troca["textura"]
 					camadas.append(_colorir(pronta, paleta))
 			r[fase] = camadas
 	_prontas[id] = r

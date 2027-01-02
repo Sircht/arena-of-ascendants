@@ -1,3 +1,11 @@
+## Próxima versão: skin Mori Grand Circus
+- Segunda skin da linha Grand Circus: cartola com estrelas, bigodão branco, casaca vermelha de cauda com bordado de ouro, colete creme, bengala de bola de ouro no lugar da pá, escudo de alvo no lugar do caixão e lanterna de estrelas.
+- As skills partem dos efeitos de sempre e mudam de cara: o Q abre um picadeiro com cataventos no lugar dos lírios, o Elo vira um cordão de lâmpadas com bandeirinhas e estrelas, o escudo acende como um alvo, e a ult ergue uma lona de circo com pedestais acesos e acrobatas fantasmas voando em volta. Eles também sobem quando a Chama Teimosa salva alguém. Golpes e quedas soltam confete.
+- A cor do time continua valendo: lona azul no seu time, vermelha no inimigo. As estrelas dos olhos ficam fracas enquanto a Chama Teimosa recarrega, como a vela do Mori normal.
+- Só visual: dano, cura, alcance e tempo são os mesmos. O modelo é mais leve que o do Mori normal (18.318 triângulos contra 25.584).
+- Vem com splash, recorte e um avatar. Aparece na Coleção como "Em breve". Para liberar numa conta: `item dar skin_mori_circo` no console de admin.
+- Onde mexer: `data/skins_mori.json`, `variantes` em `data/efeitos_skill/mori.json`, `assets/mori/efeitos` (picadeiro, lona e fantasmas), `shaders/mori_elo.gdshader` e `ferramentas/mori/circo.py` (modelo).
+
 ## Próxima versão: skin Tekton Grand Circus
 - Primeira skin da linha Grand Circus: globo de cristal roxo no lugar da cabeça, casaca vermelha e azul com dragonas de ouro, calça listrada, sapatos de bico enrolado e três malabares no lugar dos obeliscos.
 - As skills partem dos efeitos de sempre e mudam de cara: os malabares caem dando cambalhota num foco de luz em estrela, as linhas viram cordões de lâmpadas, o E desce uma cortina listrada e a ult ergue uma lona de circo com bandeirinhas. Acertos e quedas soltam confete.

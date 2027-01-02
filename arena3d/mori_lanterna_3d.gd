@@ -1,24 +1,34 @@
 extends Node3D
 # LANTERNA E RAMO DE LÍRIOS DO MORI. Só desenho: a regra é de herois/skills_mori.gd e o estado vem de m.chg_t.
 # A lanterna plantada no chão é a mesma do cinto dele, recortada do próprio modelo: mesma malha, mesma pintura.
+# Skin com modelo próprio leva a lanterna dela; na Grand Circus o ramo vira cordão de lâmpadas (circo no shader).
 # Um ramo de lírios sai da lanterna, no cinto ou no chão, até cada um que está no Elo. Medidas em metros.
 
 const SM := preload("res://herois/skills_mori.gd")
+const SKINS := preload("res://nucleo/skins_heroi.gd")
 const Brilho := preload("res://arena3d/brilho_heroi.gd")
 const FIO := preload("res://shaders/mori_elo.gdshader")
 const LUZ := Color(1.0, 0.72, 0.34)
 const NASCE_S := 0.22
 
-static var _malha: ArrayMesh      # lanterna recortada do modelo, base no zero
-static var _pintura: Material
+static var _pecas := {}            # modelo -> [lanterna recortada com a base no zero, pintura]
 
 var _conjuntos: Array = []        # um por Mori na partida
 
 
-## Triângulos presos só ao osso da lanterna, com a base no chão. Feito uma vez.
-static func _recortar() -> void:
-	var H: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/herois_3d.json"))["mori"]
-	var cena := (load(str(H["modelo"])) as PackedScene).instantiate()
+## Triângulos presos só ao osso da lanterna, com a base no chão. Devolve [malha, pintura]. Feito uma vez por modelo.
+static func lanterna_de(skin: String) -> Array:
+	var modelo := str(SKINS.dados("mori", skin).get("modelo", ""))
+	if modelo == "":
+		modelo = str(JSON.parse_string(FileAccess.get_file_as_string("res://data/herois_3d.json"))["mori"]["modelo"])
+	if not _pecas.has(modelo):
+		_pecas[modelo] = _recortar(modelo)
+	return _pecas[modelo]
+
+
+static func _recortar(modelo: String) -> Array:
+	var out := [null, null]
+	var cena := (load(modelo) as PackedScene).instantiate()
 	for mi in cena.find_children("*", "MeshInstance3D", true, false):
 		var pele: Skin = mi.skin
 		var osso := -1
@@ -71,21 +81,18 @@ static func _recortar() -> void:
 		fora[Mesh.ARRAY_NORMAL] = nn
 		fora[Mesh.ARRAY_TEX_UV] = nu
 		fora[Mesh.ARRAY_INDEX] = ni
-		_malha = ArrayMesh.new()
-		_malha.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, fora)
-		_pintura = mi.mesh.surface_get_material(0)
+		out[0] = ArrayMesh.new()
+		out[0].add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, fora)
+		out[1] = mi.mesh.surface_get_material(0)
 		break
 	cena.free()
+	return out
 
 
 func _montar() -> Dictionary:
-	if _malha == null:
-		_recortar()
 	var lanterna := Node3D.new()
 	add_child(lanterna)
 	var corpo := MeshInstance3D.new()
-	corpo.mesh = _malha
-	corpo.material_override = _pintura
 	corpo.scale = Vector3.ONE * 2.1      # no cinto é miudeza; no chão tem de ler de longe
 	lanterna.add_child(corpo)
 	var halo := Brilho.criar(Color(LUZ, 0.85), 1.25, 0.14)
@@ -115,7 +122,7 @@ func _montar() -> Dictionary:
 	area.material_override = veu
 	area.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(area)
-	return {"lanterna": lanterna, "halo": halo.material_override, "area": area, "fios": [], "idade": 0.0}
+	return {"lanterna": lanterna, "corpo": corpo, "skin": "?", "halo": halo.material_override, "area": area, "fios": [], "idade": 0.0}
 
 
 func _novo_fio() -> Dictionary:
@@ -176,6 +183,12 @@ func atualizar(sim, mundo: Callable, ve: Callable, dt: float) -> void:
 			_conjuntos.append(_montar())
 		var c: Dictionary = _conjuntos[n]
 		n += 1
+		var skin: String = SKINS.na_luta(sim, m)
+		if c["skin"] != skin:
+			c["skin"] = skin
+			var peca := lanterna_de(skin)
+			(c["corpo"] as MeshInstance3D).mesh = peca[0]
+			(c["corpo"] as MeshInstance3D).material_override = peca[1]
 		var no: Node3D = c["lanterna"]
 		var area: MeshInstance3D = c["area"]
 		var plantada: bool = SM.tem_lanterna(m)
@@ -230,4 +243,5 @@ func _fios(c: Dictionary, ligados: Array, luz: Vector3, mundo: Callable, dt: flo
 			f["mat"].set_shader_parameter("ate", luz)
 		elif f["a"] <= 0.01:
 			f["de"] = null
+		f["mat"].set_shader_parameter("circo", 1.0 if c["skin"] == "circo" else 0.0)
 		f["mat"].set_shader_parameter("ativo", f["a"])

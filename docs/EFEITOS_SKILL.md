@@ -114,6 +114,8 @@ No chão não há círculo em volta. `aviso_chao` e `onda_chao` racham a pedra q
 
 `confete` solta papel picado e estrelas de ouro, para toda skin da linha Grand Circus (`arena3d/confete_3d.gd`): `quantidade`, `estrelas` (fração que vira estrela), `espalha_m`, `forca`, `altura_m`. Todos os papéis da tela são uma chamada de desenho só.
 
+Uma variante também troca peças inteiras: `cenas` (`{"de": cena do herói, "cena": a da skin}`) e `texturas` (`{"de": desenho do herói, "textura": o da skin}`). Exemplo: `circo` em `data/efeitos_skill/mori.json`.
+
 `penas` (campo `quantidade`) solta as penas em chamas da skin Arauto da Fênix, desenhadas em `arena3d/solenne_fenix_3d.gd`. `a_mais`, dentro da variante, acrescenta camadas a uma skill só naquela skin de herói.
 
 ## Juicy sem poluir
